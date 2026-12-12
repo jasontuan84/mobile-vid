@@ -1,0 +1,400 @@
+/// Turns a [Project] into one FFmpeg command.
+///
+/// Video: a black canvas of the output size; each visible channel is laid
+/// over it from the bottom channel up. Clips joined by transitions become
+/// one stream with `xfade`. To keep every clip exactly where the timeline
+/// shows it, each side of a transition is padded by half its length with a
+/// frozen frame (`tpad`), so the overlap costs no time.
+///
+/// Audio: every audible clip is cut, sped up, faded, delayed to its start
+/// and mixed (`amix`) over a silent bed as long as the project.
+library;
+
+import 'dart:math' as math;
+
+import '../domain/color_effect.dart';
+import '../domain/presets.dart';
+import '../domain/project.dart';
+import '../domain/timeline_ops.dart';
+
+class ExportPlan {
+  const ExportPlan({required this.args, required this.durationUs});
+
+  final List<String> args;
+  final int durationUs;
+}
+
+class ExportOptions {
+  const ExportOptions({
+    required this.resolution,
+    required this.videoEncoder,
+    required this.outputPath,
+  });
+
+  final ExportResolution resolution;
+
+  /// FFmpeg encoder name: h264_mediacodec, h264_videotoolbox or libopenh264.
+  final String videoEncoder;
+  final String outputPath;
+}
+
+ExportPlan buildExport(
+  Project project,
+  ExportOptions options, {
+  required String Function(String media) mediaPath,
+  required Map<String, String> textImages,
+}) {
+  final total = project.durationUs;
+  if (total <= 0) throw ArgumentError('The project is empty');
+  final size = project.aspect.frameSize(options.resolution.shortSide);
+  final b = _GraphBuilder(project, size.width, size.height);
+
+  final inputs = <List<String>>[];
+  int addInput(List<String> args) {
+    inputs.add(args);
+    return inputs.length - 1;
+  }
+
+  // Silent bed, so there is always an audio stream of the full length.
+  final silence = addInput([
+    '-f',
+    'lavfi',
+    '-t',
+    _s(total),
+    '-i',
+    'anullsrc=r=48000:cl=stereo',
+  ]);
+
+  // One input per clip that needs a file.
+  final inputOf = <String, int>{};
+  for (final track in project.tracks) {
+    for (final c in track.clips) {
+      switch (c.kind) {
+        case ClipKind.video:
+        case ClipKind.audio:
+          inputOf[c.id] = addInput([
+            '-ss',
+            _s(c.sourceInUs),
+            '-t',
+            _s(c.sourceSpanUs),
+            '-i',
+            mediaPath(c.media!),
+          ]);
+        case ClipKind.image:
+          inputOf[c.id] = addInput([
+            '-loop',
+            '1',
+            '-framerate',
+            '${project.fps}',
+            '-t',
+            _s(c.durationUs),
+            '-i',
+            mediaPath(c.media!),
+          ]);
+        case ClipKind.text:
+          final png = textImages[c.id];
+          if (png != null) {
+            inputOf[c.id] = addInput([
+              '-loop',
+              '1',
+              '-framerate',
+              '${project.fps}',
+              '-t',
+              _s(c.durationUs),
+              '-i',
+              png,
+            ]);
+          }
+      }
+    }
+  }
+
+  // Video: bottom channel first.
+  b.add(
+    'color=c=black:s=${size.width}x${size.height}:r=${project.fps}'
+        ':d=${_s(total)},format=yuv420p',
+    'base',
+  );
+  var current = 'base';
+  final visual = project.tracks.reversed
+      .where((t) => t.kind.isVisual && !t.hidden && t.clips.isNotEmpty)
+      .toList();
+  final baseTrack = visual.where((t) => t.kind != ClipKind.text).firstOrNull;
+  for (final track in visual) {
+    final isBase = identical(track, baseTrack);
+    for (final group in _transitionGroups(track)) {
+      final chain = b.chainGroup(group, inputOf, isBase: isBase);
+      if (chain == null) continue;
+      final start = group.first.startUs, end = group.last.endUs;
+      final positioned = b.add('[$chain]setpts=PTS-STARTPTS+${_s(start)}/TB');
+      current = b.add(
+        '[$current][$positioned]overlay=eof_action=pass'
+        ':enable=\'between(t,${_s(start)},${_s(end)})\'',
+      );
+    }
+  }
+  b.add('[$current]format=yuv420p', 'vout');
+
+  // Audio.
+  final mix = <String>['$silence:a'];
+  for (final track in project.tracks) {
+    if (!track.kind.hasSound || track.muted) continue;
+    for (final c in track.clips) {
+      final input = inputOf[c.id];
+      if (!c.audible || input == null) continue;
+      mix.add(b.audioChain(c, input));
+    }
+  }
+  if (mix.length == 1) {
+    b.add('[${mix.first}]anull', 'aout');
+  } else {
+    b.add(
+      '${mix.map((l) => '[$l]').join()}amix=inputs=${mix.length}'
+          ':duration=first:normalize=0',
+      'aout',
+    );
+  }
+
+  final kbps = options.resolution.videoKbps;
+  final args = [
+    '-y',
+    for (final i in inputs) ...i,
+    '-filter_complex',
+    b.graph,
+    '-map',
+    '[vout]',
+    '-map',
+    '[aout]',
+    '-c:v',
+    options.videoEncoder,
+    '-b:v',
+    '${kbps}k',
+    '-maxrate',
+    '${kbps * 3 ~/ 2}k',
+    '-bufsize',
+    '${kbps * 2}k',
+    '-r',
+    '${project.fps}',
+    '-pix_fmt',
+    'yuv420p',
+    '-c:a',
+    'aac',
+    '-b:a',
+    '${project.audioBitrateKbps}k',
+    '-ar',
+    '48000',
+    '-t',
+    _s(total),
+    '-movflags',
+    '+faststart',
+    options.outputPath,
+  ];
+  return ExportPlan(args: args, durationUs: total);
+}
+
+/// Splits a channel into runs of clips joined by transitions.
+List<List<Clip>> _transitionGroups(Track track) {
+  final groups = <List<Clip>>[];
+  for (final c in track.clips) {
+    final prev = groups.lastOrNull?.last;
+    final joined =
+        prev?.transitionOut != null &&
+        (c.startUs - prev!.endUs).abs() <= adjacencyToleranceUs;
+    if (joined) {
+      groups.last.add(c);
+    } else {
+      groups.add([c]);
+    }
+  }
+  return groups;
+}
+
+/// Seconds with millisecond precision, as FFmpeg options take them.
+String _s(int us) => (us / usPerSecond).toStringAsFixed(3);
+
+class _GraphBuilder {
+  _GraphBuilder(this.project, this.w, this.h);
+
+  final Project project;
+  final int w;
+  final int h;
+  final _parts = <String>[];
+  var _n = 0;
+
+  String get graph => _parts.join(';');
+
+  /// Adds `filter` with an output label (a new one unless given) and
+  /// returns that label.
+  String add(String filter, [String? label]) {
+    final out = label ?? 'l${_n++}';
+    _parts.add('$filter[$out]');
+    return out;
+  }
+
+  /// Processes each clip of a group and joins them with xfade. Returns the
+  /// group's output label, or null if no clip has an input.
+  String? chainGroup(
+    List<Clip> group,
+    Map<String, int> inputOf, {
+    required bool isBase,
+  }) {
+    String? acc;
+    var accLen = 0;
+    for (var i = 0; i < group.length; i++) {
+      final c = group[i];
+      final input = inputOf[c.id];
+      if (input == null) continue;
+      final inPad = i > 0 ? group[i - 1].transitionOut!.durationUs ~/ 2 : 0;
+      final outPad = i < group.length - 1
+          ? c.transitionOut!.durationUs ~/ 2
+          : 0;
+      final stream = _clip(
+        c,
+        input,
+        isBase: isBase,
+        inPad: inPad,
+        outPad: outPad,
+      );
+      final len = c.durationUs + inPad + outPad;
+      if (acc == null) {
+        acc = stream;
+        accLen = len;
+      } else {
+        final tr = group[i - 1].transitionOut!;
+        final offset = accLen - tr.durationUs;
+        acc = add(
+          '[$acc][$stream]xfade=transition=${tr.type.xfade}'
+          ':duration=${_s(tr.durationUs)}:offset=${_s(offset)}',
+        );
+        accLen += len - tr.durationUs;
+      }
+    }
+    return acc;
+  }
+
+  String _clip(
+    Clip c,
+    int input, {
+    required bool isBase,
+    required int inPad,
+    required int outPad,
+  }) {
+    final steps = <String>[
+      c.kind == ClipKind.video && c.speed != 1
+          ? 'setpts=(PTS-STARTPTS)/${c.speed}'
+          : 'setpts=PTS-STARTPTS',
+      'fps=${project.fps}',
+    ];
+    final String placed;
+    if (c.kind == ClipKind.text) {
+      steps.addAll(['scale=$w:$h', 'format=yuva420p']);
+      placed = add('[$input:v]${steps.join(',')}');
+    } else if (!isBase) {
+      steps.addAll([
+        'scale=$w:$h:force_original_aspect_ratio=decrease',
+        'format=rgba',
+        'pad=$w:$h:(ow-iw)/2:(oh-ih)/2:color=black@0',
+      ]);
+      placed = add('[$input:v]${steps.join(',')}');
+    } else {
+      placed = _fitToFrame('[$input:v]${steps.join(',')}');
+    }
+    final finish = <String>[
+      ?_effect(c),
+      isBase ? 'format=yuv420p' : 'format=yuva420p',
+      'trim=duration=${_s(c.durationUs)}',
+      'setpts=PTS-STARTPTS',
+      if (inPad > 0 || outPad > 0)
+        'tpad=start_mode=clone:start_duration=${_s(inPad)}'
+            ':stop_mode=clone:stop_duration=${_s(outPad)}',
+      'settb=AVTB',
+    ];
+    return add('[$placed]${finish.join(',')}');
+  }
+
+  /// Places media on the bottom channel by the project's fit mode.
+  String _fitToFrame(String source) {
+    switch (project.fitMode) {
+      case FitMode.fit:
+        return add(
+          '$source,scale=$w:$h:force_original_aspect_ratio=decrease'
+          ',pad=$w:$h:(ow-iw)/2:(oh-ih)/2:color=black',
+        );
+      case FitMode.fill:
+        return add(
+          '$source,scale=$w:$h:force_original_aspect_ratio=increase,crop=$w:$h',
+        );
+      case FitMode.blur:
+        final split = 'l${_n++}', fgIn = 'l${_n++}';
+        _parts.add('$source,split=2[$split][$fgIn]');
+        // Blur a small copy: far cheaper than blurring at full size.
+        final sw = _even(w / 8), sh = _even(h / 8);
+        final bg = add(
+          '[$split]scale=$sw:$sh:force_original_aspect_ratio=increase'
+          ',crop=$sw:$sh,boxblur=6:2,scale=$w:$h',
+        );
+        final fg = add(
+          '[$fgIn]scale=$w:$h:force_original_aspect_ratio=decrease',
+        );
+        return add('[$bg][$fg]overlay=(W-w)/2:(H-h)/2');
+    }
+  }
+
+  static int _even(double v) => math.max(2, (v / 2).round() * 2);
+
+  /// The clip's color effect as colorchannelmixer (the matrix) followed by
+  /// lutrgb (the offsets), which is exactly what ColorFilter.matrix does.
+  static String? _effect(Clip c) {
+    if (c.effect == ColorEffect.none || c.effectIntensity <= 0) return null;
+    final m = c.effect.matrixAt(c.effectIntensity).values;
+    String f(double v) => v.toStringAsFixed(4);
+    final mixer = [
+      for (final row in [0, 5, 10])
+        for (final col in [0, 1, 2]) f(m[row + col]),
+    ];
+    const names = ['rr', 'rg', 'rb', 'gr', 'gg', 'gb', 'br', 'bg', 'bb'];
+    // The alpha column multiplies an opaque 255, so it joins the offset.
+    final offsets = [
+      for (final row in [0, 5, 10]) m[row + 4] + m[row + 3] * 255,
+    ];
+    return [
+      'colorchannelmixer=${[for (var i = 0; i < 9; i++) '${names[i]}=${mixer[i]}'].join(':')}',
+      "lutrgb=r='clip(val+${f(offsets[0])},0,255)'"
+          ":g='clip(val+${f(offsets[1])},0,255)'"
+          ":b='clip(val+${f(offsets[2])},0,255)'",
+    ].join(',');
+  }
+
+  /// Cuts, speeds, levels, fades and delays one clip's sound.
+  String audioChain(Clip c, int input) {
+    final steps = <String>[
+      'aformat=sample_rates=48000:channel_layouts=stereo',
+      'asetpts=PTS-STARTPTS',
+      ..._atempo(c.speed),
+      'atrim=duration=${_s(c.durationUs)}',
+      if (c.volume != 1) 'volume=${c.volume.toStringAsFixed(3)}',
+      if (c.fadeInUs > 0) 'afade=t=in:st=0:d=${_s(c.fadeInUs)}',
+      if (c.fadeOutUs > 0)
+        'afade=t=out:st=${_s(c.durationUs - c.fadeOutUs)}:d=${_s(c.fadeOutUs)}',
+      'adelay=${c.startUs ~/ 1000}:all=1',
+    ];
+    return add('[$input:a]${steps.join(',')}');
+  }
+
+  /// atempo takes 0.5–2 per step, so larger changes chain several.
+  static List<String> _atempo(double speed) {
+    if (speed == 1) return const [];
+    final steps = <String>[];
+    var s = speed;
+    while (s > 2) {
+      steps.add('atempo=2');
+      s /= 2;
+    }
+    while (s < 0.5) {
+      steps.add('atempo=0.5');
+      s /= 0.5;
+    }
+    steps.add('atempo=${s.toStringAsFixed(4)}');
+    return steps;
+  }
+}
