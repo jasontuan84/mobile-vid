@@ -1,0 +1,40 @@
+{
+  "@@locale": "en",
+  "appTitle": "MobileVid",
+  "homeWelcome": "Welcome to MobileVid",
+  "homeHint": "Open Settings to change the language or theme.",
+  "settings": "Settings",
+  "sectionGeneral": "General",
+  "sectionAppearance": "Appearance",
+  "sectionInformation": "Information",
+  "language": "Language",
+  "theme": "Theme",
+  "themeSystem": "System default",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "themeSystemDescription": "Follow the device setting",
+  "dynamicColor": "Dynamic color",
+  "dynamicColorDescription": "Use colors from your wallpaper",
+  "about": "About",
+  "aboutSubtitle": "Version, author and licenses",
+  "appDescription": "A Flutter application for watching and managing videos on mobile.",
+  "version": "Version {version} ({build})",
+  "@version": {
+    "placeholders": {
+      "version": {"type": "String"},
+      "build": {"type": "String"}
+    }
+  },
+  "author": "Author",
+  "email": "Email",
+  "website": "Website",
+  "licenses": "Open source licenses",
+  "copyright": "© {year} {author}. All rights reserved.",
+  "@copyright": {
+    "placeholders": {
+      "year": {"type": "String"},
+      "author": {"type": "String"}
+    }
+  },
+  "linkOpenFailed": "Could not open the link"
+}
