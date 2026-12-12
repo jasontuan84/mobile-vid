@@ -11,17 +11,24 @@ environment:
   sdk: ^3.13.7
 
 dependencies:
+  audioplayers: ^6.8.1
   cupertino_ui: ^1.1.8
   dynamic_color: ^2.1.0
+  ffmpeg_kit_flutter_new_full: ^3.0.0
+  file_picker: ^13.6.1
   flutter:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  gal: ^3.0.1
   intl: any
   material_ui: ^1.13.0
   package_info_plus: ^10.2.2
+  path_provider: ^2.1.6
+  share_plus: ^13.3.1
   shared_preferences: ^2.5.6
   url_launcher: ^6.3.3
+  video_player: ^2.14.1
 
 dev_dependencies:
   flutter_test:
