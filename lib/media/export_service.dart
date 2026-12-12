@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -68,6 +70,7 @@ class ExportService {
       } on ExportCancelled {
         rethrow;
       } on Object catch (e) {
+        debugPrint('Export with $encoder failed: $e');
         lastError = e;
       }
     }
@@ -82,16 +85,20 @@ class ExportService {
       (session) async {
         final code = await session.getReturnCode();
         if (ReturnCode.isSuccess(code)) {
-          done.complete();
+          // Some hardware encoders (seen on the Android emulator) finish
+          // without writing a single frame; treat that as a failure so the
+          // next encoder is tried.
+          final logs = await session.getAllLogsAsString() ?? '';
+          if (RegExp(r'video:0\s*[kK]i?B').hasMatch(logs)) {
+            done.completeError(MediaException('Encoder wrote no video'));
+          } else {
+            done.complete();
+          }
         } else if (ReturnCode.isCancel(code)) {
           done.completeError(ExportCancelled());
         } else {
           final logs = await session.getAllLogsAsString() ?? '';
-          done.completeError(
-            MediaException(
-              logs.length > 800 ? logs.substring(logs.length - 800) : logs,
-            ),
-          );
+          done.completeError(MediaException(_errorLines(logs)));
         }
       },
       null,
@@ -103,6 +110,22 @@ class ExportService {
     } finally {
       _sessionId = null;
     }
+  }
+
+  /// The lines of an FFmpeg log that say what went wrong, without the
+  /// filter graph it echoes.
+  static String _errorLines(String logs) {
+    final hits = logs
+        .split('\n')
+        .where((l) => l.length < 400)
+        .where(
+          (l) => RegExp(
+            r'rror|No such|not found|Invalid|Unknown|unsupported|Cannot',
+          ).hasMatch(l),
+        )
+        .toList();
+    final text = hits.isEmpty ? logs : hits.join('\n');
+    return text.length > 1500 ? text.substring(text.length - 1500) : text;
   }
 
   Future<void> cancel() async {

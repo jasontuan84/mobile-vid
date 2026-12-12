@@ -17,12 +17,16 @@
   "dynamicColorDescription": "Use colors from your wallpaper",
   "about": "About",
   "aboutSubtitle": "Version, author and licenses",
-  "appDescription": "A Flutter application for watching and managing videos on mobile.",
+  "appDescription": "A video editor for phones: cut, mix, add text, effects and transitions, then export in 720p or 1080p.",
   "version": "Version {version} ({build})",
   "@version": {
     "placeholders": {
-      "version": {"type": "String"},
-      "build": {"type": "String"}
+      "version": {
+        "type": "String"
+      },
+      "build": {
+        "type": "String"
+      }
     }
   },
   "author": "Author",
@@ -32,9 +36,180 @@
   "copyright": "© {year} {author}. All rights reserved.",
   "@copyright": {
     "placeholders": {
-      "year": {"type": "String"},
-      "author": {"type": "String"}
+      "year": {
+        "type": "String"
+      },
+      "author": {
+        "type": "String"
+      }
     }
   },
-  "linkOpenFailed": "Could not open the link"
+  "linkOpenFailed": "Could not open the link",
+  "newProject": "New Project",
+  "newProjectSubtitle": "Start from your videos & photos",
+  "projectsCount": "Projects · {count}",
+  "@projectsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noProjects": "No projects yet",
+  "noProjectsHint": "Tap New Project and pick videos or photos to start editing.",
+  "projectHint": "Long-press a project to rename, duplicate or delete.",
+  "editedJustNow": "Edited just now",
+  "editedMinutes": "Edited {n} min ago",
+  "@editedMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "editedHours": "Edited {n}h ago",
+  "@editedHours": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "editedDays": "Edited {n}d ago",
+  "@editedDays": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "rename": "Rename",
+  "duplicate": "Duplicate",
+  "delete": "Delete",
+  "cancel": "Cancel",
+  "save": "Save",
+  "done": "Done",
+  "deleteProjectTitle": "Delete \"{name}\"?",
+  "@deleteProjectTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteProjectBody": "The project and its imported media are removed from this device. This cannot be undone.",
+  "copyName": "{name} copy",
+  "@copyName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "projectName": "Name",
+  "untitledProject": "Untitled project",
+  "importing": "Importing media…",
+  "importFailed": "Some files could not be imported",
+  "undo": "Undo",
+  "redo": "Redo",
+  "export": "Export",
+  "projectSettings": "Project settings",
+  "play": "Play",
+  "pause": "Pause",
+  "jumpStart": "Jump to start",
+  "jumpEnd": "Jump to end",
+  "addChannel": "Add channel",
+  "channelVideo": "Video",
+  "channelImage": "Photo",
+  "channelAudio": "Audio",
+  "channelText": "Text",
+  "showChannel": "Show channel",
+  "hideChannel": "Hide channel",
+  "muteChannel": "Mute channel",
+  "unmuteChannel": "Unmute channel",
+  "deleteChannel": "Delete channel",
+  "toolMedia": "Media",
+  "toolAudio": "Audio",
+  "toolText": "Text",
+  "toolEffects": "Effects",
+  "toolRatio": "Ratio",
+  "toolSplit": "Split",
+  "toolVolume": "Volume",
+  "toolSpeed": "Speed",
+  "toolExtract": "Extract",
+  "toolMute": "Mute",
+  "toolUnmute": "Unmute",
+  "toolEditText": "Edit",
+  "addToProject": "Add to project",
+  "addVideo": "Video",
+  "addVideoHint": "From gallery",
+  "addPhoto": "Photo",
+  "addPhotoHint": "3s each, adjustable",
+  "addAudio": "Audio file",
+  "addAudioHint": "Music, sound effects",
+  "addText": "Text",
+  "addTextHint": "Title, caption",
+  "addExtract": "Extract audio",
+  "addExtractHint": "Sound from a video",
+  "supportedAudio": "Supported audio",
+  "addedAtPlayhead": "Added at the playhead. If the channel is busy there, a new channel of that type is created.",
+  "defaultText": "Your text",
+  "effects": "Effects",
+  "thisClip": "This clip",
+  "allClips": "All clips",
+  "intensity": "Intensity",
+  "holdToCompare": "Hold to compare",
+  "transition": "Transition",
+  "noTransition": "None",
+  "duration": "Duration",
+  "applyToAll": "Apply to all transitions",
+  "volume": "Volume",
+  "fadeIn": "Fade in",
+  "fadeOut": "Fade out",
+  "speed": "Speed",
+  "text": "Text",
+  "textSize": "Size",
+  "textColor": "Color",
+  "textBackground": "Background",
+  "textDragHint": "Drag the text on the preview to move it.",
+  "extracting": "Extracting audio…",
+  "noAudioInVideo": "This video has no sound",
+  "splitUnavailable": "Move the playhead inside the clip to split it",
+  "clipDeleted": "Clip deleted",
+  "aspectRatio": "Aspect ratio",
+  "whenMediaDoesntMatch": "When media doesn't match",
+  "fitFit": "Fit",
+  "fitFill": "Fill",
+  "fitBlur": "Blur fill",
+  "audioBitrate": "Audio bitrate",
+  "audioBitrateHint": "kbps · higher sounds better and makes a bigger file. 192 suits music.",
+  "frameRate": "Frame rate",
+  "resolution": "Resolution",
+  "estimatedSize": "≈ {size}",
+  "@estimatedSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "exportVideo": "Export video",
+  "exportingAt": "Exporting {label}…",
+  "@exportingAt": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "exportKeepOpen": "Keep the app open until the export finishes.",
+  "exportDone": "Your video is ready",
+  "saveToGallery": "Save to gallery",
+  "share": "Share",
+  "savedToGallery": "Saved to gallery",
+  "exportFailed": "Export failed",
+  "exportEmpty": "Add a clip before exporting",
+  "tryAgain": "Try again",
+  "emptyTimeline": "Tap Media to add videos, photos or music.",
+  "missingMedia": "Media file missing"
 }

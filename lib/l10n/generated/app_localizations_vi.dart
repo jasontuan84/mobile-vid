@@ -62,7 +62,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get appDescription =>
-      'Ứng dụng Flutter để xem và quản lý video trên điện thoại.';
+      'Trình biên tập video cho điện thoại: cắt ghép, phối nhạc, thêm chữ, hiệu ứng, chuyển cảnh và xuất video 720p hoặc 1080p.';
 
   @override
   String version(String version, String build) {
@@ -88,4 +88,357 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get linkOpenFailed => 'Không mở được liên kết';
+
+  @override
+  String get newProject => 'Dự án mới';
+
+  @override
+  String get newProjectSubtitle => 'Bắt đầu từ video và ảnh của bạn';
+
+  @override
+  String projectsCount(int count) {
+    return 'Dự án · $count';
+  }
+
+  @override
+  String get noProjects => 'Chưa có dự án nào';
+
+  @override
+  String get noProjectsHint =>
+      'Chạm Dự án mới và chọn video hoặc ảnh để bắt đầu.';
+
+  @override
+  String get projectHint => 'Nhấn giữ một dự án để đổi tên, nhân bản hoặc xoá.';
+
+  @override
+  String get editedJustNow => 'Vừa chỉnh sửa';
+
+  @override
+  String editedMinutes(int n) {
+    return 'Sửa $n phút trước';
+  }
+
+  @override
+  String editedHours(int n) {
+    return 'Sửa $n giờ trước';
+  }
+
+  @override
+  String editedDays(int n) {
+    return 'Sửa $n ngày trước';
+  }
+
+  @override
+  String get rename => 'Đổi tên';
+
+  @override
+  String get duplicate => 'Nhân bản';
+
+  @override
+  String get delete => 'Xoá';
+
+  @override
+  String get cancel => 'Huỷ';
+
+  @override
+  String get save => 'Lưu';
+
+  @override
+  String get done => 'Xong';
+
+  @override
+  String deleteProjectTitle(String name) {
+    return 'Xoá \"$name\"?';
+  }
+
+  @override
+  String get deleteProjectBody =>
+      'Dự án và media đã nhập sẽ bị xoá khỏi máy. Không thể hoàn tác.';
+
+  @override
+  String copyName(String name) {
+    return '$name (bản sao)';
+  }
+
+  @override
+  String get projectName => 'Tên';
+
+  @override
+  String get untitledProject => 'Dự án chưa đặt tên';
+
+  @override
+  String get importing => 'Đang nhập media…';
+
+  @override
+  String get importFailed => 'Một số tệp không nhập được';
+
+  @override
+  String get undo => 'Hoàn tác';
+
+  @override
+  String get redo => 'Làm lại';
+
+  @override
+  String get export => 'Xuất';
+
+  @override
+  String get projectSettings => 'Cài đặt dự án';
+
+  @override
+  String get play => 'Phát';
+
+  @override
+  String get pause => 'Tạm dừng';
+
+  @override
+  String get jumpStart => 'Về đầu';
+
+  @override
+  String get jumpEnd => 'Đến cuối';
+
+  @override
+  String get addChannel => 'Thêm kênh';
+
+  @override
+  String get channelVideo => 'Video';
+
+  @override
+  String get channelImage => 'Ảnh';
+
+  @override
+  String get channelAudio => 'Âm thanh';
+
+  @override
+  String get channelText => 'Chữ';
+
+  @override
+  String get showChannel => 'Hiện kênh';
+
+  @override
+  String get hideChannel => 'Ẩn kênh';
+
+  @override
+  String get muteChannel => 'Tắt tiếng kênh';
+
+  @override
+  String get unmuteChannel => 'Bật tiếng kênh';
+
+  @override
+  String get deleteChannel => 'Xoá kênh';
+
+  @override
+  String get toolMedia => 'Media';
+
+  @override
+  String get toolAudio => 'Âm thanh';
+
+  @override
+  String get toolText => 'Chữ';
+
+  @override
+  String get toolEffects => 'Hiệu ứng';
+
+  @override
+  String get toolRatio => 'Tỷ lệ';
+
+  @override
+  String get toolSplit => 'Tách';
+
+  @override
+  String get toolVolume => 'Âm lượng';
+
+  @override
+  String get toolSpeed => 'Tốc độ';
+
+  @override
+  String get toolExtract => 'Tách audio';
+
+  @override
+  String get toolMute => 'Tắt tiếng';
+
+  @override
+  String get toolUnmute => 'Bật tiếng';
+
+  @override
+  String get toolEditText => 'Sửa';
+
+  @override
+  String get addToProject => 'Thêm vào dự án';
+
+  @override
+  String get addVideo => 'Video';
+
+  @override
+  String get addVideoHint => 'Từ thư viện';
+
+  @override
+  String get addPhoto => 'Ảnh';
+
+  @override
+  String get addPhotoHint => '3 giây mỗi ảnh, chỉnh được';
+
+  @override
+  String get addAudio => 'Tệp âm thanh';
+
+  @override
+  String get addAudioHint => 'Nhạc, hiệu ứng âm thanh';
+
+  @override
+  String get addText => 'Chữ';
+
+  @override
+  String get addTextHint => 'Tiêu đề, chú thích';
+
+  @override
+  String get addExtract => 'Tách audio';
+
+  @override
+  String get addExtractHint => 'Âm thanh từ một video';
+
+  @override
+  String get supportedAudio => 'Định dạng âm thanh hỗ trợ';
+
+  @override
+  String get addedAtPlayhead =>
+      'Thêm tại thanh dóng. Nếu kênh đã có clip ở đó, một kênh mới cùng loại sẽ được tạo.';
+
+  @override
+  String get defaultText => 'Chữ của bạn';
+
+  @override
+  String get effects => 'Hiệu ứng';
+
+  @override
+  String get thisClip => 'Clip này';
+
+  @override
+  String get allClips => 'Tất cả clip';
+
+  @override
+  String get intensity => 'Cường độ';
+
+  @override
+  String get holdToCompare => 'Giữ để so sánh';
+
+  @override
+  String get transition => 'Chuyển cảnh';
+
+  @override
+  String get noTransition => 'Không';
+
+  @override
+  String get duration => 'Thời lượng';
+
+  @override
+  String get applyToAll => 'Áp dụng cho mọi chuyển cảnh';
+
+  @override
+  String get volume => 'Âm lượng';
+
+  @override
+  String get fadeIn => 'Tăng dần';
+
+  @override
+  String get fadeOut => 'Giảm dần';
+
+  @override
+  String get speed => 'Tốc độ';
+
+  @override
+  String get text => 'Chữ';
+
+  @override
+  String get textSize => 'Cỡ chữ';
+
+  @override
+  String get textColor => 'Màu';
+
+  @override
+  String get textBackground => 'Nền chữ';
+
+  @override
+  String get textDragHint => 'Kéo chữ trên khung xem trước để di chuyển.';
+
+  @override
+  String get extracting => 'Đang tách audio…';
+
+  @override
+  String get noAudioInVideo => 'Video này không có âm thanh';
+
+  @override
+  String get splitUnavailable => 'Đưa thanh dóng vào trong clip để tách';
+
+  @override
+  String get clipDeleted => 'Đã xoá clip';
+
+  @override
+  String get aspectRatio => 'Tỷ lệ khung hình';
+
+  @override
+  String get whenMediaDoesntMatch => 'Khi media khác tỷ lệ';
+
+  @override
+  String get fitFit => 'Vừa khung';
+
+  @override
+  String get fitFill => 'Lấp đầy';
+
+  @override
+  String get fitBlur => 'Nền mờ';
+
+  @override
+  String get audioBitrate => 'Bitrate âm thanh';
+
+  @override
+  String get audioBitrateHint =>
+      'kbps · cao hơn thì tiếng hay hơn và tệp lớn hơn. 192 phù hợp cho nhạc.';
+
+  @override
+  String get frameRate => 'Tốc độ khung hình';
+
+  @override
+  String get resolution => 'Độ phân giải';
+
+  @override
+  String estimatedSize(String size) {
+    return '≈ $size';
+  }
+
+  @override
+  String get exportVideo => 'Xuất video';
+
+  @override
+  String exportingAt(String label) {
+    return 'Đang xuất $label…';
+  }
+
+  @override
+  String get exportKeepOpen => 'Giữ ứng dụng mở cho tới khi xuất xong.';
+
+  @override
+  String get exportDone => 'Video đã sẵn sàng';
+
+  @override
+  String get saveToGallery => 'Lưu vào thư viện';
+
+  @override
+  String get share => 'Chia sẻ';
+
+  @override
+  String get savedToGallery => 'Đã lưu vào thư viện';
+
+  @override
+  String get exportFailed => 'Xuất video thất bại';
+
+  @override
+  String get exportEmpty => 'Hãy thêm clip trước khi xuất';
+
+  @override
+  String get tryAgain => 'Thử lại';
+
+  @override
+  String get emptyTimeline => 'Chạm Media để thêm video, ảnh hoặc nhạc.';
+
+  @override
+  String get missingMedia => 'Thiếu tệp media';
 }

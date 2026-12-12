@@ -203,7 +203,7 @@ abstract class AppLocalizations {
   /// No description provided for @appDescription.
   ///
   /// In en, this message translates to:
-  /// **'A Flutter application for watching and managing videos on mobile.'**
+  /// **'A video editor for phones: cut, mix, add text, effects and transitions, then export in 720p or 1080p.'**
   String get appDescription;
 
   /// No description provided for @version.
@@ -247,6 +247,672 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not open the link'**
   String get linkOpenFailed;
+
+  /// No description provided for @newProject.
+  ///
+  /// In en, this message translates to:
+  /// **'New Project'**
+  String get newProject;
+
+  /// No description provided for @newProjectSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start from your videos & photos'**
+  String get newProjectSubtitle;
+
+  /// No description provided for @projectsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Projects · {count}'**
+  String projectsCount(int count);
+
+  /// No description provided for @noProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'No projects yet'**
+  String get noProjects;
+
+  /// No description provided for @noProjectsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap New Project and pick videos or photos to start editing.'**
+  String get noProjectsHint;
+
+  /// No description provided for @projectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Long-press a project to rename, duplicate or delete.'**
+  String get projectHint;
+
+  /// No description provided for @editedJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited just now'**
+  String get editedJustNow;
+
+  /// No description provided for @editedMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited {n} min ago'**
+  String editedMinutes(int n);
+
+  /// No description provided for @editedHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited {n}h ago'**
+  String editedHours(int n);
+
+  /// No description provided for @editedDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited {n}d ago'**
+  String editedDays(int n);
+
+  /// No description provided for @rename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get rename;
+
+  /// No description provided for @duplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get duplicate;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
+
+  /// No description provided for @deleteProjectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\"?'**
+  String deleteProjectTitle(String name);
+
+  /// No description provided for @deleteProjectBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The project and its imported media are removed from this device. This cannot be undone.'**
+  String get deleteProjectBody;
+
+  /// No description provided for @copyName.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} copy'**
+  String copyName(String name);
+
+  /// No description provided for @projectName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get projectName;
+
+  /// No description provided for @untitledProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled project'**
+  String get untitledProject;
+
+  /// No description provided for @importing.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing media…'**
+  String get importing;
+
+  /// No description provided for @importFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Some files could not be imported'**
+  String get importFailed;
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// No description provided for @redo.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get redo;
+
+  /// No description provided for @export.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get export;
+
+  /// No description provided for @projectSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Project settings'**
+  String get projectSettings;
+
+  /// No description provided for @play.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get play;
+
+  /// No description provided for @pause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get pause;
+
+  /// No description provided for @jumpStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump to start'**
+  String get jumpStart;
+
+  /// No description provided for @jumpEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump to end'**
+  String get jumpEnd;
+
+  /// No description provided for @addChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add channel'**
+  String get addChannel;
+
+  /// No description provided for @channelVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get channelVideo;
+
+  /// No description provided for @channelImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get channelImage;
+
+  /// No description provided for @channelAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get channelAudio;
+
+  /// No description provided for @channelText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get channelText;
+
+  /// No description provided for @showChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Show channel'**
+  String get showChannel;
+
+  /// No description provided for @hideChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide channel'**
+  String get hideChannel;
+
+  /// No description provided for @muteChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute channel'**
+  String get muteChannel;
+
+  /// No description provided for @unmuteChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute channel'**
+  String get unmuteChannel;
+
+  /// No description provided for @deleteChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete channel'**
+  String get deleteChannel;
+
+  /// No description provided for @toolMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Media'**
+  String get toolMedia;
+
+  /// No description provided for @toolAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get toolAudio;
+
+  /// No description provided for @toolText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get toolText;
+
+  /// No description provided for @toolEffects.
+  ///
+  /// In en, this message translates to:
+  /// **'Effects'**
+  String get toolEffects;
+
+  /// No description provided for @toolRatio.
+  ///
+  /// In en, this message translates to:
+  /// **'Ratio'**
+  String get toolRatio;
+
+  /// No description provided for @toolSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Split'**
+  String get toolSplit;
+
+  /// No description provided for @toolVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume'**
+  String get toolVolume;
+
+  /// No description provided for @toolSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get toolSpeed;
+
+  /// No description provided for @toolExtract.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract'**
+  String get toolExtract;
+
+  /// No description provided for @toolMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get toolMute;
+
+  /// No description provided for @toolUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get toolUnmute;
+
+  /// No description provided for @toolEditText.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get toolEditText;
+
+  /// No description provided for @addToProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to project'**
+  String get addToProject;
+
+  /// No description provided for @addVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get addVideo;
+
+  /// No description provided for @addVideoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'From gallery'**
+  String get addVideoHint;
+
+  /// No description provided for @addPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get addPhoto;
+
+  /// No description provided for @addPhotoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'3s each, adjustable'**
+  String get addPhotoHint;
+
+  /// No description provided for @addAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio file'**
+  String get addAudio;
+
+  /// No description provided for @addAudioHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Music, sound effects'**
+  String get addAudioHint;
+
+  /// No description provided for @addText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get addText;
+
+  /// No description provided for @addTextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Title, caption'**
+  String get addTextHint;
+
+  /// No description provided for @addExtract.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract audio'**
+  String get addExtract;
+
+  /// No description provided for @addExtractHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound from a video'**
+  String get addExtractHint;
+
+  /// No description provided for @supportedAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Supported audio'**
+  String get supportedAudio;
+
+  /// No description provided for @addedAtPlayhead.
+  ///
+  /// In en, this message translates to:
+  /// **'Added at the playhead. If the channel is busy there, a new channel of that type is created.'**
+  String get addedAtPlayhead;
+
+  /// No description provided for @defaultText.
+  ///
+  /// In en, this message translates to:
+  /// **'Your text'**
+  String get defaultText;
+
+  /// No description provided for @effects.
+  ///
+  /// In en, this message translates to:
+  /// **'Effects'**
+  String get effects;
+
+  /// No description provided for @thisClip.
+  ///
+  /// In en, this message translates to:
+  /// **'This clip'**
+  String get thisClip;
+
+  /// No description provided for @allClips.
+  ///
+  /// In en, this message translates to:
+  /// **'All clips'**
+  String get allClips;
+
+  /// No description provided for @intensity.
+  ///
+  /// In en, this message translates to:
+  /// **'Intensity'**
+  String get intensity;
+
+  /// No description provided for @holdToCompare.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold to compare'**
+  String get holdToCompare;
+
+  /// No description provided for @transition.
+  ///
+  /// In en, this message translates to:
+  /// **'Transition'**
+  String get transition;
+
+  /// No description provided for @noTransition.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get noTransition;
+
+  /// No description provided for @duration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get duration;
+
+  /// No description provided for @applyToAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply to all transitions'**
+  String get applyToAll;
+
+  /// No description provided for @volume.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume'**
+  String get volume;
+
+  /// No description provided for @fadeIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Fade in'**
+  String get fadeIn;
+
+  /// No description provided for @fadeOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Fade out'**
+  String get fadeOut;
+
+  /// No description provided for @speed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get speed;
+
+  /// No description provided for @text.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get text;
+
+  /// No description provided for @textSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get textSize;
+
+  /// No description provided for @textColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get textColor;
+
+  /// No description provided for @textBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get textBackground;
+
+  /// No description provided for @textDragHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag the text on the preview to move it.'**
+  String get textDragHint;
+
+  /// No description provided for @extracting.
+  ///
+  /// In en, this message translates to:
+  /// **'Extracting audio…'**
+  String get extracting;
+
+  /// No description provided for @noAudioInVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'This video has no sound'**
+  String get noAudioInVideo;
+
+  /// No description provided for @splitUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the playhead inside the clip to split it'**
+  String get splitUnavailable;
+
+  /// No description provided for @clipDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Clip deleted'**
+  String get clipDeleted;
+
+  /// No description provided for @aspectRatio.
+  ///
+  /// In en, this message translates to:
+  /// **'Aspect ratio'**
+  String get aspectRatio;
+
+  /// No description provided for @whenMediaDoesntMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'When media doesn\'t match'**
+  String get whenMediaDoesntMatch;
+
+  /// No description provided for @fitFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit'**
+  String get fitFit;
+
+  /// No description provided for @fitFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill'**
+  String get fitFill;
+
+  /// No description provided for @fitBlur.
+  ///
+  /// In en, this message translates to:
+  /// **'Blur fill'**
+  String get fitBlur;
+
+  /// No description provided for @audioBitrate.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio bitrate'**
+  String get audioBitrate;
+
+  /// No description provided for @audioBitrateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'kbps · higher sounds better and makes a bigger file. 192 suits music.'**
+  String get audioBitrateHint;
+
+  /// No description provided for @frameRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame rate'**
+  String get frameRate;
+
+  /// No description provided for @resolution.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolution'**
+  String get resolution;
+
+  /// No description provided for @estimatedSize.
+  ///
+  /// In en, this message translates to:
+  /// **'≈ {size}'**
+  String estimatedSize(String size);
+
+  /// No description provided for @exportVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Export video'**
+  String get exportVideo;
+
+  /// No description provided for @exportingAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Exporting {label}…'**
+  String exportingAt(String label);
+
+  /// No description provided for @exportKeepOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the app open until the export finishes.'**
+  String get exportKeepOpen;
+
+  /// No description provided for @exportDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your video is ready'**
+  String get exportDone;
+
+  /// No description provided for @saveToGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to gallery'**
+  String get saveToGallery;
+
+  /// No description provided for @share.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get share;
+
+  /// No description provided for @savedToGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to gallery'**
+  String get savedToGallery;
+
+  /// No description provided for @exportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Export failed'**
+  String get exportFailed;
+
+  /// No description provided for @exportEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a clip before exporting'**
+  String get exportEmpty;
+
+  /// No description provided for @tryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get tryAgain;
+
+  /// No description provided for @emptyTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Media to add videos, photos or music.'**
+  String get emptyTimeline;
+
+  /// No description provided for @missingMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Media file missing'**
+  String get missingMedia;
 }
 
 class _AppLocalizationsDelegate

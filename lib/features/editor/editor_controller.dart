@@ -1,0 +1,372 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/services.dart';
+import '../../data/project_store.dart';
+import '../../domain/color_effect.dart';
+import '../../domain/presets.dart';
+import '../../domain/project.dart';
+import '../../domain/timeline_ops.dart';
+import '../../media/importer.dart';
+
+/// Editing state of one open project: the project itself, the selection,
+/// the playhead, the timeline zoom and undo/redo. Saves itself shortly
+/// after every change.
+class EditorController extends ChangeNotifier {
+  EditorController(this.services, Project project) : _project = project;
+
+  final AppServices services;
+  final _history = UndoStack();
+  Project _project;
+
+  /// The project before the gesture in progress, if any.
+  Project? _gestureBase;
+  Timer? _saveTimer;
+  var _disposed = false;
+
+  Project get project => _project;
+  String? selectedClipId;
+
+  /// Where a drag snapped, for drawing the guide line.
+  int? snapGuideUs;
+
+  /// Timeline zoom.
+  double pixelsPerSecond = 80;
+
+  bool get canUndo => _history.canUndo;
+  bool get canRedo => _history.canRedo;
+
+  ({Track track, Clip clip})? get selection =>
+      selectedClipId == null ? null : _project.find(selectedClipId!);
+
+  String mediaPath(String media) =>
+      services.store.mediaPath(_project.id, media);
+
+  /// Replaces the project as one undoable step.
+  void commit(Project next) {
+    if (identical(next, _project)) return;
+    _history.record(_gestureBase ?? _project);
+    _gestureBase = null;
+    _set(next);
+  }
+
+  void _set(Project next) {
+    _project = next.copyWith(updatedAt: DateTime.now());
+    if (selectedClipId != null && _project.find(selectedClipId!) == null) {
+      selectedClipId = null;
+    }
+    notifyListeners();
+    _scheduleSave();
+  }
+
+  /// Starts a drag that changes the project many times but undoes as one.
+  void beginGesture() => _gestureBase ??= _project;
+
+  /// The project as it was when the gesture began.
+  Project get gestureBase => _gestureBase ?? _project;
+
+  /// Shows an intermediate state of the current gesture.
+  void updateGesture(Project next) {
+    _project = next;
+    notifyListeners();
+  }
+
+  void endGesture() {
+    final base = _gestureBase;
+    snapGuideUs = null;
+    if (base == null) return;
+    if (identical(base, _project)) {
+      _gestureBase = null;
+      notifyListeners();
+      return;
+    }
+    commit(_project);
+  }
+
+  void undo() {
+    final p = _history.undo(_project);
+    if (p != null) _set(p);
+  }
+
+  void redo() {
+    final p = _history.redo(_project);
+    if (p != null) _set(p);
+  }
+
+  void select(String? clipId) {
+    if (selectedClipId == clipId) return;
+    selectedClipId = clipId;
+    notifyListeners();
+  }
+
+  void setZoom(double pps) {
+    pixelsPerSecond = pps.clamp(8, 600);
+    notifyListeners();
+  }
+
+  void setSnapGuide(int? us) {
+    if (snapGuideUs == us) return;
+    snapGuideUs = us;
+    notifyListeners();
+  }
+
+  // Edits --------------------------------------------------------------
+
+  void update(String clipId, Clip Function(Clip) change) =>
+      commit(updateClip(_project, clipId, change));
+
+  /// Splits the selected clip, or every clip under [atUs] when none is
+  /// selected. Returns false if nothing could be split.
+  bool split(int atUs) {
+    final sel = selection;
+    final next = sel != null
+        ? splitClip(_project, sel.clip.id, atUs, newId())
+        : splitAllAt(_project, atUs, newId);
+    if (next == null || identical(next, _project)) return false;
+    commit(next);
+    return true;
+  }
+
+  void deleteSelected() {
+    final id = selectedClipId;
+    if (id == null) return;
+    commit(deleteClip(_project, id));
+    selectedClipId = null;
+  }
+
+  void duplicateSelected() {
+    final id = selectedClipId;
+    if (id == null) return;
+    final r = duplicateClip(_project, id, newId());
+    if (r == null) return;
+    commit(r.project);
+    select(r.clipId);
+  }
+
+  void setClipSpeed(String clipId, double speed) =>
+      commit(setSpeed(_project, clipId, speed));
+
+  void setEffect(ColorEffect effect, double intensity, {String? onlyClipId}) {
+    var p = _project;
+    for (final c in _project.allClips) {
+      if (onlyClipId != null && c.id != onlyClipId) continue;
+      if (c.kind != ClipKind.video && c.kind != ClipKind.image) continue;
+      p = updateClip(
+        p,
+        c.id,
+        (c) => c.copyWith(effect: effect, effectIntensity: intensity),
+      );
+    }
+    commit(p);
+  }
+
+  void setTransitionAfter(String leftClipId, TransitionSpec? spec) =>
+      commit(setTransition(_project, leftClipId, spec));
+
+  void setTransitionEverywhere(TransitionSpec spec) =>
+      commit(setAllTransitions(_project, spec));
+
+  void toggleTrackHidden(String trackId) {
+    final t = _project.track(trackId);
+    if (t != null) commit(setTrackHidden(_project, trackId, !t.hidden));
+  }
+
+  void toggleTrackMuted(String trackId) {
+    final t = _project.track(trackId);
+    if (t != null) commit(setTrackMuted(_project, trackId, !t.muted));
+  }
+
+  void addChannel(ClipKind kind) => commit(addTrack(_project, kind, newId()));
+
+  void deleteChannel(String trackId) => commit(removeTrack(_project, trackId));
+
+  void updateSettings(Project Function(Project) change) =>
+      commit(change(_project));
+
+  /// Adds a text clip at [atUs] and selects it.
+  void addText(String text, int atUs) {
+    final clip = Clip(
+      id: newId(),
+      kind: ClipKind.text,
+      startUs: atUs,
+      durationUs: defaultTextUs,
+      text: text,
+    );
+    commit(addClip(_project, clip, newTrackId: newId()).project);
+    select(clip.id);
+  }
+
+  /// Imports picked files and places them at [atUs]. Visual media goes to
+  /// a video channel when [kind] is video or photo, music to audio.
+  Future<int> importAt(List<String> paths, int atUs) async {
+    var p = _project;
+    var at = atUs;
+    var failed = 0;
+    String? lastId;
+    for (final path in paths) {
+      try {
+        final clip = await importAsClip(
+          services.media,
+          p.id,
+          path,
+          startUs: at,
+        );
+        final added = addClip(p, clip, newTrackId: newId());
+        p = added.project;
+        lastId = clip.id;
+        if (clip.kind != ClipKind.audio) at = clip.endUs;
+      } on Object {
+        failed++;
+      }
+    }
+    if (_disposed) return failed;
+    commit(p);
+    if (lastId != null) select(lastId);
+    return failed;
+  }
+
+  /// Moves a video clip's sound to an audio channel.
+  Future<bool> extractAudioOf(String clipId) async {
+    final hit = _project.find(clipId);
+    if (hit == null || !hit.clip.hasAudio || hit.clip.media == null) {
+      return false;
+    }
+    final file = await services.media.extractAudio(
+      _project.id,
+      hit.clip.media!,
+    );
+    if (_disposed) return false;
+    final r = extractAudio(
+      _project,
+      clipId,
+      audioMedia: file,
+      newClipId: newId(),
+      newTrackId: newId(),
+    );
+    if (r == null) return false;
+    commit(r.project);
+    select(r.clipId);
+    return true;
+  }
+
+  /// Imports a video only for its sound and adds that at [atUs].
+  Future<bool> extractAudioFromFile(String path, int atUs) async {
+    final imported = await services.media.import(_project.id, path);
+    if (!imported.info.hasAudio) return false;
+    final audio = await services.media.extractAudio(
+      _project.id,
+      imported.fileName,
+    );
+    await File(mediaPath(imported.fileName)).delete();
+    final duration = imported.info.durationUs ?? 0;
+    if (_disposed || duration <= 0) return false;
+    final clip = Clip(
+      id: newId(),
+      kind: ClipKind.audio,
+      startUs: atUs,
+      durationUs: duration,
+      media: audio,
+      sourceDurationUs: duration,
+    );
+    commit(addClip(_project, clip, newTrackId: newId()).project);
+    select(clip.id);
+    return true;
+  }
+
+  // Media caches --------------------------------------------------------
+
+  final _thumbs = <String, Future<File?>>{};
+  final _waves = <String, Future<Float32List?>>{};
+
+  Future<File?> thumbnailOf(Clip c) {
+    final media = c.media;
+    if (media == null) return Future.value(null);
+    if (c.kind == ClipKind.image) return Future.value(File(mediaPath(media)));
+    return _thumbs.putIfAbsent(
+      '$media@${c.sourceInUs ~/ usPerSecond}',
+      () => services.media
+          .thumbnail(_project.id, media, atUs: c.sourceInUs)
+          .then<File?>((f) => f)
+          .catchError((Object _) => null),
+    );
+  }
+
+  Future<Float32List?> waveformOf(Clip c) {
+    final media = c.media;
+    if (media == null) return Future.value(null);
+    return _waves.putIfAbsent(
+      media,
+      () => services.media
+          .waveform(_project.id, media)
+          .then<Float32List?>((w) => w)
+          .catchError((Object _) => null),
+    );
+  }
+
+  // Saving ---------------------------------------------------------------
+
+  void _scheduleSave() {
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(milliseconds: 600), save);
+  }
+
+  Future<void> save() async {
+    _saveTimer?.cancel();
+    await services.store.save(_project);
+    await _writeThumbnail();
+  }
+
+  String? _thumbKey;
+
+  /// The project thumbnail is the first frame of the first visual clip.
+  Future<void> _writeThumbnail() async {
+    final first = _project.tracks
+        .where((t) => t.kind == ClipKind.video || t.kind == ClipKind.image)
+        .expand((t) => t.clips)
+        .where((c) => c.media != null)
+        .fold<Clip?>(
+          null,
+          (a, c) => a == null || c.startUs < a.startUs ? c : a,
+        );
+    if (first == null) return;
+    final key = '${first.media}@${first.sourceInUs}';
+    if (key == _thumbKey) return;
+    _thumbKey = key;
+    try {
+      final f = await thumbnailOf(first);
+      if (f != null) {
+        await f.copy(services.store.thumbnailFile(_project.id).path);
+      }
+    } on Object {
+      // A missing thumbnail only shows a placeholder on the home screen.
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _saveTimer?.cancel();
+    super.dispose();
+  }
+}
+
+/// Clip colors and labels shared by the timeline and toolbar.
+extension ClipKindStyle on ClipKind {
+  IconData get icon => switch (this) {
+    ClipKind.video => Icons.videocam_outlined,
+    ClipKind.image => Icons.image_outlined,
+    ClipKind.audio => Icons.music_note_outlined,
+    ClipKind.text => Icons.title,
+  };
+}
+
+/// Aspect presets as shown in settings.
+extension AspectPresetStyle on AspectPreset {
+  Size get iconSize {
+    const max = 40.0;
+    return ratio >= 1 ? Size(max, max / ratio) : Size(max * ratio, max);
+  }
+}

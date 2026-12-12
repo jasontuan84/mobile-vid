@@ -71,5 +71,9 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>MobileVid opens your videos and photos so you can edit them.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>MobileVid saves the videos you export to your photo library.</string>
 </dict>
 </plist>

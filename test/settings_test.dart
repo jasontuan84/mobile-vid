@@ -1,6 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'dart:io';
+
 import 'package:mobilevid/app.dart';
+import 'package:mobilevid/core/services.dart';
+import 'package:mobilevid/data/project_store.dart';
 import 'package:mobilevid/core/app_info.dart';
 import 'package:mobilevid/core/settings/app_language.dart';
 import 'package:mobilevid/core/settings/settings_controller.dart';
@@ -14,7 +19,16 @@ Future<SettingsController> pumpApp(
     repository ?? InMemorySettingsRepository(),
   );
   await controller.load();
-  await tester.pumpWidget(MobileVidApp(settingsController: controller));
+  final services = AppServices(
+    ProjectStore(Directory('${Directory.systemTemp.path}/mobilevid_test_none')),
+  );
+  await tester.pumpWidget(
+    MobileVidApp(settingsController: controller, services: services),
+  );
+  // The home page lists projects from disk; let that real I/O finish.
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 200)),
+  );
   await tester.pumpAndSettle();
   return controller;
 }

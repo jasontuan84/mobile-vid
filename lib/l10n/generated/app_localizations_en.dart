@@ -62,7 +62,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appDescription =>
-      'A Flutter application for watching and managing videos on mobile.';
+      'A video editor for phones: cut, mix, add text, effects and transitions, then export in 720p or 1080p.';
 
   @override
   String version(String version, String build) {
@@ -88,4 +88,359 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get linkOpenFailed => 'Could not open the link';
+
+  @override
+  String get newProject => 'New Project';
+
+  @override
+  String get newProjectSubtitle => 'Start from your videos & photos';
+
+  @override
+  String projectsCount(int count) {
+    return 'Projects · $count';
+  }
+
+  @override
+  String get noProjects => 'No projects yet';
+
+  @override
+  String get noProjectsHint =>
+      'Tap New Project and pick videos or photos to start editing.';
+
+  @override
+  String get projectHint =>
+      'Long-press a project to rename, duplicate or delete.';
+
+  @override
+  String get editedJustNow => 'Edited just now';
+
+  @override
+  String editedMinutes(int n) {
+    return 'Edited $n min ago';
+  }
+
+  @override
+  String editedHours(int n) {
+    return 'Edited ${n}h ago';
+  }
+
+  @override
+  String editedDays(int n) {
+    return 'Edited ${n}d ago';
+  }
+
+  @override
+  String get rename => 'Rename';
+
+  @override
+  String get duplicate => 'Duplicate';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get done => 'Done';
+
+  @override
+  String deleteProjectTitle(String name) {
+    return 'Delete \"$name\"?';
+  }
+
+  @override
+  String get deleteProjectBody =>
+      'The project and its imported media are removed from this device. This cannot be undone.';
+
+  @override
+  String copyName(String name) {
+    return '$name copy';
+  }
+
+  @override
+  String get projectName => 'Name';
+
+  @override
+  String get untitledProject => 'Untitled project';
+
+  @override
+  String get importing => 'Importing media…';
+
+  @override
+  String get importFailed => 'Some files could not be imported';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get redo => 'Redo';
+
+  @override
+  String get export => 'Export';
+
+  @override
+  String get projectSettings => 'Project settings';
+
+  @override
+  String get play => 'Play';
+
+  @override
+  String get pause => 'Pause';
+
+  @override
+  String get jumpStart => 'Jump to start';
+
+  @override
+  String get jumpEnd => 'Jump to end';
+
+  @override
+  String get addChannel => 'Add channel';
+
+  @override
+  String get channelVideo => 'Video';
+
+  @override
+  String get channelImage => 'Photo';
+
+  @override
+  String get channelAudio => 'Audio';
+
+  @override
+  String get channelText => 'Text';
+
+  @override
+  String get showChannel => 'Show channel';
+
+  @override
+  String get hideChannel => 'Hide channel';
+
+  @override
+  String get muteChannel => 'Mute channel';
+
+  @override
+  String get unmuteChannel => 'Unmute channel';
+
+  @override
+  String get deleteChannel => 'Delete channel';
+
+  @override
+  String get toolMedia => 'Media';
+
+  @override
+  String get toolAudio => 'Audio';
+
+  @override
+  String get toolText => 'Text';
+
+  @override
+  String get toolEffects => 'Effects';
+
+  @override
+  String get toolRatio => 'Ratio';
+
+  @override
+  String get toolSplit => 'Split';
+
+  @override
+  String get toolVolume => 'Volume';
+
+  @override
+  String get toolSpeed => 'Speed';
+
+  @override
+  String get toolExtract => 'Extract';
+
+  @override
+  String get toolMute => 'Mute';
+
+  @override
+  String get toolUnmute => 'Unmute';
+
+  @override
+  String get toolEditText => 'Edit';
+
+  @override
+  String get addToProject => 'Add to project';
+
+  @override
+  String get addVideo => 'Video';
+
+  @override
+  String get addVideoHint => 'From gallery';
+
+  @override
+  String get addPhoto => 'Photo';
+
+  @override
+  String get addPhotoHint => '3s each, adjustable';
+
+  @override
+  String get addAudio => 'Audio file';
+
+  @override
+  String get addAudioHint => 'Music, sound effects';
+
+  @override
+  String get addText => 'Text';
+
+  @override
+  String get addTextHint => 'Title, caption';
+
+  @override
+  String get addExtract => 'Extract audio';
+
+  @override
+  String get addExtractHint => 'Sound from a video';
+
+  @override
+  String get supportedAudio => 'Supported audio';
+
+  @override
+  String get addedAtPlayhead =>
+      'Added at the playhead. If the channel is busy there, a new channel of that type is created.';
+
+  @override
+  String get defaultText => 'Your text';
+
+  @override
+  String get effects => 'Effects';
+
+  @override
+  String get thisClip => 'This clip';
+
+  @override
+  String get allClips => 'All clips';
+
+  @override
+  String get intensity => 'Intensity';
+
+  @override
+  String get holdToCompare => 'Hold to compare';
+
+  @override
+  String get transition => 'Transition';
+
+  @override
+  String get noTransition => 'None';
+
+  @override
+  String get duration => 'Duration';
+
+  @override
+  String get applyToAll => 'Apply to all transitions';
+
+  @override
+  String get volume => 'Volume';
+
+  @override
+  String get fadeIn => 'Fade in';
+
+  @override
+  String get fadeOut => 'Fade out';
+
+  @override
+  String get speed => 'Speed';
+
+  @override
+  String get text => 'Text';
+
+  @override
+  String get textSize => 'Size';
+
+  @override
+  String get textColor => 'Color';
+
+  @override
+  String get textBackground => 'Background';
+
+  @override
+  String get textDragHint => 'Drag the text on the preview to move it.';
+
+  @override
+  String get extracting => 'Extracting audio…';
+
+  @override
+  String get noAudioInVideo => 'This video has no sound';
+
+  @override
+  String get splitUnavailable =>
+      'Move the playhead inside the clip to split it';
+
+  @override
+  String get clipDeleted => 'Clip deleted';
+
+  @override
+  String get aspectRatio => 'Aspect ratio';
+
+  @override
+  String get whenMediaDoesntMatch => 'When media doesn\'t match';
+
+  @override
+  String get fitFit => 'Fit';
+
+  @override
+  String get fitFill => 'Fill';
+
+  @override
+  String get fitBlur => 'Blur fill';
+
+  @override
+  String get audioBitrate => 'Audio bitrate';
+
+  @override
+  String get audioBitrateHint =>
+      'kbps · higher sounds better and makes a bigger file. 192 suits music.';
+
+  @override
+  String get frameRate => 'Frame rate';
+
+  @override
+  String get resolution => 'Resolution';
+
+  @override
+  String estimatedSize(String size) {
+    return '≈ $size';
+  }
+
+  @override
+  String get exportVideo => 'Export video';
+
+  @override
+  String exportingAt(String label) {
+    return 'Exporting $label…';
+  }
+
+  @override
+  String get exportKeepOpen => 'Keep the app open until the export finishes.';
+
+  @override
+  String get exportDone => 'Your video is ready';
+
+  @override
+  String get saveToGallery => 'Save to gallery';
+
+  @override
+  String get share => 'Share';
+
+  @override
+  String get savedToGallery => 'Saved to gallery';
+
+  @override
+  String get exportFailed => 'Export failed';
+
+  @override
+  String get exportEmpty => 'Add a clip before exporting';
+
+  @override
+  String get tryAgain => 'Try again';
+
+  @override
+  String get emptyTimeline => 'Tap Media to add videos, photos or music.';
+
+  @override
+  String get missingMedia => 'Media file missing';
 }

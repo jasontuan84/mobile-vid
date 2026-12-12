@@ -331,7 +331,7 @@ class _GraphBuilder {
         final sw = _even(w / 8), sh = _even(h / 8);
         final bg = add(
           '[$split]scale=$sw:$sh:force_original_aspect_ratio=increase'
-          ',crop=$sw:$sh,boxblur=6:2,scale=$w:$h',
+          ',crop=$sw:$sh,gblur=sigma=8,scale=$w:$h',
         );
         final fg = add(
           '[$fgIn]scale=$w:$h:force_original_aspect_ratio=decrease',

@@ -1,0 +1,816 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:flutter/physics.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/theme/brand.dart';
+import '../../../domain/project.dart';
+import '../../../domain/timeline_ops.dart';
+import '../../../l10n/generated/app_localizations.dart';
+import '../../../media/media_service.dart';
+import '../editor_controller.dart';
+import '../preview_engine.dart';
+import 'format.dart';
+
+const _headerWidth = 84.0;
+const _rulerHeight = 26.0;
+const _rowGap = 6.0;
+const _handleWidth = 14.0;
+
+/// Snap distance on screen, whatever the zoom.
+const _snapPixels = 12.0;
+
+double rowHeight(ClipKind kind) => switch (kind) {
+  ClipKind.video => 56,
+  ClipKind.image => 44,
+  ClipKind.audio => 44,
+  ClipKind.text => 36,
+};
+
+Color clipColor(ClipKind kind) => switch (kind) {
+  ClipKind.video => Brand.videoClip,
+  ClipKind.image => Brand.imageClip,
+  ClipKind.audio => Brand.audioClip,
+  ClipKind.text => Brand.textClip,
+};
+
+Color kindAccent(ClipKind kind) => switch (kind) {
+  ClipKind.video => Brand.coral,
+  ClipKind.image => Brand.yellow,
+  ClipKind.audio => Brand.teal,
+  ClipKind.text => Brand.lavender,
+};
+
+/// Channels and their clips, scrolled under a playhead fixed at the
+/// center of the content area.
+class Timeline extends StatefulWidget {
+  const Timeline({
+    super.key,
+    required this.editor,
+    required this.engine,
+    required this.onTransitionTap,
+    required this.onTrackMenu,
+    required this.onAddChannel,
+  });
+
+  final EditorController editor;
+  final PreviewEngine engine;
+  final void Function(String leftClipId) onTransitionTap;
+  final void Function(Track track) onTrackMenu;
+  final VoidCallback onAddChannel;
+
+  @override
+  State<Timeline> createState() => _TimelineState();
+}
+
+enum _Mode { none, scroll, zoom, trimStart, trimEnd, move }
+
+class _TimelineState extends State<Timeline>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _fling = AnimationController.unbounded(
+    vsync: this,
+  )..addListener(() => widget.engine.seek(_fling.value.round()));
+
+  var _mode = _Mode.none;
+  double _vScroll = 0;
+  double _zoomBase = 80;
+  double _width = 0;
+  String? _dragClipId;
+  int _grabOffsetUs = 0;
+  String? _dragTrackId;
+
+  EditorController get editor => widget.editor;
+  PreviewEngine get engine => widget.engine;
+  int get _playhead => engine.position.value;
+  double get _pps => editor.pixelsPerSecond;
+  double get _center => _width / 2;
+
+  double _x(int us) => _center + (us - _playhead) / usPerSecond * _pps;
+  int _time(double x) =>
+      _playhead + ((x - _center) / _pps * usPerSecond).round();
+  int get _snapThresholdUs => (_snapPixels / _pps * usPerSecond).round();
+
+  /// Row tops in content coordinates, before vertical scrolling.
+  List<double> _rowTops(Project p) {
+    final tops = <double>[];
+    var y = _rulerHeight + 4;
+    for (final t in p.tracks) {
+      tops.add(y);
+      y += rowHeight(t.kind) + _rowGap;
+    }
+    tops.add(y);
+    return tops;
+  }
+
+  double _contentHeight(Project p) => _rowTops(p).last + 44;
+
+  ({Track track, Clip clip})? _hitClip(Offset pos) {
+    final p = editor.project;
+    final tops = _rowTops(p);
+    final t = _time(pos.dx);
+    for (var i = 0; i < p.tracks.length; i++) {
+      final top = tops[i] - _vScroll;
+      final track = p.tracks[i];
+      if (pos.dy < top || pos.dy > top + rowHeight(track.kind)) continue;
+      for (final c in track.clips) {
+        if (t >= c.startUs && t <= c.endUs) return (track: track, clip: c);
+      }
+    }
+    return null;
+  }
+
+  /// The trim handle of the selected clip under [pos], if any.
+  _Mode? _hitHandle(Offset pos) {
+    final sel = editor.selection;
+    if (sel == null) return null;
+    final p = editor.project;
+    final i = p.tracks.indexWhere((t) => t.id == sel.track.id);
+    final top = _rowTops(p)[i] - _vScroll;
+    if (pos.dy < top - 8 || pos.dy > top + rowHeight(sel.track.kind) + 8) {
+      return null;
+    }
+    // Generous touch zones: 24 px each side of the edge.
+    if ((pos.dx - _x(sel.clip.startUs)).abs() < 24) return _Mode.trimStart;
+    if ((pos.dx - _x(sel.clip.endUs)).abs() < 24) return _Mode.trimEnd;
+    return null;
+  }
+
+  /// The junction under [pos] that takes a transition: its left clip.
+  String? _hitTransitionNode(Offset pos) {
+    final p = editor.project;
+    final tops = _rowTops(p);
+    for (var i = 0; i < p.tracks.length; i++) {
+      final track = p.tracks[i];
+      if (!supportsTransitions(track.kind)) continue;
+      final cy = tops[i] - _vScroll + rowHeight(track.kind) / 2;
+      for (final c in track.clips) {
+        if (adjacentNext(track, c) == null) continue;
+        if ((pos.dx - _x(c.endUs)).abs() < 22 && (pos.dy - cy).abs() < 22) {
+          return c.id;
+        }
+      }
+    }
+    return null;
+  }
+
+  int? _trackIndexAt(double y) {
+    final p = editor.project;
+    final tops = _rowTops(p);
+    for (var i = 0; i < p.tracks.length; i++) {
+      final top = tops[i] - _vScroll;
+      if (y >= top - _rowGap / 2 &&
+          y < top + rowHeight(p.tracks[i].kind) + _rowGap / 2) {
+        return i;
+      }
+    }
+    return null;
+  }
+
+  void _setGuide(int? us) {
+    if (us != null && editor.snapGuideUs != us) HapticFeedback.selectionClick();
+    editor.setSnapGuide(us);
+  }
+
+  // Gestures -------------------------------------------------------------
+
+  void _onTapUp(TapUpDetails d) {
+    final node = _hitTransitionNode(d.localPosition);
+    if (node != null) {
+      widget.onTransitionTap(node);
+      return;
+    }
+    final hit = _hitClip(d.localPosition);
+    editor.select(hit?.clip.id == editor.selectedClipId ? null : hit?.clip.id);
+  }
+
+  void _onScaleStart(ScaleStartDetails d) {
+    _fling.stop();
+    if (d.pointerCount >= 2) {
+      _mode = _Mode.zoom;
+      _zoomBase = _pps;
+      return;
+    }
+    final handle = _hitHandle(d.localFocalPoint);
+    if (handle != null) {
+      _mode = handle;
+      engine.pause();
+      editor.beginGesture();
+      return;
+    }
+    _mode = _Mode.scroll;
+    engine.pause();
+  }
+
+  void _onScaleUpdate(ScaleUpdateDetails d) {
+    switch (_mode) {
+      case _Mode.zoom:
+        editor.setZoom(_zoomBase * d.horizontalScale);
+      case _Mode.scroll:
+        if (d.pointerCount >= 2) {
+          _mode = _Mode.zoom;
+          _zoomBase = _pps / d.horizontalScale;
+          return;
+        }
+        engine.seek(
+          _playhead - (d.focalPointDelta.dx / _pps * usPerSecond).round(),
+        );
+        final maxV = math.max(
+          0.0,
+          _contentHeight(editor.project) - context.size!.height,
+        );
+        setState(
+          () => _vScroll = (_vScroll - d.focalPointDelta.dy).clamp(0, maxV),
+        );
+      case _Mode.trimStart:
+      case _Mode.trimEnd:
+        final id = editor.selectedClipId!;
+        final targets = snapTargets(
+          editor.gestureBase,
+          excludeClipId: id,
+          playheadUs: _playhead,
+        );
+        final snap = snapEdge(
+          _time(d.localFocalPoint.dx),
+          targets,
+          _snapThresholdUs,
+        );
+        _setGuide(snap.guideUs);
+        editor.updateGesture(
+          _mode == _Mode.trimStart
+              ? trimStart(editor.gestureBase, id, snap.valueUs)
+              : trimEnd(editor.gestureBase, id, snap.valueUs),
+        );
+      case _Mode.none:
+      case _Mode.move:
+        break;
+    }
+  }
+
+  void _onScaleEnd(ScaleEndDetails d) {
+    switch (_mode) {
+      case _Mode.scroll:
+        final v = -d.velocity.pixelsPerSecond.dx / _pps * usPerSecond;
+        if (v.abs() > 200000) {
+          _fling.value = _playhead.toDouble();
+          _fling.animateWith(FrictionSimulation(0.05, _playhead.toDouble(), v));
+        }
+      case _Mode.trimStart:
+      case _Mode.trimEnd:
+        editor.endGesture();
+      default:
+        break;
+    }
+    _mode = _Mode.none;
+  }
+
+  void _onLongPressStart(LongPressStartDetails d) {
+    final hit = _hitClip(d.localPosition);
+    if (hit == null) return;
+    HapticFeedback.mediumImpact();
+    engine.pause();
+    _fling.stop();
+    _mode = _Mode.move;
+    _dragClipId = hit.clip.id;
+    _dragTrackId = hit.track.id;
+    _grabOffsetUs = _time(d.localPosition.dx) - hit.clip.startUs;
+    editor.select(hit.clip.id);
+    editor.beginGesture();
+  }
+
+  void _onLongPressMoveUpdate(LongPressMoveUpdateDetails d) {
+    final id = _dragClipId;
+    if (_mode != _Mode.move || id == null) return;
+    // Scroll the timeline when the finger nears either edge.
+    const edge = 40.0;
+    if (d.localPosition.dx < edge) {
+      engine.seek(_playhead - (0.04 * usPerSecond * 80 / _pps).round());
+    } else if (d.localPosition.dx > _width - edge) {
+      engine.seek(_playhead + (0.04 * usPerSecond * 80 / _pps).round());
+    }
+    final base = editor.gestureBase;
+    final clip = base.find(id)!.clip;
+    final i = _trackIndexAt(d.localPosition.dy);
+    if (i != null) {
+      final target = base.tracks[i];
+      if (trackAccepts(target.kind, clip.kind)) _dragTrackId = target.id;
+    }
+    final desired = _time(d.localPosition.dx) - _grabOffsetUs;
+    final targets = snapTargets(base, excludeClipId: id, playheadUs: _playhead);
+    final snap = snapMove(desired, clip.durationUs, targets, _snapThresholdUs);
+    _setGuide(snap.guideUs);
+    editor.updateGesture(moveClip(base, id, _dragTrackId!, snap.valueUs));
+  }
+
+  void _onLongPressEnd(LongPressEndDetails d) {
+    if (_mode != _Mode.move) return;
+    _mode = _Mode.none;
+    _dragClipId = null;
+    editor.endGesture();
+  }
+
+  @override
+  void dispose() {
+    _fling.dispose();
+    super.dispose();
+  }
+
+  // Drawing ----------------------------------------------------------------
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: Brand.timeline,
+      child: ListenableBuilder(
+        listenable: Listenable.merge([editor, engine.position]),
+        builder: (context, _) {
+          final p = editor.project;
+          final tops = _rowTops(p);
+          return Row(
+            children: [
+              SizedBox(width: _headerWidth, child: _headers(p, tops)),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    _width = box.maxWidth;
+                    return GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTapUp: _onTapUp,
+                      onScaleStart: _onScaleStart,
+                      onScaleUpdate: _onScaleUpdate,
+                      onScaleEnd: _onScaleEnd,
+                      onLongPressStart: _onLongPressStart,
+                      onLongPressMoveUpdate: _onLongPressMoveUpdate,
+                      onLongPressEnd: _onLongPressEnd,
+                      child: ClipRect(child: _content(p, tops, box.biggest)),
+                    );
+                  },
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _headers(Project p, List<double> tops) {
+    final l10n = AppLocalizations.of(context);
+    return ClipRect(
+      child: Stack(
+        children: [
+          const Positioned.fill(child: ColoredBox(color: Brand.surface)),
+          for (var i = 0; i < p.tracks.length; i++)
+            Positioned(
+              top: tops[i] - _vScroll,
+              left: 0,
+              right: 0,
+              height: rowHeight(p.tracks[i].kind),
+              child: _TrackHeader(
+                track: p.tracks[i],
+                onToggleHidden: () => editor.toggleTrackHidden(p.tracks[i].id),
+                onToggleMuted: () => editor.toggleTrackMuted(p.tracks[i].id),
+                onMenu: () => widget.onTrackMenu(p.tracks[i]),
+              ),
+            ),
+          Positioned(
+            top: tops.last - _vScroll,
+            left: 6,
+            right: 6,
+            height: 36,
+            child: Tooltip(
+              message: l10n.addChannel,
+              child: OutlinedButton(
+                onPressed: widget.onAddChannel,
+                style: OutlinedButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  foregroundColor: Brand.textMuted,
+                  side: const BorderSide(color: Brand.outlineStrong),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                child: const Icon(Icons.add, size: 20),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _content(Project p, List<double> tops, Size size) {
+    final l10n = AppLocalizations.of(context);
+    final children = <Widget>[
+      Positioned(
+        left: 0,
+        right: 0,
+        top: 0,
+        height: _rulerHeight,
+        child: CustomPaint(painter: _RulerPainter(_playhead, _pps, _center)),
+      ),
+    ];
+    final visibleFrom = _time(-40), visibleTo = _time(size.width + 40);
+    for (var i = 0; i < p.tracks.length; i++) {
+      final track = p.tracks[i];
+      final top = tops[i] - _vScroll;
+      final h = rowHeight(track.kind);
+      final dimmed =
+          track.hidden || (track.kind == ClipKind.audio && track.muted);
+      for (final c in track.clips) {
+        if (c.endUs < visibleFrom || c.startUs > visibleTo) continue;
+        final left = _x(c.startUs);
+        children.add(
+          Positioned(
+            left: left,
+            top: top,
+            width: math.max(2, _x(c.endUs) - left),
+            height: h,
+            child: Opacity(
+              opacity: dimmed ? 0.4 : 1,
+              child: _ClipTile(
+                clip: c,
+                editor: editor,
+                selected: c.id == editor.selectedClipId,
+                pixelsPerSecond: _pps,
+              ),
+            ),
+          ),
+        );
+      }
+      if (supportsTransitions(track.kind)) {
+        for (final c in track.clips) {
+          if (adjacentNext(track, c) == null) continue;
+          final x = _x(c.endUs);
+          if (x < -20 || x > size.width + 20) continue;
+          children.add(
+            Positioned(
+              left: x - 14,
+              top: top + h / 2 - 14,
+              width: 28,
+              height: 28,
+              child: _TransitionNode(hasTransition: c.transitionOut != null),
+            ),
+          );
+        }
+      }
+    }
+    final guide = editor.snapGuideUs;
+    if (guide != null) {
+      children.add(
+        Positioned(
+          left: _x(guide) - 1,
+          top: _rulerHeight,
+          bottom: 0,
+          width: 2,
+          child: const ColoredBox(color: Brand.yellow),
+        ),
+      );
+    }
+    if (p.allClips.isEmpty) {
+      children.add(
+        Positioned.fill(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                l10n.emptyTimeline,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Brand.textMuted),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    children.addAll([
+      Positioned(
+        left: _center - 1,
+        top: 0,
+        bottom: 0,
+        width: 2,
+        child: const IgnorePointer(child: ColoredBox(color: Colors.white)),
+      ),
+      Positioned(
+        left: _center - 7,
+        top: 0,
+        width: 14,
+        height: 10,
+        child: const IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(7)),
+            ),
+          ),
+        ),
+      ),
+    ]);
+    return Stack(clipBehavior: ui.Clip.hardEdge, children: children);
+  }
+}
+
+class _TrackHeader extends StatelessWidget {
+  const _TrackHeader({
+    required this.track,
+    required this.onToggleHidden,
+    required this.onToggleMuted,
+    required this.onMenu,
+  });
+
+  final Track track;
+  final VoidCallback onToggleHidden;
+  final VoidCallback onToggleMuted;
+  final VoidCallback onMenu;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final k = track.kind;
+    Widget toggle({
+      required bool on,
+      required IconData onIcon,
+      required IconData offIcon,
+      required String tooltip,
+      required VoidCallback onTap,
+    }) => SizedBox(
+      width: 36,
+      height: 36,
+      child: IconButton(
+        tooltip: tooltip,
+        padding: EdgeInsets.zero,
+        iconSize: 18,
+        color: on ? Brand.textMuted : Brand.coral,
+        onPressed: onTap,
+        icon: Icon(on ? onIcon : offIcon),
+      ),
+    );
+    final eye = toggle(
+      on: !track.hidden,
+      onIcon: Icons.visibility_outlined,
+      offIcon: Icons.visibility_off_outlined,
+      tooltip: track.hidden ? l10n.showChannel : l10n.hideChannel,
+      onTap: onToggleHidden,
+    );
+    final speaker = toggle(
+      on: !track.muted,
+      onIcon: Icons.volume_up_outlined,
+      offIcon: Icons.volume_off_outlined,
+      tooltip: track.muted ? l10n.unmuteChannel : l10n.muteChannel,
+      onTap: onToggleMuted,
+    );
+    return InkWell(
+      onLongPress: onMenu,
+      child: Row(
+        children: [
+          Container(width: 4, color: kindAccent(k)),
+          const SizedBox(width: 4),
+          if (k == ClipKind.video) ...[eye, speaker],
+          if (k == ClipKind.audio) ...[
+            speaker,
+            Icon(k.icon, size: 16, color: kindAccent(k)),
+          ],
+          if (k == ClipKind.image || k == ClipKind.text) ...[
+            eye,
+            Icon(k.icon, size: 16, color: kindAccent(k)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _TransitionNode extends StatelessWidget {
+  const _TransitionNode({required this.hasTransition});
+
+  final bool hasTransition;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: hasTransition ? Brand.text : Brand.surfaceHighest,
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: Brand.timeline, width: 2),
+    ),
+    child: Icon(
+      hasTransition ? Icons.compare_arrows : Icons.add,
+      size: 16,
+      color: hasTransition ? Brand.background : Brand.text,
+    ),
+  );
+}
+
+class _ClipTile extends StatelessWidget {
+  const _ClipTile({
+    required this.clip,
+    required this.editor,
+    required this.selected,
+    required this.pixelsPerSecond,
+  });
+
+  final Clip clip;
+  final EditorController editor;
+  final bool selected;
+  final double pixelsPerSecond;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = clip;
+    final label = switch (c.kind) {
+      ClipKind.text => c.text ?? '',
+      _ => c.speed != 1 ? '${c.speed}×' : '',
+    };
+    Widget body;
+    switch (c.kind) {
+      case ClipKind.video:
+      case ClipKind.image:
+        body = FutureBuilder<File?>(
+          future: editor.thumbnailOf(c),
+          builder: (context, snap) => snap.data == null
+              ? const SizedBox.expand()
+              : Image.file(
+                  snap.data!,
+                  repeat: ImageRepeat.repeatX,
+                  fit: BoxFit.fitHeight,
+                  alignment: Alignment.centerLeft,
+                  height: double.infinity,
+                  width: double.infinity,
+                  cacheHeight: 120,
+                  opacity: const AlwaysStoppedAnimation(0.85),
+                  errorBuilder: (_, _, _) => const SizedBox.expand(),
+                ),
+        );
+      case ClipKind.audio:
+        body = FutureBuilder<Float32List?>(
+          future: editor.waveformOf(c),
+          builder: (context, snap) => snap.data == null
+              ? const SizedBox.expand()
+              : CustomPaint(
+                  painter: _WaveformPainter(snap.data!, c, pixelsPerSecond),
+                  size: Size.infinite,
+                ),
+        );
+      case ClipKind.text:
+        body = const SizedBox.expand();
+    }
+    return Container(
+      decoration: BoxDecoration(
+        color: clipColor(c.kind),
+        borderRadius: BorderRadius.circular(8),
+        border: selected ? Border.all(color: Colors.white, width: 2) : null,
+      ),
+      clipBehavior: ui.Clip.antiAlias,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          body,
+          if (c.muted && c.kind.hasSound)
+            const Positioned(
+              right: 4,
+              top: 4,
+              child: Icon(Icons.volume_off, size: 14, color: Colors.white),
+            ),
+          if (label.isNotEmpty)
+            Positioned(
+              left: selected ? _handleWidth + 4 : 8,
+              top: 4,
+              right: 4,
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  shadows: [Shadow(blurRadius: 4)],
+                ),
+              ),
+            ),
+          if (selected) ...[
+            const Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: _handleWidth,
+              child: _Handle(),
+            ),
+            const Positioned(
+              right: 0,
+              top: 0,
+              bottom: 0,
+              width: _handleWidth,
+              child: _Handle(),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Handle extends StatelessWidget {
+  const _Handle();
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: Colors.white,
+    child: Center(
+      child: Container(
+        width: 2,
+        height: 16,
+        decoration: BoxDecoration(
+          color: Brand.background,
+          borderRadius: BorderRadius.circular(1),
+        ),
+      ),
+    ),
+  );
+}
+
+class _WaveformPainter extends CustomPainter {
+  _WaveformPainter(this.peaks, this.clip, this.pps);
+
+  final Float32List peaks;
+  final Clip clip;
+  final double pps;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0xFF7FE0CD)
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    final mid = size.height / 2 + 6;
+    final maxH = size.height / 2 - 6;
+    const step = 4.0;
+    for (var x = 0.0; x < size.width; x += step) {
+      final sourceUs = clip.sourceInUs + (x / pps * usPerSecond * clip.speed);
+      final i = (sourceUs / usPerSecond * MediaService.peaksPerSecond).floor();
+      if (i < 0 || i >= peaks.length) continue;
+      final h = math.max(1.0, peaks[i] * maxH);
+      canvas.drawLine(Offset(x, mid - h), Offset(x, mid + h), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_WaveformPainter old) =>
+      old.peaks != peaks || old.pps != pps || !identical(old.clip, clip);
+}
+
+class _RulerPainter extends CustomPainter {
+  _RulerPainter(this.playheadUs, this.pps, this.center);
+
+  final int playheadUs;
+  final double pps;
+  final double center;
+
+  static const _steps = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final step = _steps
+        .firstWhere((s) => s * pps >= 70, orElse: () => 600)
+        .toDouble();
+    final tick = Paint()..color = Brand.outlineStrong;
+    final first =
+        ((playheadUs / usPerSecond - center / pps) / step).floor() * step;
+    for (var s = math.max(0.0, first); ; s += step) {
+      final x = center + (s - playheadUs / usPerSecond) * pps;
+      if (x > size.width) break;
+      canvas.drawLine(Offset(x, size.height - 6), Offset(x, size.height), tick);
+      final tp = TextPainter(
+        text: TextSpan(
+          text: formatClock((s * usPerSecond).round()),
+          style: const TextStyle(
+            color: Brand.textMuted,
+            fontSize: 10,
+            fontFeatures: [FontFeature.tabularFigures()],
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, Offset(x + 3, 4));
+      tp.dispose();
+      // Half-step tick between labels.
+      final hx = x + step * pps / 2;
+      canvas.drawLine(
+        Offset(hx, size.height - 3),
+        Offset(hx, size.height),
+        tick,
+      );
+    }
+    canvas.drawLine(
+      Offset(0, size.height - 0.5),
+      Offset(size.width, size.height - 0.5),
+      Paint()..color = Brand.outline,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RulerPainter old) =>
+      old.playheadUs != playheadUs || old.pps != pps || old.center != center;
+}

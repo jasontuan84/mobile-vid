@@ -1,0 +1,1005 @@
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/theme/brand.dart';
+import '../../../domain/color_effect.dart';
+import '../../../domain/presets.dart';
+import '../../../domain/project.dart';
+import '../../../domain/timeline_ops.dart';
+import '../../../l10n/generated/app_localizations.dart';
+import '../editor_controller.dart';
+import '../preview_engine.dart';
+import 'format.dart';
+import 'timeline.dart' show kindAccent;
+
+/// Opens a sheet that edits the project live and undoes as one step. The
+/// barrier is clear so the preview above stays visible.
+Future<T?> showEditorSheet<T>(
+  BuildContext context,
+  EditorController editor,
+  WidgetBuilder builder,
+) async {
+  editor.beginGesture();
+  final result = await showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    barrierColor: Colors.transparent,
+    backgroundColor: Brand.surface,
+    builder: (context) => SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: builder(context),
+      ),
+    ),
+  );
+  editor.endGesture();
+  return result;
+}
+
+/// Changes the live project inside an editor sheet.
+void liveUpdate(
+  EditorController editor,
+  String clipId,
+  Clip Function(Clip) change,
+) => editor.updateGesture(updateClip(editor.project, clipId, change));
+
+class SheetHeader extends StatelessWidget {
+  const SheetHeader({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 0, 12, 8),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              if (subtitle != null)
+                Text(
+                  subtitle!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, color: Brand.textMuted),
+                ),
+            ],
+          ),
+        ),
+        ?trailing,
+        IconButton.filled(
+          tooltip: AppLocalizations.of(context).done,
+          onPressed: () => Navigator.pop(context),
+          icon: const Icon(Icons.check),
+        ),
+      ],
+    ),
+  );
+}
+
+class _LabeledSlider extends StatelessWidget {
+  const _LabeledSlider({
+    required this.label,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.display,
+    required this.onChanged,
+    this.divisions,
+  });
+
+  final String label;
+  final double value;
+  final double min;
+  final double max;
+  final int? divisions;
+  final String display;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 20),
+    child: Row(
+      children: [
+        SizedBox(
+          width: 84,
+          child: Text(
+            label,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: Brand.textMuted,
+            ),
+          ),
+        ),
+        Expanded(
+          child: Slider(
+            value: value.clamp(min, max),
+            min: min,
+            max: max,
+            divisions: divisions,
+            onChanged: onChanged,
+          ),
+        ),
+        SizedBox(
+          width: 52,
+          child: Text(
+            display,
+            textAlign: TextAlign.right,
+            style: const TextStyle(
+              fontWeight: FontWeight.w700,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+// Effects ------------------------------------------------------------------
+
+class EffectsSheet extends StatefulWidget {
+  const EffectsSheet({super.key, required this.editor, required this.compare});
+
+  final EditorController editor;
+  final ValueNotifier<bool> compare;
+
+  @override
+  State<EffectsSheet> createState() => _EffectsSheetState();
+}
+
+class _EffectsSheetState extends State<EffectsSheet> {
+  late final String? _clipId =
+      widget.editor.selection?.clip.kind.isVisual == true
+      ? widget.editor.selectedClipId
+      : null;
+  late bool _allClips = _clipId == null;
+  late final Clip? _sample = _clipId != null
+      ? widget.editor.project.find(_clipId)!.clip
+      : widget.editor.project.allClips
+            .where((c) => c.kind == ClipKind.video || c.kind == ClipKind.image)
+            .firstOrNull;
+  late ColorEffect _effect = _sample?.effect ?? ColorEffect.none;
+  late double _intensity = _sample?.effectIntensity ?? 1;
+
+  void _apply() {
+    final editor = widget.editor;
+    var p = editor.gestureBase;
+    for (final c in p.allClips) {
+      if (c.kind != ClipKind.video && c.kind != ClipKind.image) continue;
+      if (!_allClips && c.id != _clipId) continue;
+      p = updateClip(
+        p,
+        c.id,
+        (c) => c.copyWith(effect: _effect, effectIntensity: _intensity),
+      );
+    }
+    editor.updateGesture(p);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final sample = _sample;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SheetHeader(
+          title: l10n.effects,
+          trailing: _clipId == null
+              ? null
+              : SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(value: false, label: Text(l10n.thisClip)),
+                    ButtonSegment(value: true, label: Text(l10n.allClips)),
+                  ],
+                  selected: {_allClips},
+                  onSelectionChanged: (s) {
+                    setState(() => _allClips = s.first);
+                    _apply();
+                  },
+                ),
+        ),
+        SizedBox(
+          height: 112,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            itemCount: ColorEffect.values.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            itemBuilder: (context, i) {
+              final e = ColorEffect.values[i];
+              final on = e == _effect;
+              return InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () {
+                  setState(() {
+                    _effect = e;
+                    if (_intensity == 0) _intensity = 1;
+                  });
+                  _apply();
+                },
+                child: Column(
+                  children: [
+                    Container(
+                      width: 72,
+                      height: 72,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: on ? Brand.coral : Colors.transparent,
+                          width: 2,
+                        ),
+                      ),
+                      padding: const EdgeInsets.all(2),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(13),
+                        child: ColorFiltered(
+                          colorFilter: ColorFilter.matrix(e.matrix.values),
+                          child: sample == null
+                              ? const ColoredBox(color: Brand.navy)
+                              : FutureBuilder<File?>(
+                                  future: widget.editor.thumbnailOf(sample),
+                                  builder: (context, snap) => snap.data == null
+                                      ? const ColoredBox(color: Brand.navy)
+                                      : Image.file(
+                                          snap.data!,
+                                          fit: BoxFit.cover,
+                                          cacheWidth: 200,
+                                        ),
+                                ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      e.label,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+                        color: on ? Brand.coral : Brand.text,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 8),
+        _LabeledSlider(
+          label: l10n.intensity,
+          value: _intensity * 100,
+          min: 0,
+          max: 100,
+          divisions: 20,
+          display: '${(_intensity * 100).round()}',
+          onChanged: _effect == ColorEffect.none
+              ? (_) {}
+              : (v) {
+                  setState(() => _intensity = v / 100);
+                  _apply();
+                },
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: GestureDetector(
+              onTapDown: (_) => widget.compare.value = true,
+              onTapUp: (_) => widget.compare.value = false,
+              onTapCancel: () => widget.compare.value = false,
+              child: Chip(
+                avatar: const Icon(Icons.compare, size: 18),
+                label: Text(l10n.holdToCompare),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// Transitions ---------------------------------------------------------------
+
+class TransitionSheet extends StatefulWidget {
+  const TransitionSheet({
+    super.key,
+    required this.editor,
+    required this.engine,
+    required this.leftClipId,
+  });
+
+  final EditorController editor;
+  final PreviewEngine engine;
+  final String leftClipId;
+
+  @override
+  State<TransitionSheet> createState() => _TransitionSheetState();
+}
+
+class _TransitionSheetState extends State<TransitionSheet> {
+  late TransitionSpec? _spec = widget.editor.project
+      .find(widget.leftClipId)
+      ?.clip
+      .transitionOut;
+  bool _all = false;
+
+  void _apply({bool preview = true}) {
+    final editor = widget.editor;
+    final base = editor.gestureBase;
+    final spec = _spec;
+    final next = _all && spec != null
+        ? setAllTransitions(base, spec)
+        : setTransition(base, widget.leftClipId, spec);
+    editor.updateGesture(next);
+    final left = next.find(widget.leftClipId)?.clip;
+    if (preview && spec != null && left != null) {
+      // Play the junction so the user sees the transition.
+      widget.engine.seek(left.endUs - spec.durationUs ~/ 2 - 600000);
+      widget.engine.play();
+    }
+  }
+
+  IconData _icon(TransitionType? t) => switch (t) {
+    null => Icons.block,
+    TransitionType.fade => Icons.gradient,
+    TransitionType.dipBlack => Icons.brightness_2_outlined,
+    TransitionType.dipWhite => Icons.brightness_5_outlined,
+    TransitionType.slideLeft => Icons.west,
+    TransitionType.slideRight => Icons.east,
+    TransitionType.pushUp => Icons.north,
+    TransitionType.wipe => Icons.vertical_split_outlined,
+    TransitionType.zoomIn => Icons.zoom_in,
+    TransitionType.blur => Icons.blur_on,
+    TransitionType.circle => Icons.radio_button_unchecked,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final p = widget.editor.project;
+    final hit = p.find(widget.leftClipId);
+    final next = hit == null ? null : adjacentNext(hit.track, hit.clip);
+    final options = <TransitionType?>[null, ...TransitionType.values];
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SheetHeader(
+          title: l10n.transition,
+          subtitle: hit == null || next == null
+              ? null
+              : '${formatClock(hit.clip.endUs)} · ${hit.clip.kind.name} → ${next.kind.name}',
+        ),
+        GridView.count(
+          crossAxisCount: 4,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 8,
+          childAspectRatio: 0.95,
+          children: [
+            for (final t in options)
+              InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () {
+                  setState(
+                    () => _spec = t == null
+                        ? null
+                        : TransitionSpec(
+                            type: t,
+                            durationUs:
+                                _spec?.durationUs ?? defaultTransitionUs,
+                          ),
+                  );
+                  _apply();
+                },
+                child: Column(
+                  children: [
+                    Container(
+                      width: 64,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: t == null
+                            ? Brand.surfaceHighest
+                            : Brand.surfaceHigh,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: _spec?.type == t
+                              ? Brand.coral
+                              : Colors.transparent,
+                          width: 2,
+                        ),
+                      ),
+                      child: Icon(
+                        _icon(t),
+                        color: _spec?.type == t ? Brand.coral : Brand.text,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      t?.label ?? l10n.noTransition,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: _spec?.type == t
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        color: _spec?.type == t ? Brand.coral : Brand.text,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        if (_spec != null)
+          _LabeledSlider(
+            label: l10n.duration,
+            value: _spec!.durationUs / usPerSecond,
+            min: minTransitionUs / usPerSecond,
+            max: maxTransitionUs / usPerSecond,
+            divisions: 18,
+            display: formatSeconds(_spec!.durationUs),
+            onChanged: (v) {
+              setState(
+                () => _spec = _spec!.copyWith(
+                  durationUs: (v * usPerSecond).round(),
+                ),
+              );
+              _apply(preview: false);
+            },
+          ),
+        SwitchListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+          title: Text(l10n.applyToAll),
+          value: _all,
+          onChanged: _spec == null
+              ? null
+              : (v) {
+                  setState(() => _all = v);
+                  _apply(preview: false);
+                },
+        ),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+}
+
+// Volume and fades -------------------------------------------------------------
+
+class VolumeSheet extends StatefulWidget {
+  const VolumeSheet({super.key, required this.editor, required this.clipId});
+
+  final EditorController editor;
+  final String clipId;
+
+  @override
+  State<VolumeSheet> createState() => _VolumeSheetState();
+}
+
+class _VolumeSheetState extends State<VolumeSheet> {
+  Clip get _clip => widget.editor.project.find(widget.clipId)!.clip;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final c = _clip;
+    final maxFade = (c.durationUs / 2).clamp(0, 3 * usPerSecond) / usPerSecond;
+    void set(Clip Function(Clip) change) {
+      liveUpdate(widget.editor, widget.clipId, change);
+      setState(() {});
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SheetHeader(title: l10n.volume),
+        _LabeledSlider(
+          label: l10n.volume,
+          value: c.volume * 100,
+          min: 0,
+          max: 200,
+          divisions: 40,
+          display: '${(c.volume * 100).round()}%',
+          onChanged: (v) =>
+              set((c) => c.copyWith(volume: v / 100, muted: false)),
+        ),
+        if (maxFade > 0) ...[
+          _LabeledSlider(
+            label: l10n.fadeIn,
+            value: c.fadeInUs / usPerSecond,
+            min: 0,
+            max: maxFade.toDouble(),
+            display: formatSeconds(c.fadeInUs),
+            onChanged: (v) =>
+                set((c) => c.copyWith(fadeInUs: (v * usPerSecond).round())),
+          ),
+          _LabeledSlider(
+            label: l10n.fadeOut,
+            value: c.fadeOutUs / usPerSecond,
+            min: 0,
+            max: maxFade.toDouble(),
+            display: formatSeconds(c.fadeOutUs),
+            onChanged: (v) =>
+                set((c) => c.copyWith(fadeOutUs: (v * usPerSecond).round())),
+          ),
+        ],
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+}
+
+// Speed -----------------------------------------------------------------------
+
+class SpeedSheet extends StatefulWidget {
+  const SpeedSheet({super.key, required this.editor, required this.clipId});
+
+  final EditorController editor;
+  final String clipId;
+
+  @override
+  State<SpeedSheet> createState() => _SpeedSheetState();
+}
+
+class _SpeedSheetState extends State<SpeedSheet> {
+  static const _presets = [0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0];
+
+  double get _speed => widget.editor.project.find(widget.clipId)!.clip.speed;
+
+  void _set(double s) {
+    widget.editor.updateGesture(
+      setSpeed(widget.editor.project, widget.clipId, s),
+    );
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SheetHeader(title: l10n.speed),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final s in _presets)
+                ChoiceChip(
+                  label: Text('$s×'),
+                  selected: (_speed - s).abs() < 0.001,
+                  onSelected: (_) => _set(s),
+                ),
+            ],
+          ),
+        ),
+        _LabeledSlider(
+          label: l10n.speed,
+          value: _speed,
+          min: 0.25,
+          max: 4,
+          divisions: 15,
+          display: '${_speed.toStringAsFixed(2)}×',
+          onChanged: _set,
+        ),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+}
+
+// Text ------------------------------------------------------------------------
+
+class TextSheet extends StatefulWidget {
+  const TextSheet({super.key, required this.editor, required this.clipId});
+
+  final EditorController editor;
+  final String clipId;
+
+  @override
+  State<TextSheet> createState() => _TextSheetState();
+}
+
+class _TextSheetState extends State<TextSheet> {
+  static const _colors = [
+    0xFFFFFFFF,
+    0xFF000000,
+    0xFFF07A68,
+    0xFFF5C542,
+    0xFF45C2AC,
+    0xFF5B95D6,
+    0xFFB4A6F7,
+    0xFFE7B7C9,
+  ];
+
+  late final _controller = TextEditingController(text: _clip.text);
+
+  Clip get _clip => widget.editor.project.find(widget.clipId)!.clip;
+
+  void _style(TextStyleSpec Function(TextStyleSpec) change) {
+    liveUpdate(
+      widget.editor,
+      widget.clipId,
+      (c) => c.copyWith(textStyle: change(c.textStyle)),
+    );
+    setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final style = _clip.textStyle;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SheetHeader(title: l10n.text, subtitle: l10n.textDragHint),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: TextField(
+            controller: _controller,
+            minLines: 1,
+            maxLines: 3,
+            decoration: const InputDecoration(border: OutlineInputBorder()),
+            onChanged: (v) => liveUpdate(
+              widget.editor,
+              widget.clipId,
+              (c) => c.copyWith(text: v),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        _LabeledSlider(
+          label: l10n.textSize,
+          value: style.sizeFraction * 100,
+          min: 2,
+          max: 16,
+          display: '${(style.sizeFraction * 100).round()}',
+          onChanged: (v) => _style((s) => s.copyWith(sizeFraction: v / 100)),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 84,
+                child: Text(
+                  l10n.textColor,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: Brand.textMuted,
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final c in _colors)
+                      Semantics(
+                        button: true,
+                        selected: style.color == c,
+                        label: '#${c.toRadixString(16).substring(2)}',
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => _style((s) => s.copyWith(color: c)),
+                          child: Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              color: Color(c),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: style.color == c
+                                    ? Brand.coral
+                                    : Brand.outlineStrong,
+                                width: style.color == c ? 3 : 1,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        SwitchListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+          title: Text(l10n.textBackground),
+          value: style.background >> 24 != 0,
+          onChanged: (v) =>
+              _style((s) => s.copyWith(background: v ? 0xB3000000 : 0)),
+        ),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+}
+
+// Add media -----------------------------------------------------------------------
+
+enum AddAction { video, photo, audio, text, extract }
+
+class AddMediaSheet extends StatelessWidget {
+  const AddMediaSheet({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    Widget tile(
+      AddAction a,
+      IconData icon,
+      Color color,
+      String title,
+      String hint,
+    ) => InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: () => Navigator.pop(context, a),
+      child: Ink(
+        decoration: BoxDecoration(
+          color: Brand.surfaceHigh,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: Brand.background),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  hint,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, color: Brand.textMuted),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+          child: Text(
+            l10n.addToProject,
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+          ),
+        ),
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          childAspectRatio: 1.6,
+          children: [
+            tile(
+              AddAction.video,
+              Icons.videocam_outlined,
+              Brand.coral,
+              l10n.addVideo,
+              l10n.addVideoHint,
+            ),
+            tile(
+              AddAction.photo,
+              Icons.image_outlined,
+              Brand.yellow,
+              l10n.addPhoto,
+              l10n.addPhotoHint,
+            ),
+            tile(
+              AddAction.audio,
+              Icons.music_note_outlined,
+              Brand.teal,
+              l10n.addAudio,
+              l10n.addAudioHint,
+            ),
+            tile(
+              AddAction.text,
+              Icons.title,
+              Brand.lavender,
+              l10n.addText,
+              l10n.addTextHint,
+            ),
+            tile(
+              AddAction.extract,
+              Icons.graphic_eq,
+              Brand.teal,
+              l10n.addExtract,
+              l10n.addExtractHint,
+            ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+          child: Text(
+            l10n.supportedAudio,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: Brand.textMuted,
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final e in importAudioExtensions.where((e) => e != 'aif'))
+                Chip(
+                  label: Text(e.toUpperCase()),
+                  visualDensity: VisualDensity.compact,
+                ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+          child: Text(
+            l10n.addedAtPlayhead,
+            style: const TextStyle(fontSize: 13, color: Brand.textMuted),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Lets the user pick which kind of channel to add.
+Future<ClipKind?> pickChannelKind(BuildContext context) {
+  final l10n = AppLocalizations.of(context);
+  final names = {
+    ClipKind.video: l10n.channelVideo,
+    ClipKind.image: l10n.channelImage,
+    ClipKind.audio: l10n.channelAudio,
+    ClipKind.text: l10n.channelText,
+  };
+  return showModalBottomSheet<ClipKind>(
+    context: context,
+    showDragHandle: true,
+    backgroundColor: Brand.surface,
+    builder: (context) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: Text(
+              l10n.addChannel,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            ),
+          ),
+          for (final e in names.entries)
+            ListTile(
+              leading: Icon(e.key.icon, color: kindAccent(e.key)),
+              title: Text(e.value),
+              onTap: () => Navigator.pop(context, e.key),
+            ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Show/hide, mute/unmute or delete a channel.
+Future<void> showTrackMenu(
+  BuildContext context,
+  EditorController editor,
+  Track track,
+) {
+  final l10n = AppLocalizations.of(context);
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    backgroundColor: Brand.surface,
+    builder: (context) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (track.kind.isVisual)
+            ListTile(
+              leading: Icon(
+                track.hidden
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+              ),
+              title: Text(track.hidden ? l10n.showChannel : l10n.hideChannel),
+              onTap: () {
+                editor.toggleTrackHidden(track.id);
+                Navigator.pop(context);
+              },
+            ),
+          if (track.kind.hasSound)
+            ListTile(
+              leading: Icon(
+                track.muted
+                    ? Icons.volume_up_outlined
+                    : Icons.volume_off_outlined,
+              ),
+              title: Text(track.muted ? l10n.unmuteChannel : l10n.muteChannel),
+              onTap: () {
+                editor.toggleTrackMuted(track.id);
+                Navigator.pop(context);
+              },
+            ),
+          ListTile(
+            leading: const Icon(Icons.delete_outline, color: Brand.coral),
+            title: Text(
+              l10n.deleteChannel,
+              style: const TextStyle(color: Brand.coral),
+            ),
+            onTap: () {
+              editor.deleteChannel(track.id);
+              Navigator.pop(context);
+            },
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    ),
+  );
+}
