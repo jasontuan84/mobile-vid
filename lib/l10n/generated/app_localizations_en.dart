@@ -537,4 +537,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get flipVertical => 'Flip V';
+
+  @override
+  String get toolChromaKey => 'Chroma key';
+
+  @override
+  String get chromaKey => 'Chroma key';
+
+  @override
+  String get keyGreen => 'Green';
+
+  @override
+  String get keyBlue => 'Blue';
+
+  @override
+  String get pickColor => 'Pick';
+
+  @override
+  String get keyStrength => 'Strength';
+
+  @override
+  String get keySoftness => 'Soft edge';
+
+  @override
+  String get keyDespill => 'Remove spill';
+
+  @override
+  String get showMask => 'Matte';
+
+  @override
+  String get keyBottomHint =>
+      'Cleared parts show black here. Put this clip above another channel to see a new background.';
+
+  @override
+  String get keyNoPreview =>
+      'This device can\'t preview the key. The exported video still has it.';
+
+  @override
+  String get pickHint => 'Touch and drag onto the backdrop';
 }

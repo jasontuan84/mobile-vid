@@ -10,6 +10,7 @@ import '../../../domain/color_effect.dart';
 import '../../../domain/presets.dart';
 import '../../../domain/project.dart';
 import '../../../media/text_painter.dart';
+import '../chroma_shader.dart';
 import '../editor_controller.dart';
 import '../preview_engine.dart';
 
@@ -20,6 +21,7 @@ class Preview extends StatelessWidget {
     required this.editor,
     required this.engine,
     this.compareOriginal = false,
+    this.maskOf,
   }) : ghostOf = null;
 
   /// Only clip [ghostOf], faint and not cut at the frame edge, to show
@@ -29,7 +31,8 @@ class Preview extends StatelessWidget {
     required this.editor,
     required this.engine,
     required String this.ghostOf,
-  }) : compareOriginal = false;
+  }) : compareOriginal = false,
+       maskOf = null;
 
   final EditorController editor;
   final PreviewEngine engine;
@@ -37,6 +40,9 @@ class Preview extends StatelessWidget {
   /// Draws clips without color effects, for "hold to compare".
   final bool compareOriginal;
   final String? ghostOf;
+
+  /// Shows this clip's chroma key matte instead of its picture.
+  final String? maskOf;
 
   @override
   Widget build(BuildContext context) {
@@ -58,12 +64,15 @@ class Preview extends StatelessWidget {
                 final isBase = identical(found.track, baseTrackOf(project));
                 return Opacity(
                   opacity: 0.3,
-                  child: _media(
-                    project,
+                  child: _keyed(
                     found.clip,
-                    box.biggest,
-                    isBase,
-                    withBackdrop: false,
+                    _media(
+                      project,
+                      found.clip,
+                      box.biggest,
+                      isBase,
+                      withBackdrop: false,
+                    ),
                   ),
                 );
               },
@@ -159,8 +168,17 @@ class Preview extends StatelessWidget {
     if (c.kind == ClipKind.text) {
       return CustomPaint(painter: TextClipPainter(c), size: frame);
     }
-    Widget placed = _media(project, c, frame, isBase);
-    if (!compareOriginal && c.effect != ColorEffect.none) {
+    // Key first, on the clip's own colors; then grade.
+    Widget placed = _keyed(
+      c,
+      SizedBox.fromSize(size: frame, child: _media(project, c, frame, isBase)),
+    );
+    final mask = maskOf == c.id && c.chromaKey != null;
+    if (mask) {
+      // The matte on black, covering the channels below edge to edge.
+      return ColoredBox(color: Colors.black, child: placed);
+    }
+    if (!compareOriginal && !mask && c.effect != ColorEffect.none) {
       placed = ColorFiltered(
         colorFilter: ColorFilter.matrix(
           c.effect.matrixAt(c.effectIntensity).values,
@@ -169,6 +187,16 @@ class Preview extends StatelessWidget {
       );
     }
     return SizedBox.fromSize(size: frame, child: placed);
+  }
+
+  /// [child] with [c]'s backdrop color cleared, when it has a key and the
+  /// shader is ready.
+  Widget _keyed(Clip c, Widget child) {
+    final key = c.chromaKey;
+    if (key == null || compareOriginal) return child;
+    final filter = ChromaKeyShader.filterFor(key, mask: maskOf == c.id);
+    if (filter == null) return child;
+    return ImageFiltered(imageFilter: filter, child: child);
   }
 
   /// A photo or video clip placed in the frame by its transform. The
@@ -206,7 +234,11 @@ class Preview extends StatelessWidget {
       frame: frame,
       child: media,
     );
-    if (!isBase || project.fitMode != FitMode.blur || !withBackdrop) {
+    // A keyed bottom clip shows black through, like the export.
+    if (!isBase ||
+        project.fitMode != FitMode.blur ||
+        !withBackdrop ||
+        c.chromaKey != null) {
       return picture;
     }
     return Stack(

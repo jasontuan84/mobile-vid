@@ -529,4 +529,42 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get flipVertical => 'Lật dọc';
+
+  @override
+  String get toolChromaKey => 'Xoá phông';
+
+  @override
+  String get chromaKey => 'Xoá phông';
+
+  @override
+  String get keyGreen => 'Xanh lá';
+
+  @override
+  String get keyBlue => 'Xanh dương';
+
+  @override
+  String get pickColor => 'Chọn màu';
+
+  @override
+  String get keyStrength => 'Độ mạnh';
+
+  @override
+  String get keySoftness => 'Làm mịn viền';
+
+  @override
+  String get keyDespill => 'Khử ám màu';
+
+  @override
+  String get showMask => 'Xem mặt nạ';
+
+  @override
+  String get keyBottomHint =>
+      'Phần bị xoá sẽ hiện màu đen. Đặt clip này lên trên một channel khác để thấy nền mới.';
+
+  @override
+  String get keyNoPreview =>
+      'Thiết bị không hỗ trợ xem trước xoá phông. Video xuất ra vẫn được xoá phông.';
+
+  @override
+  String get pickHint => 'Chạm và kéo đến màu nền';
 }

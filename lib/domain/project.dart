@@ -7,6 +7,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'chroma_key.dart';
 import 'clip_transform.dart';
 import 'color_effect.dart';
 import 'presets.dart';
@@ -145,6 +146,7 @@ class Clip {
     this.textStyle = const TextStyleSpec(),
     this.transitionOut,
     this.transform = ClipTransform.identity,
+    this.chromaKey,
   });
 
   final String id;
@@ -190,6 +192,9 @@ class Clip {
   /// Position, size and turn in the frame, for photo and video clips.
   final ClipTransform transform;
 
+  /// Green or blue screen removal for photo and video clips; null is off.
+  final ChromaKey? chromaKey;
+
   int get endUs => startUs + durationUs;
 
   /// Source time consumed by this clip.
@@ -229,6 +234,8 @@ class Clip {
     TransitionSpec? transitionOut,
     bool clearTransition = false,
     ClipTransform? transform,
+    ChromaKey? chromaKey,
+    bool clearChromaKey = false,
   }) => Clip(
     id: id ?? this.id,
     kind: kind,
@@ -253,6 +260,7 @@ class Clip {
         ? null
         : (transitionOut ?? this.transitionOut),
     transform: transform ?? this.transform,
+    chromaKey: clearChromaKey ? null : (chromaKey ?? this.chromaKey),
   );
 
   Map<String, Object?> toJson() => {
@@ -277,6 +285,7 @@ class Clip {
     'textStyle': textStyle.toJson(),
     'transitionOut': transitionOut?.toJson(),
     if (!transform.isIdentity) 'transform': transform.toJson(),
+    if (chromaKey != null) 'chromaKey': chromaKey!.toJson(),
   };
 
   static Clip fromJson(Map<String, Object?> json) => Clip(
@@ -309,6 +318,9 @@ class Clip {
     transform: json['transform'] == null
         ? ClipTransform.identity
         : ClipTransform.fromJson(json['transform']! as Map<String, Object?>),
+    chromaKey: json['chromaKey'] == null
+        ? null
+        : ChromaKey.fromJson(json['chromaKey']! as Map<String, Object?>),
   );
 }
 

@@ -1075,6 +1075,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Flip V'**
   String get flipVertical;
+
+  /// No description provided for @toolChromaKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Chroma key'**
+  String get toolChromaKey;
+
+  /// No description provided for @chromaKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Chroma key'**
+  String get chromaKey;
+
+  /// No description provided for @keyGreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Green'**
+  String get keyGreen;
+
+  /// No description provided for @keyBlue.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get keyBlue;
+
+  /// No description provided for @pickColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick'**
+  String get pickColor;
+
+  /// No description provided for @keyStrength.
+  ///
+  /// In en, this message translates to:
+  /// **'Strength'**
+  String get keyStrength;
+
+  /// No description provided for @keySoftness.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft edge'**
+  String get keySoftness;
+
+  /// No description provided for @keyDespill.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove spill'**
+  String get keyDespill;
+
+  /// No description provided for @showMask.
+  ///
+  /// In en, this message translates to:
+  /// **'Matte'**
+  String get showMask;
+
+  /// No description provided for @keyBottomHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleared parts show black here. Put this clip above another channel to see a new background.'**
+  String get keyBottomHint;
+
+  /// No description provided for @keyNoPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'This device can\'t preview the key. The exported video still has it.'**
+  String get keyNoPreview;
+
+  /// No description provided for @pickHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch and drag onto the backdrop'**
+  String get pickHint;
 }
 
 class _AppLocalizationsDelegate

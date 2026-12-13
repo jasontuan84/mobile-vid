@@ -12,6 +12,7 @@ library;
 
 import 'dart:math' as math;
 
+import '../domain/chroma_key.dart';
 import '../domain/clip_transform.dart';
 import '../domain/color_effect.dart';
 import '../domain/presets.dart';
@@ -285,12 +286,14 @@ class _GraphBuilder {
           ? 'setpts=(PTS-STARTPTS)/${c.speed}'
           : 'setpts=PTS-STARTPTS',
       'fps=${project.fps}',
+      // Key on the clip's own pixels, before it is placed or graded.
+      if (c.chromaKey != null) ...chromaKeyFilters(c.chromaKey!),
     ];
     final String placed;
     if (c.kind == ClipKind.text) {
       steps.addAll(['scale=$w:$h', 'format=yuva420p']);
       placed = add('[$input:v]${steps.join(',')}');
-    } else if (!c.transform.isIdentity) {
+    } else if (!c.transform.isIdentity || c.chromaKey != null) {
       placed = _transformedClip(c, '[$input:v]${steps.join(',')}', isBase);
     } else if (!isBase) {
       steps.addAll([
@@ -355,7 +358,9 @@ class _GraphBuilder {
     final aspect = mediaAspectOf(c.mediaWidth, c.mediaHeight);
     final cover = isBase && project.fitMode == FitMode.fill;
     final home = homeSize(aspect, w.toDouble(), h.toDouble(), cover: cover);
-    if (!isBase || project.fitMode != FitMode.blur) {
+    // A keyed bottom clip shows black through its cleared parts, so it
+    // gets no blurred copy of itself behind.
+    if (!isBase || project.fitMode != FitMode.blur || c.chromaKey != null) {
       final color = isBase ? 'black' : 'black@0';
       return _placeTransformed(source, home, c.transform, _canvas(color));
     }

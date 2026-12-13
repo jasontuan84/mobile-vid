@@ -32,6 +32,9 @@ class EditorController extends ChangeNotifier {
   /// The photo or video clip being transformed on the preview, if any.
   String? transformClipId;
 
+  /// The clip whose chroma key color is being picked on the preview.
+  String? pickingKeyFor;
+
   /// Where a drag snapped, for drawing the guide line.
   int? snapGuideUs;
 
@@ -114,6 +117,18 @@ class EditorController extends ChangeNotifier {
   void startTransform(String clipId) {
     selectedClipId = clipId;
     transformClipId = clipId;
+    notifyListeners();
+  }
+
+  void startPickingKey(String clipId) {
+    pickingKeyFor = clipId;
+    transformClipId = null;
+    notifyListeners();
+  }
+
+  void endPickingKey() {
+    if (pickingKeyFor == null) return;
+    pickingKeyFor = null;
     notifyListeners();
   }
 

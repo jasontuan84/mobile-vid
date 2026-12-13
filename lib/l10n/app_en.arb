@@ -245,5 +245,17 @@
   "transformReset": "Reset",
   "transformRotate": "Rotate 90°",
   "flipHorizontal": "Flip H",
-  "flipVertical": "Flip V"
+  "flipVertical": "Flip V",
+  "toolChromaKey": "Chroma key",
+  "chromaKey": "Chroma key",
+  "keyGreen": "Green",
+  "keyBlue": "Blue",
+  "pickColor": "Pick",
+  "keyStrength": "Strength",
+  "keySoftness": "Soft edge",
+  "keyDespill": "Remove spill",
+  "showMask": "Matte",
+  "keyBottomHint": "Cleared parts show black here. Put this clip above another channel to see a new background.",
+  "keyNoPreview": "This device can't preview the key. The exported video still has it.",
+  "pickHint": "Touch and drag onto the backdrop"
 }

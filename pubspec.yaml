@@ -41,6 +41,8 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/app_icon.png
+  shaders:
+    - shaders/chroma_key.frag
 
 # App icon. Source artwork: docs/icon-app.png. The files in assets/icon/ are
 # derived from it (glyph on flat navy, sized for each platform's mask).

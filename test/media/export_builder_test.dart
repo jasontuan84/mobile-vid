@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobilevid/domain/chroma_key.dart';
 import 'package:mobilevid/domain/clip_transform.dart';
 import 'package:mobilevid/domain/color_effect.dart';
 import 'package:mobilevid/domain/presets.dart';
@@ -411,6 +412,156 @@ void main() {
             final c = at(p.$1, p.$2);
             expect(isRed(c) || isGreen(c), isFalse, reason: '$p $c');
           }
+        },
+        timeout: const Timeout(Duration(minutes: 2)),
+      );
+    }
+
+    test('chroma key filters give what the preview shader computes', () async {
+      // Even patches, so FFmpeg's 3x3 averaging changes nothing at their
+      // centers: screen, dark screen, skin, spilled skin, a near green and
+      // blue.
+      const colors = [
+        0x00B140,
+        0x006E28,
+        0xE6B496,
+        0x96C88C,
+        0x5AAA64,
+        0x283CC8,
+      ];
+      const key = ChromaKey(similarity: 0.1, blend: 0.05, despill: 0.5);
+      final patches = '${dir.path}/patches.png';
+      final make = await Process.run(ffmpeg!, [
+        '-y', '-loglevel', 'error', //
+        for (final c in colors) ...[
+          '-f', 'lavfi', '-i', //
+          'color=c=0x${c.toRadixString(16).padLeft(6, '0')}:s=40x40',
+        ],
+        '-filter_complex', 'hstack=inputs=${colors.length}',
+        '-frames:v', '1', patches,
+      ]);
+      expect(make.exitCode, 0, reason: make.stderr.toString());
+      final run = await Process.run(ffmpeg, [
+        '-loglevel', 'error', '-i', patches, //
+        '-vf', chromaKeyFilters(key).join(','),
+        '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-',
+      ], stdoutEncoding: null);
+      expect(run.exitCode, 0, reason: run.stderr.toString());
+      final px = run.stdout as List<int>;
+      final width = 40 * colors.length;
+      for (var i = 0; i < colors.length; i++) {
+        final c = colors[i];
+        final r = c >> 16, g = (c >> 8) & 0xFF, b = c & 0xFF;
+        final o = (20 * width + i * 40 + 20) * 4;
+        final alpha = keyAlpha(chromaDistance(r, g, b, key), key);
+        expect(px[o + 3] / 255, closeTo(alpha, 0.05), reason: 'alpha of $i');
+        if (alpha < 0.5) continue;
+        final (dr, dg, db) = despillPixel(r / 255, g / 255, b / 255, key);
+        expect(px[o], closeTo(dr * 255, 4), reason: 'red of $i');
+        expect(px[o + 1], closeTo(dg * 255, 4), reason: 'green of $i');
+        expect(px[o + 2], closeTo(db * 255, 4), reason: 'blue of $i');
+      }
+    });
+
+    for (final fit in FitMode.values) {
+      test(
+        'a keyed photo shows the channel below; on the bottom, black'
+        ' · ${fit.name}',
+        () async {
+          // 200x100: green screen left, skin right.
+          final photo = '${dir.path}/screen.png';
+          final make = await Process.run(ffmpeg!, [
+            '-y', '-loglevel', 'error', //
+            '-f', 'lavfi', '-i', 'color=c=0x00B140:s=100x100',
+            '-f', 'lavfi', '-i', 'color=c=0xE6B496:s=100x100',
+            '-filter_complex', '[0][1]hstack', '-frames:v', '1', photo,
+          ]);
+          expect(make.exitCode, 0, reason: make.stderr.toString());
+          final red = '${dir.path}/red.png';
+          await Process.run(ffmpeg, [
+            '-y', '-loglevel', 'error', '-f', 'lavfi', //
+            '-i', 'color=c=red:s=720x1280', '-frames:v', '1', red,
+          ]);
+
+          Clip keyed(String id) => Clip(
+            id: id,
+            kind: ClipKind.image,
+            startUs: 0,
+            durationUs: 2 * s,
+            media: 'screen.png',
+            mediaWidth: 200,
+            mediaHeight: 100,
+            chromaKey: const ChromaKey(),
+          );
+          Future<List<int>> render(List<Track> tracks, String name) async {
+            final out = '${dir.path}/$name.mp4';
+            final plan = buildExport(
+              Project(
+                id: 'p',
+                name: name,
+                createdAt: DateTime.utc(2026),
+                updatedAt: DateTime.utc(2026),
+                fitMode: fit,
+                tracks: tracks,
+              ),
+              ExportOptions(
+                resolution: ExportResolution.p720,
+                videoEncoder: 'h264_videotoolbox',
+                outputPath: out,
+              ),
+              mediaPath: (m) => '${dir.path}/$m',
+              textImages: const {},
+            );
+            final run = await Process.run(ffmpeg, [
+              '-loglevel',
+              'error',
+              ...plan.args,
+            ]);
+            expect(run.exitCode, 0, reason: run.stderr.toString());
+            final frame = await Process.run(ffmpeg, [
+              '-loglevel', 'error', '-ss', '1', '-i', out, //
+              '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-',
+            ], stdoutEncoding: null);
+            return frame.stdout as List<int>;
+          }
+
+          List<int> at(List<int> px, int x, int y) {
+            final i = (y * 720 + x) * 3;
+            return px.sublist(i, i + 3);
+          }
+
+          // Over a red photo: the screen half shows red, the skin stays.
+          final over = await render([
+            Track(id: 'top', kind: ClipKind.image, clips: [keyed('k')]),
+            const Track(
+              id: 'bottom',
+              kind: ClipKind.image,
+              clips: [
+                Clip(
+                  id: 'red',
+                  kind: ClipKind.image,
+                  startUs: 0,
+                  durationUs: 2 * s,
+                  media: 'red.png',
+                  mediaWidth: 720,
+                  mediaHeight: 1280,
+                ),
+              ],
+            ),
+          ], 'keyed_over_${fit.name}');
+          final shown = at(over, 180, 640);
+          expect(shown[0], greaterThan(200), reason: '$shown');
+          expect(shown[1], lessThan(60), reason: '$shown');
+          final skin = at(over, 540, 640);
+          expect(skin[0], closeTo(0xE6, 12), reason: '$skin');
+          expect(skin[1], closeTo(0xB4, 12), reason: '$skin');
+
+          // Alone on the bottom channel: black through the screen.
+          final alone = await render([
+            Track(id: 'only', kind: ClipKind.image, clips: [keyed('k')]),
+          ], 'keyed_alone_${fit.name}');
+          final black = at(alone, fit == FitMode.fill ? 100 : 180, 640);
+          expect(black.every((v) => v < 30), isTrue, reason: '$black');
         },
         timeout: const Timeout(Duration(minutes: 2)),
       );

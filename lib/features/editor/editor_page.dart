@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/services.dart';
 import '../../core/theme/brand.dart';
+import '../../domain/chroma_key.dart';
 import '../../domain/clip_transform.dart';
 import '../../domain/project.dart';
 import '../../domain/timeline_ops.dart';
@@ -14,11 +15,14 @@ import '../../media/importer.dart';
 import '../../media/media_service.dart' show NotStereoException;
 import '../home/home_page.dart' show runWithProgress;
 import '../home/project_actions.dart' show askProjectName;
+import 'chroma_shader.dart';
 import 'editor_controller.dart';
 import 'export_page.dart';
 import 'frame_picker_page.dart';
 import 'preview_engine.dart';
 import 'project_settings_page.dart';
+import 'widgets/chroma_key_sheet.dart';
+import 'widgets/eyedropper.dart';
 import 'widgets/format.dart';
 import 'widgets/preview.dart';
 import 'widgets/sheets.dart';
@@ -39,6 +43,7 @@ class _EditorPageState extends State<EditorPage>
   EditorController? _editor;
   PreviewEngine? _engine;
   final _compare = ValueNotifier(false);
+  final _mask = ValueNotifier<String?>(null);
 
   @override
   void initState() {
@@ -57,6 +62,10 @@ class _EditorPageState extends State<EditorPage>
     final project = await services.store.load(widget.projectId);
     if (!mounted) return;
     final editor = EditorController(services, project);
+    // Ready by the time a keyed clip shows; until then clips draw unkeyed.
+    ChromaKeyShader.load().then((_) {
+      if (mounted) setState(() {});
+    });
     setState(() {
       _editor = editor;
       _engine = PreviewEngine(editor, this);
@@ -78,6 +87,7 @@ class _EditorPageState extends State<EditorPage>
     final editor = _editor;
     if (editor != null) editor.save().whenComplete(editor.dispose);
     _compare.dispose();
+    _mask.dispose();
     super.dispose();
   }
 
@@ -90,7 +100,12 @@ class _EditorPageState extends State<EditorPage>
         body: SafeArea(
           child: editor == null || engine == null
               ? const Center(child: CircularProgressIndicator())
-              : _EditorBody(editor: editor, engine: engine, compare: _compare),
+              : _EditorBody(
+                  editor: editor,
+                  engine: engine,
+                  compare: _compare,
+                  mask: _mask,
+                ),
         ),
       ),
     );
@@ -102,11 +117,13 @@ class _EditorBody extends StatelessWidget {
     required this.editor,
     required this.engine,
     required this.compare,
+    required this.mask,
   });
 
   final EditorController editor;
   final PreviewEngine engine;
   final ValueNotifier<bool> compare;
+  final ValueNotifier<String?> mask;
 
   void _snack(BuildContext context, String text) {
     ScaffoldMessenger.of(context)
@@ -271,6 +288,51 @@ class _EditorBody extends StatelessWidget {
     return null;
   }
 
+  /// Opens the chroma key sheet for clip [id], with the playhead inside it.
+  /// Picking a color closes the sheet for the eyedropper, which opens it
+  /// again when done.
+  Future<void> _chromaKey(BuildContext context, String id) async {
+    final c = editor.project.find(id)?.clip;
+    if (c == null) return;
+    engine.pause();
+    if (!c.containsUs(engine.position.value)) engine.seek(c.startUs);
+    editor.select(id);
+    final action = await showEditorSheet<ChromaKeyAction>(
+      context,
+      editor,
+      (_) => ChromaKeySheet(
+        editor: editor,
+        engine: engine,
+        clipId: id,
+        compare: compare,
+        mask: mask,
+      ),
+    );
+    compare.value = false;
+    if (action == ChromaKeyAction.pickColor) {
+      editor.startPickingKey(id);
+    } else {
+      mask.value = null;
+    }
+  }
+
+  /// The eyedropper took [color] for the clip it was picking for, or was
+  /// cancelled; back to the sheet either way.
+  void _keyPicked(BuildContext context, int? color) {
+    final id = editor.pickingKeyFor;
+    if (id == null) return;
+    editor.endPickingKey();
+    if (color != null) {
+      editor.update(
+        id,
+        (c) => c.copyWith(
+          chromaKey: (c.chromaKey ?? const ChromaKey()).copyWith(color: color),
+        ),
+      );
+    }
+    _chromaKey(context, id);
+  }
+
   /// Shows handles on the preview for the selected photo or video clip,
   /// with the playhead inside it so the picture is in view.
   void _transform() {
@@ -407,9 +469,14 @@ class _EditorBody extends StatelessWidget {
       listenable: editor,
       builder: (context, _) => PopScope(
         // Back leaves transform mode before it leaves the editor.
-        canPop: editor.transformClipId == null,
+        canPop: editor.transformClipId == null && editor.pickingKeyFor == null,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) editor.endTransform();
+          if (didPop) return;
+          if (editor.pickingKeyFor != null) {
+            _keyPicked(context, null);
+          } else {
+            editor.endTransform();
+          }
         },
         child: Column(
           children: [
@@ -482,6 +549,8 @@ class _EditorBody extends StatelessWidget {
                         editor: editor,
                         engine: engine,
                         compare: compare,
+                        mask: mask,
+                        onKeyPicked: (color) => _keyPicked(context, color),
                       ),
                     ),
                   ),
@@ -529,6 +598,10 @@ class _EditorBody extends StatelessWidget {
               onEditText: () => _editText(context),
               onDelete: () => _delete(context),
               onTransform: _transform,
+              onChromaKey: () {
+                final id = editor.selectedClipId;
+                if (id != null) _chromaKey(context, id);
+              },
               onTransformTool: (tool) {
                 final ratio = editor.project.aspect.ratio;
                 switch (tool) {
@@ -586,16 +659,23 @@ class _PreviewArea extends StatelessWidget {
     required this.editor,
     required this.engine,
     required this.compare,
+    required this.mask,
+    required this.onKeyPicked,
   });
 
   final EditorController editor;
   final PreviewEngine engine;
   final ValueNotifier<bool> compare;
+  final ValueNotifier<String?> mask;
+
+  /// The eyedropper's color, or null when it was cancelled.
+  final ValueChanged<int?> onKeyPicked;
 
   @override
   Widget build(BuildContext context) {
     final sel = editor.selection;
     final transforming = editor.transformClipId;
+    final picking = editor.pickingKeyFor;
     final dragText =
         transforming == null && sel != null && sel.clip.kind == ClipKind.text;
     return TweenAnimationBuilder<double>(
@@ -616,12 +696,13 @@ class _PreviewArea extends StatelessWidget {
             frameSize,
             Offset.zero & box.biggest,
           );
-          final preview = ValueListenableBuilder<bool>(
-            valueListenable: compare,
-            builder: (context, original, _) => Preview(
+          final preview = ListenableBuilder(
+            listenable: Listenable.merge([compare, mask]),
+            builder: (context, _) => Preview(
               editor: editor,
               engine: engine,
-              compareOriginal: original,
+              compareOriginal: compare.value,
+              maskOf: mask.value,
             ),
           );
           return Stack(
@@ -685,6 +766,15 @@ class _PreviewArea extends StatelessWidget {
                   engine: engine,
                   clipId: transforming,
                   frame: frame,
+                ),
+              if (picking != null)
+                Eyedropper(
+                  editor: editor,
+                  engine: engine,
+                  clipId: picking,
+                  frame: frame,
+                  onPicked: onKeyPicked,
+                  onCancel: () => onKeyPicked(null),
                 ),
             ],
           );
@@ -780,6 +870,7 @@ class _Toolbar extends StatelessWidget {
     required this.onDelete,
     required this.onTransform,
     required this.onTransformTool,
+    required this.onChromaKey,
   });
 
   final EditorController editor;
@@ -795,6 +886,7 @@ class _Toolbar extends StatelessWidget {
   final VoidCallback onEditText;
   final VoidCallback onDelete;
   final VoidCallback onTransform;
+  final VoidCallback onChromaKey;
   final ValueChanged<_TransformTool> onTransformTool;
 
   @override
@@ -860,6 +952,13 @@ class _Toolbar extends StatelessWidget {
         if (c.kind.hasSourceLength) _Tool(Icons.speed, l10n.toolSpeed, onSpeed),
         if (c.kind == ClipKind.video || c.kind == ClipKind.image)
           _Tool(Icons.open_with, l10n.toolTransform, onTransform),
+        if (c.kind == ClipKind.video || c.kind == ClipKind.image)
+          _Tool(
+            Icons.layers_clear_outlined,
+            l10n.toolChromaKey,
+            onChromaKey,
+            color: c.chromaKey != null ? Brand.teal : null,
+          ),
         if (c.kind == ClipKind.video || c.kind == ClipKind.image)
           _Tool(Icons.auto_awesome_outlined, l10n.toolEffects, onEffects),
         if (c.kind == ClipKind.video && c.hasAudio)

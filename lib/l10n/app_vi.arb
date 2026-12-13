@@ -162,5 +162,17 @@
   "transformReset": "Đặt lại",
   "transformRotate": "Xoay 90°",
   "flipHorizontal": "Lật ngang",
-  "flipVertical": "Lật dọc"
+  "flipVertical": "Lật dọc",
+  "toolChromaKey": "Xoá phông",
+  "chromaKey": "Xoá phông",
+  "keyGreen": "Xanh lá",
+  "keyBlue": "Xanh dương",
+  "pickColor": "Chọn màu",
+  "keyStrength": "Độ mạnh",
+  "keySoftness": "Làm mịn viền",
+  "keyDespill": "Khử ám màu",
+  "showMask": "Xem mặt nạ",
+  "keyBottomHint": "Phần bị xoá sẽ hiện màu đen. Đặt clip này lên trên một channel khác để thấy nền mới.",
+  "keyNoPreview": "Thiết bị không hỗ trợ xem trước xoá phông. Video xuất ra vẫn được xoá phông.",
+  "pickHint": "Chạm và kéo đến màu nền"
 }
