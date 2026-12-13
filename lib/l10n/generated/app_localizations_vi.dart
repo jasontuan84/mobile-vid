@@ -108,9 +108,6 @@ class AppLocalizationsVi extends AppLocalizations {
       'Chạm Dự án mới và chọn video hoặc ảnh để bắt đầu.';
 
   @override
-  String get projectHint => 'Nhấn giữ một dự án để đổi tên, nhân bản hoặc xoá.';
-
-  @override
   String get editedJustNow => 'Vừa chỉnh sửa';
 
   @override

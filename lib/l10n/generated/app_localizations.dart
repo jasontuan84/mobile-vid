@@ -278,12 +278,6 @@ abstract class AppLocalizations {
   /// **'Tap New Project and pick videos or photos to start editing.'**
   String get noProjectsHint;
 
-  /// No description provided for @projectHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Long-press a project to rename, duplicate or delete.'**
-  String get projectHint;
-
   /// No description provided for @editedJustNow.
   ///
   /// In en, this message translates to:

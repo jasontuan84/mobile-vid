@@ -57,7 +57,6 @@
   },
   "noProjects": "No projects yet",
   "noProjectsHint": "Tap New Project and pick videos or photos to start editing.",
-  "projectHint": "Long-press a project to rename, duplicate or delete.",
   "editedJustNow": "Edited just now",
   "editedMinutes": "Edited {n} min ago",
   "@editedMinutes": {

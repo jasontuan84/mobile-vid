@@ -108,10 +108,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Tap New Project and pick videos or photos to start editing.';
 
   @override
-  String get projectHint =>
-      'Long-press a project to rename, duplicate or delete.';
-
-  @override
   String get editedJustNow => 'Edited just now';
 
   @override

@@ -22,6 +22,9 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
+/// Between a project's cover and its name.
+const _cardGap = 8.0;
+
 /// Projects load a page at a time as the list scrolls.
 const _pageSize = 20;
 
@@ -69,6 +72,14 @@ class _HomePageState extends State<HomePage> {
   }
 
   final _scaffold = GlobalKey<ScaffoldState>();
+
+  /// A card: a 9:16 cover over the name and the edit date, which grow
+  /// with the system font size.
+  static double _cardHeight(BuildContext context) {
+    final width = (MediaQuery.sizeOf(context).width - 32 - 12) / 2;
+    final text = MediaQuery.textScalerOf(context);
+    return width * 16 / 9 + _cardGap + text.scale(20) + text.scale(16) + 2;
+  }
 
   bool get _filtering => _search.text.trim().isNotEmpty || _tag != null;
 
@@ -276,13 +287,12 @@ class _HomePageState extends State<HomePage> {
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                     sliver: SliverGrid.builder(
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            mainAxisSpacing: 16,
-                            crossAxisSpacing: 12,
-                            childAspectRatio: 0.78,
-                          ),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        mainAxisSpacing: 16,
+                        crossAxisSpacing: 12,
+                        mainAxisExtent: _cardHeight(context),
+                      ),
                       itemCount: projects.length,
                       itemBuilder: (context, i) {
                         if (more && i >= projects.length - 6) {
@@ -317,18 +327,6 @@ class _HomePageState extends State<HomePage> {
                         ),
                       ),
                     ),
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
-                      child: Text(
-                        l10n.projectHint,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ),
                 ],
               ],
             ],
@@ -430,25 +428,29 @@ class _ProjectCard extends StatelessWidget {
                 color: theme.colorScheme.surfaceContainerHigh,
                 borderRadius: BorderRadius.circular(16),
               ),
+              // Drawn over the cover, so it frames bright and dark ones
+              // alike.
+              foregroundDecoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: theme.colorScheme.outlineVariant),
+              ),
               clipBehavior: ui.Clip.antiAlias,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Center(
-                    child: AspectRatio(
-                      aspectRatio: p.aspect.ratio,
-                      child: summary.thumbnail == null
-                          ? Icon(
-                              Icons.movie_outlined,
-                              size: 40,
-                              color: theme.colorScheme.onSurfaceVariant,
-                            )
-                          : Image(
-                              image: coverImage(summary.thumbnail!),
-                              fit: BoxFit.cover,
-                            ),
+                  // The cover fills the card, cropped rather than
+                  // stretched.
+                  if (summary.thumbnail == null)
+                    Icon(
+                      Icons.movie_outlined,
+                      size: 40,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    )
+                  else
+                    Image(
+                      image: coverImage(summary.thumbnail!),
+                      fit: BoxFit.cover,
                     ),
-                  ),
                   // Aspect and length, side by side at the bottom left.
                   Positioned(
                     left: 6,
@@ -478,7 +480,7 @@ class _ProjectCard extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: _cardGap),
           Text(
             p.name,
             maxLines: 1,

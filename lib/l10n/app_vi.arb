@@ -30,7 +30,6 @@
   "projectsCount": "Dự án · {count}",
   "noProjects": "Chưa có dự án nào",
   "noProjectsHint": "Chạm Dự án mới và chọn video hoặc ảnh để bắt đầu.",
-  "projectHint": "Nhấn giữ một dự án để đổi tên, nhân bản hoặc xoá.",
   "editedJustNow": "Vừa chỉnh sửa",
   "editedMinutes": "Sửa {n} phút trước",
   "editedHours": "Sửa {n} giờ trước",
