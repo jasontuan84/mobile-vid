@@ -340,6 +340,43 @@ void main() {
 
     tearDownAll(() => dir.delete(recursive: true));
 
+    test('every filter gives in FFmpeg what the preview computes', () async {
+      const colors = [(200, 100, 50), (30, 140, 220), (128, 128, 128)];
+      for (final e in ColorEffect.values) {
+        if (e == ColorEffect.none) continue;
+        for (final (r, g, b) in colors) {
+          final hex = [
+            r,
+            g,
+            b,
+          ].map((v) => v.toRadixString(16).padLeft(2, '0')).join();
+          final clip = Clip(
+            id: 'x',
+            kind: ClipKind.image,
+            startUs: 0,
+            durationUs: s,
+            effect: e,
+          );
+          final run = await Process.run(ffmpeg!, [
+            '-loglevel', 'error', //
+            '-f', 'lavfi', '-i', 'color=c=0x$hex:s=8x8,format=rgb24',
+            '-vf', clipEffectFilter(clip)!,
+            '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-',
+          ], stdoutEncoding: null);
+          expect(run.exitCode, 0, reason: run.stderr.toString());
+          final px = run.stdout as List<int>;
+          final want = e.matrix.apply(r.toDouble(), g.toDouble(), b.toDouble());
+          for (var i = 0; i < 3; i++) {
+            expect(
+              px[i],
+              closeTo(want[i], 2.5),
+              reason: '${e.name} on #$hex, channel $i',
+            );
+          }
+        }
+      }
+    });
+
     for (final (fit, film) in [
       for (final f in FitMode.values) (f, false),
       (FitMode.blur, true),

@@ -113,7 +113,27 @@ enum ColorEffect {
   film('Film'),
   fade('Fade'),
   cinematic('Cinematic'),
-  dreamy('Dreamy');
+  dreamy('Dreamy'),
+  bright('Bright'),
+  moody('Moody'),
+  matte('Matte'),
+  tealOrange('Teal & Orange'),
+  golden('Golden'),
+  rose('Rose'),
+  lavender('Lavender'),
+  mint('Mint'),
+  ocean('Ocean'),
+  sunset('Sunset'),
+  forest('Forest'),
+  desert('Desert'),
+  frost('Frost'),
+  silver('Silver'),
+  sepia('Sepia'),
+  crossProcess('Cross'),
+  retro80s('Retro 80s'),
+  pastel('Pastel'),
+  punch('Punch'),
+  analog('Analog');
 
   const ColorEffect(this.label);
 
@@ -166,6 +186,109 @@ enum ColorEffect {
       ColorMatrix.saturation(0.75),
       ColorMatrix.contrast(0.85),
       ColorMatrix.channels(1, 1, 1, r: 6, b: 8),
+    ]),
+    bright => ColorMatrix.chain([
+      ColorMatrix.brightness(22),
+      ColorMatrix.contrast(1.05),
+      ColorMatrix.saturation(1.1),
+    ]),
+    moody => ColorMatrix.chain([
+      ColorMatrix.saturation(0.7),
+      ColorMatrix.contrast(1.2),
+      ColorMatrix.brightness(-18),
+      ColorMatrix.channels(0.95, 1, 1.05),
+    ]),
+    matte => ColorMatrix.chain([
+      ColorMatrix.contrast(0.8),
+      ColorMatrix.brightness(12),
+      ColorMatrix.saturation(0.9),
+    ]),
+    tealOrange => ColorMatrix.chain([
+      const ColorMatrix([
+        1.15, 0.05, -0.15, 0, 0, //
+        -0.02, 1.02, 0, 0, 0,
+        -0.15, 0.1, 1.12, 0, 6,
+        0, 0, 0, 1, 0,
+      ]),
+      ColorMatrix.contrast(1.1),
+    ]),
+    golden => ColorMatrix.chain([
+      ColorMatrix.channels(1.12, 1.04, 0.8, r: 12, g: 6),
+      ColorMatrix.saturation(1.15),
+    ]),
+    rose => ColorMatrix.chain([
+      ColorMatrix.channels(1.08, 0.94, 1.0, r: 14, b: 8),
+      ColorMatrix.saturation(0.95),
+    ]),
+    lavender => ColorMatrix.chain([
+      ColorMatrix.saturation(0.75),
+      ColorMatrix.channels(1.02, 0.92, 1.1, r: 6, b: 16),
+    ]),
+    mint => ColorMatrix.chain([
+      ColorMatrix.saturation(0.85),
+      ColorMatrix.channels(0.92, 1.06, 1.0, g: 12, b: 6),
+      ColorMatrix.brightness(6),
+    ]),
+    ocean => ColorMatrix.chain([
+      ColorMatrix.channels(0.8, 1.0, 1.15, g: 4, b: 14),
+      ColorMatrix.contrast(1.05),
+    ]),
+    sunset => ColorMatrix.chain([
+      ColorMatrix.channels(1.18, 0.95, 0.78, r: 16),
+      ColorMatrix.saturation(1.2),
+      ColorMatrix.contrast(1.05),
+    ]),
+    forest => ColorMatrix.chain([
+      ColorMatrix.channels(0.9, 1.1, 0.88, g: 6),
+      ColorMatrix.saturation(1.1),
+      ColorMatrix.contrast(1.05),
+    ]),
+    desert => ColorMatrix.chain([
+      ColorMatrix.sepia.withIntensity(0.35),
+      ColorMatrix.channels(1.08, 1.0, 0.9, r: 10),
+      ColorMatrix.contrast(1.05),
+    ]),
+    frost => ColorMatrix.chain([
+      ColorMatrix.saturation(0.6),
+      ColorMatrix.channels(0.9, 1.0, 1.12, b: 16),
+      ColorMatrix.brightness(10),
+    ]),
+    silver => ColorMatrix.chain([
+      ColorMatrix.saturation(0),
+      ColorMatrix.channels(0.96, 1.0, 1.06),
+      ColorMatrix.contrast(1.15),
+      ColorMatrix.brightness(8),
+    ]),
+    sepia => ColorMatrix.sepia,
+    crossProcess => ColorMatrix.chain([
+      const ColorMatrix([
+        1.1, 0, 0, 0, -10, //
+        0, 1.15, 0, 0, 0,
+        0, 0, 0.75, 0, 30,
+        0, 0, 0, 1, 0,
+      ]),
+      ColorMatrix.contrast(1.15),
+      ColorMatrix.saturation(1.2),
+    ]),
+    retro80s => ColorMatrix.chain([
+      ColorMatrix.channels(1.1, 0.9, 1.12, r: 14, b: 18),
+      ColorMatrix.contrast(1.1),
+      ColorMatrix.saturation(1.25),
+    ]),
+    pastel => ColorMatrix.chain([
+      ColorMatrix.saturation(0.65),
+      ColorMatrix.contrast(0.75),
+      ColorMatrix.brightness(28),
+    ]),
+    punch => ColorMatrix.chain([
+      ColorMatrix.saturation(1.7),
+      ColorMatrix.contrast(1.25),
+    ]),
+    analog => ColorMatrix.chain([
+      ColorMatrix.sepia.withIntensity(0.25),
+      ColorMatrix.contrast(0.88),
+      ColorMatrix.channels(1.0, 1.02, 0.94, g: 8, b: 14),
+      ColorMatrix.saturation(0.9),
     ]),
   };
 

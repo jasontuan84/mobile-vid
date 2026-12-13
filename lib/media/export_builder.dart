@@ -529,27 +529,35 @@ class _GraphBuilder {
     return _matrixFilters(c.effect.matrixAt(c.effectIntensity));
   }
 
-  /// [matrix] as colorchannelmixer (the matrix) followed by lutrgb (the
-  /// offsets), which is exactly what ColorFilter.matrix does. With
-  /// [enable], each filter carries that timeline option.
+  /// [matrix] as one colorchannelmixer on opaque RGBA: the offsets ride on
+  /// the alpha column (alpha is 255), so the sum is clipped once, at the
+  /// end, as ColorFilter.matrix does. Clipping before adding the offsets
+  /// would flatten highlights. With [enable], the filter carries that
+  /// timeline option.
   static String _matrixFilters(ColorMatrix matrix, {String enable = ''}) {
     final m = matrix.values;
-    String f(double v) => v.toStringAsFixed(4);
-    final mixer = [
-      for (final row in [0, 5, 10])
-        for (final col in [0, 1, 2]) f(m[row + col]),
+    String f(double v) => v.toStringAsFixed(5);
+    const ch = ['r', 'g', 'b'];
+    final largest = [
+      for (var row = 0; row < 3; row++)
+        for (var col = 0; col < 4; col++) m[row * 5 + col].abs(),
+    ].reduce(math.max);
+    // colorchannelmixer takes -2 to 2. Past that, mix at half scale in 16
+    // bits, where nothing that matters clips, then double.
+    final half = largest > 2;
+    final k = half ? 0.5 : 1.0;
+    final options = [
+      for (var row = 0; row < 3; row++) ...[
+        for (var col = 0; col < 3; col++)
+          '${ch[row]}${ch[col]}=${f(m[row * 5 + col] * k)}',
+        '${ch[row]}a=${f((m[row * 5 + 3] + m[row * 5 + 4] / 255) * k)}',
+      ],
     ];
-    const names = ['rr', 'rg', 'rb', 'gr', 'gg', 'gb', 'br', 'bg', 'bb'];
-    // The alpha column multiplies an opaque 255, so it joins the offset.
-    final offsets = [
-      for (final row in [0, 5, 10]) m[row + 4] + m[row + 3] * 255,
-    ];
-    return [
-      'colorchannelmixer=${[for (var i = 0; i < 9; i++) '${names[i]}=${mixer[i]}'].join(':')}$enable',
-      "lutrgb=r='clip(val+${f(offsets[0])},0,255)'"
-          ":g='clip(val+${f(offsets[1])},0,255)'"
-          ":b='clip(val+${f(offsets[2])},0,255)'$enable",
-    ].join(',');
+    if (!half) {
+      return 'format=rgba,colorchannelmixer=${options.join(':')}$enable';
+    }
+    return 'format=rgba64,colorchannelmixer=${options.join(':')}$enable'
+        ',colorchannelmixer=rr=2:gg=2:bb=2$enable,format=rgba';
   }
 
   /// [source] with effect clip [c] applied while it lasts. Times are the
