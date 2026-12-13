@@ -62,7 +62,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get appDescription =>
-      'Trình biên tập video cho điện thoại: cắt ghép, phối nhạc, thêm chữ, hiệu ứng, chuyển cảnh và xuất video 720p hoặc 1080p.';
+      'Trình biên tập video cho điện thoại: cắt ghép, phối nhạc, thêm chữ, bộ lọc, chuyển cảnh và xuất video 720p hoặc 1080p.';
 
   @override
   String version(String version, String build) {
@@ -236,7 +236,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get toolText => 'Chữ';
 
   @override
-  String get toolEffects => 'Hiệu ứng';
+  String get toolEffects => 'Bộ lọc';
 
   @override
   String get toolRatio => 'Tỷ lệ';
@@ -306,11 +306,11 @@ class AppLocalizationsVi extends AppLocalizations {
   String get defaultText => 'Chữ của bạn';
 
   @override
-  String get effects => 'Hiệu ứng';
+  String get effects => 'Bộ lọc';
 
   @override
   String get effectsNeedClip =>
-      'Hãy chọn một clip ảnh hoặc video để thêm hiệu ứng.';
+      'Hãy chọn một clip ảnh hoặc video để thêm bộ lọc.';
 
   @override
   String get intensity => 'Cường độ';

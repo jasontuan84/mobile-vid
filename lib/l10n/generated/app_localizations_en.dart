@@ -62,7 +62,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appDescription =>
-      'A video editor for phones: cut, mix, add text, effects and transitions, then export in 720p or 1080p.';
+      'A video editor for phones: cut, mix, add text, filters and transitions, then export in 720p or 1080p.';
 
   @override
   String version(String version, String build) {
@@ -237,7 +237,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get toolText => 'Text';
 
   @override
-  String get toolEffects => 'Effects';
+  String get toolEffects => 'Filter';
 
   @override
   String get toolRatio => 'Ratio';
@@ -307,11 +307,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get defaultText => 'Your text';
 
   @override
-  String get effects => 'Effects';
+  String get effects => 'Filter';
 
   @override
-  String get effectsNeedClip =>
-      'Select a photo or video clip to add an effect.';
+  String get effectsNeedClip => 'Select a photo or video clip to add a filter.';
 
   @override
   String get intensity => 'Intensity';

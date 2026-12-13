@@ -17,7 +17,7 @@
   "dynamicColorDescription": "Use colors from your wallpaper",
   "about": "About",
   "aboutSubtitle": "Version, author and licenses",
-  "appDescription": "A video editor for phones: cut, mix, add text, effects and transitions, then export in 720p or 1080p.",
+  "appDescription": "A video editor for phones: cut, mix, add text, filters and transitions, then export in 720p or 1080p.",
   "version": "Version {version} ({build})",
   "@version": {
     "placeholders": {
@@ -131,7 +131,7 @@
   "toolMedia": "Media",
   "toolAudio": "Audio",
   "toolText": "Text",
-  "toolEffects": "Effects",
+  "toolEffects": "Filter",
   "toolRatio": "Ratio",
   "toolSplit": "Split",
   "toolVolume": "Volume",
@@ -154,8 +154,8 @@
   "supportedAudio": "Supported audio",
   "addedAtPlayhead": "Added at the playhead. If the channel is busy there, a new channel of that type is created.",
   "defaultText": "Your text",
-  "effects": "Effects",
-  "effectsNeedClip": "Select a photo or video clip to add an effect.",
+  "effects": "Filter",
+  "effectsNeedClip": "Select a photo or video clip to add a filter.",
   "intensity": "Intensity",
   "holdToCompare": "Hold to compare",
   "transition": "Transition",

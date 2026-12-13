@@ -203,7 +203,7 @@ abstract class AppLocalizations {
   /// No description provided for @appDescription.
   ///
   /// In en, this message translates to:
-  /// **'A video editor for phones: cut, mix, add text, effects and transitions, then export in 720p or 1080p.'**
+  /// **'A video editor for phones: cut, mix, add text, filters and transitions, then export in 720p or 1080p.'**
   String get appDescription;
 
   /// No description provided for @version.
@@ -515,7 +515,7 @@ abstract class AppLocalizations {
   /// No description provided for @toolEffects.
   ///
   /// In en, this message translates to:
-  /// **'Effects'**
+  /// **'Filter'**
   String get toolEffects;
 
   /// No description provided for @toolRatio.
@@ -653,13 +653,13 @@ abstract class AppLocalizations {
   /// No description provided for @effects.
   ///
   /// In en, this message translates to:
-  /// **'Effects'**
+  /// **'Filter'**
   String get effects;
 
   /// No description provided for @effectsNeedClip.
   ///
   /// In en, this message translates to:
-  /// **'Select a photo or video clip to add an effect.'**
+  /// **'Select a photo or video clip to add a filter.'**
   String get effectsNeedClip;
 
   /// No description provided for @intensity.
