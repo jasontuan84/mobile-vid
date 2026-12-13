@@ -976,8 +976,11 @@ class _Toolbar extends StatelessWidget {
         _Tool(Icons.delete_outline, l10n.delete, onDelete, color: Brand.coral),
       ];
     }
+    // Icon and label are about 43 dp tall; this leaves 7 to 8 dp above and
+    // below, still a comfortable 58 dp target, and gives the rest to the
+    // timeline.
     return Container(
-      height: 76,
+      height: 58,
       decoration: const BoxDecoration(
         color: Brand.surface,
         border: Border(top: BorderSide(color: Brand.outline)),
@@ -1049,7 +1052,7 @@ class _Tool extends StatelessWidget {
             quarterTurns: quarterTurns,
             child: Icon(icon, color: color ?? Brand.text),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Text(
             label,
             maxLines: 1,
