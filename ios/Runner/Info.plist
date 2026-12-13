@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Mobilevid</string>
+	<string>MobileVID</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -20,7 +20,7 @@
 		<string>vi</string>
 	</array>
 	<key>CFBundleName</key>
-	<string>mobilevid</string>
+	<string>MobileVID</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -72,8 +72,8 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>MobileVid opens your videos and photos so you can edit them.</string>
+	<string>MobileVID opens your videos and photos so you can edit them.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>MobileVid saves the videos you export to your photo library.</string>
+	<string>MobileVID saves the videos you export to your photo library.</string>
 </dict>
 </plist>

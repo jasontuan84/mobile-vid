@@ -76,7 +76,7 @@ class _ExportPageState extends State<ExportPage> {
       if (!await Gal.hasPermission(toAlbum: true)) {
         await Gal.requestPermission(toAlbum: true);
       }
-      await Gal.putVideo(file.path, album: 'MobileVid');
+      await Gal.putVideo(file.path, album: 'MobileVID');
       if (!mounted) return;
       setState(() => _saved = true);
       ScaffoldMessenger.of(context)

@@ -1,6 +1,6 @@
 /// Static information about the app and its author, shown on the About page.
 abstract final class AppInfo {
-  static const appName = 'MobileVid';
+  static const appName = 'MobileVID';
   static const authorName = 'Jason Tuan';
   static const authorEmail = 'jasontuan.dev@gmail.com';
   static const websiteHost = 'tuanquynh.com';

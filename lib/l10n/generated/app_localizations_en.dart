@@ -10,10 +10,10 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'MobileVid';
+  String get appTitle => 'MobileVID';
 
   @override
-  String get homeWelcome => 'Welcome to MobileVid';
+  String get homeWelcome => 'Welcome to MobileVID';
 
   @override
   String get homeHint => 'Open Settings to change the language or theme.';

@@ -101,13 +101,13 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
-  /// **'MobileVid'**
+  /// **'MobileVID'**
   String get appTitle;
 
   /// No description provided for @homeWelcome.
   ///
   /// In en, this message translates to:
-  /// **'Welcome to MobileVid'**
+  /// **'Welcome to MobileVID'**
   String get homeWelcome;
 
   /// No description provided for @homeHint.

@@ -102,9 +102,9 @@ class _ClipExportSheetState extends State<ClipExportSheet> {
         await Gal.requestPermission(toAlbum: true);
       }
       if (_kind == ClipExportKind.image) {
-        await Gal.putImage(file.path, album: 'MobileVid');
+        await Gal.putImage(file.path, album: 'MobileVID');
       } else {
-        await Gal.putVideo(file.path, album: 'MobileVid');
+        await Gal.putVideo(file.path, album: 'MobileVID');
       }
       HapticFeedback.lightImpact();
       messenger.showSnackBar(SnackBar(content: Text(l10n.savedToGallery)));

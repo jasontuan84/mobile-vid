@@ -49,7 +49,7 @@ class ExportService {
 
     final safeName = project.name.replaceAll(RegExp(r'[^\w\- ]'), '').trim();
     final out = File(
-      '${work.path}/${safeName.isEmpty ? 'MobileVid' : safeName}'
+      '${work.path}/${safeName.isEmpty ? 'MobileVID' : safeName}'
       '_${resolution.label}.mp4',
     );
 
@@ -106,7 +106,7 @@ class ExportService {
         '${t.year}${two(t.month)}${two(t.day)}_${two(t.hour)}${two(t.minute)}${two(t.second)}';
     final safeName = project.name.replaceAll(RegExp(r'[^\w\- ]'), '').trim();
     final out = File(
-      '${work.path}/${safeName.isEmpty ? 'MobileVid' : safeName}'
+      '${work.path}/${safeName.isEmpty ? 'MobileVID' : safeName}'
       '_${kind.name}_$stamp.$ext',
     );
 

@@ -10,10 +10,10 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
-  String get appTitle => 'MobileVid';
+  String get appTitle => 'MobileVID';
 
   @override
-  String get homeWelcome => 'Chào mừng đến với MobileVid';
+  String get homeWelcome => 'Chào mừng đến với MobileVID';
 
   @override
   String get homeHint => 'Mở Cài đặt để đổi ngôn ngữ hoặc giao diện.';
