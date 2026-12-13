@@ -567,4 +567,33 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get pickHint => 'Chạm và kéo đến màu nền';
+
+  @override
+  String get zoomIn => 'Phóng to';
+
+  @override
+  String get zoomOut => 'Thu nhỏ';
+
+  @override
+  String get zoomFit => 'Vừa cả project';
+
+  @override
+  String zoomTick(String span) {
+    return '1 vạch = $span';
+  }
+
+  @override
+  String spanFrames(int count) {
+    return '$count khung hình';
+  }
+
+  @override
+  String spanSeconds(int count) {
+    return '$count giây';
+  }
+
+  @override
+  String spanMinutes(int count) {
+    return '$count phút';
+  }
 }

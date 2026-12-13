@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'dart:math' as math;
@@ -14,10 +15,11 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../media/media_service.dart';
 import '../editor_controller.dart';
 import '../preview_engine.dart';
+import '../timeline_zoom.dart';
 import 'format.dart';
 
 const _headerWidth = 108.0;
-const _rulerHeight = 26.0;
+const _rulerHeight = 32.0;
 const _rowGap = 6.0;
 const _handleWidth = 14.0;
 
@@ -69,11 +71,30 @@ class Timeline extends StatefulWidget {
 
 enum _Mode { none, scroll, zoom, trimStart, trimEnd, move }
 
-class _TimelineState extends State<Timeline>
-    with SingleTickerProviderStateMixin {
+class _TimelineState extends State<Timeline> with TickerProviderStateMixin {
   late final AnimationController _fling = AnimationController.unbounded(
     vsync: this,
   )..addListener(() => widget.engine.seek(_fling.value.round()));
+
+  /// Zoom buttons ease between levels, evenly on a log scale.
+  late final AnimationController _zoomAnim = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 200),
+  )..addListener(_onZoomTick);
+  double _zoomFrom = defaultPps;
+  double _zoomTo = defaultPps;
+
+  /// Zoom before "fit", for the fit button to go back to.
+  double? _beforeFit;
+
+  /// Shows the ruler scale briefly while zooming.
+  var _showScale = false;
+  Timer? _scaleTimer;
+
+  // For haptic ticks at the zoom limits and when passing "fit".
+  var _atLimit = false;
+  double? _lastFitSide;
+  DateTime? _lastRulerTap;
 
   var _mode = _Mode.none;
   double _vScroll = 0;
@@ -93,6 +114,77 @@ class _TimelineState extends State<Timeline>
   int _time(double x) =>
       _playhead + ((x - _center) / _pps * usPerSecond).round();
   int get _snapThresholdUs => (_snapPixels / _pps * usPerSecond).round();
+
+  // Zoom -----------------------------------------------------------------
+
+  ({double min, double max}) get _zoomRange => zoomRange(
+    width: _width,
+    durationUs: editor.project.durationUs,
+    fps: editor.project.fps,
+  );
+
+  double get _fitPps => fitPps(
+    width: _width,
+    durationUs: editor.project.durationUs,
+    playheadUs: _playhead,
+    fps: editor.project.fps,
+  );
+
+  /// Sets the zoom within its limits, with a tick at the limits and when
+  /// passing the zoom that fits the whole project.
+  void _setZoom(double pps) {
+    final range = _zoomRange;
+    final next = pps.clamp(range.min, range.max);
+    final limit = next == range.min || next == range.max;
+    final side = (next - _fitPps).sign;
+    if ((limit && !_atLimit) ||
+        (_lastFitSide != null && side != 0 && side != _lastFitSide)) {
+      HapticFeedback.selectionClick();
+    }
+    _atLimit = limit;
+    if (side != 0) _lastFitSide = side;
+    editor.setZoom(next);
+    _flashScale();
+  }
+
+  void _flashScale() {
+    _scaleTimer?.cancel();
+    if (!_showScale) setState(() => _showScale = true);
+    _scaleTimer = Timer(const Duration(milliseconds: 600), () {
+      if (mounted) setState(() => _showScale = false);
+    });
+  }
+
+  void _animateZoom(double to) {
+    final range = _zoomRange;
+    _zoomFrom = _pps;
+    _zoomTo = to.clamp(range.min, range.max);
+    _zoomAnim.forward(from: 0);
+  }
+
+  void _onZoomTick() {
+    final t = Curves.easeOutCubic.transform(_zoomAnim.value);
+    final a = math.log(_zoomFrom), b = math.log(_zoomTo);
+    _setZoom(math.exp(a + (b - a) * t));
+  }
+
+  void _zoomBy(double factor) {
+    _beforeFit = null;
+    _animateZoom(_pps * factor);
+  }
+
+  /// Fits the whole project; again, back to the zoom before.
+  void _toggleFit() {
+    final fit = _fitPps;
+    final back = _beforeFit;
+    if (back != null && (_pps - fit).abs() < 0.01 * fit) {
+      _beforeFit = null;
+      _animateZoom(back);
+    } else {
+      _beforeFit = _pps;
+      _animateZoom(fit);
+    }
+  }
 
   /// Row tops in content coordinates, before vertical scrolling.
   List<double> _rowTops(Project p) {
@@ -163,7 +255,11 @@ class _TimelineState extends State<Timeline>
       if (!supportsTransitions(track.kind)) continue;
       final cy = tops[i] - _vScroll + rowHeight(track.kind) / 2;
       for (final c in track.clips) {
-        if (adjacentNext(track, c) == null) continue;
+        final next = adjacentNext(track, c);
+        if (next == null) continue;
+        if (math.min(c.durationUs, next.durationUs) / usPerSecond * _pps < 44) {
+          continue;
+        }
         if ((pos.dx - _x(c.endUs)).abs() < 22 && (pos.dy - cy).abs() < 22) {
           return c.id;
         }
@@ -193,6 +289,16 @@ class _TimelineState extends State<Timeline>
   // Gestures -------------------------------------------------------------
 
   void _onTapUp(TapUpDetails d) {
+    // Double tap on the ruler fits the whole project.
+    if (d.localPosition.dy < _rulerHeight) {
+      final now = DateTime.now(), last = _lastRulerTap;
+      _lastRulerTap = now;
+      if (last != null && now.difference(last).inMilliseconds < 350) {
+        _lastRulerTap = null;
+        _toggleFit();
+      }
+      return;
+    }
     final node = _hitTransitionNode(d.localPosition);
     if (node != null) {
       widget.onTransitionTap(node);
@@ -205,6 +311,8 @@ class _TimelineState extends State<Timeline>
   void _onScaleStart(ScaleStartDetails d) {
     _fling.stop();
     if (d.pointerCount >= 2) {
+      _zoomAnim.stop();
+      _beforeFit = null;
       _mode = _Mode.zoom;
       _zoomBase = _pps;
       return;
@@ -223,9 +331,11 @@ class _TimelineState extends State<Timeline>
   void _onScaleUpdate(ScaleUpdateDetails d) {
     switch (_mode) {
       case _Mode.zoom:
-        editor.setZoom(_zoomBase * d.horizontalScale);
+        _setZoom(_zoomBase * d.horizontalScale);
       case _Mode.scroll:
         if (d.pointerCount >= 2) {
+          _zoomAnim.stop();
+          _beforeFit = null;
           _mode = _Mode.zoom;
           _zoomBase = _pps / d.horizontalScale;
           return;
@@ -330,6 +440,8 @@ class _TimelineState extends State<Timeline>
   @override
   void dispose() {
     _fling.dispose();
+    _zoomAnim.dispose();
+    _scaleTimer?.cancel();
     super.dispose();
   }
 
@@ -374,48 +486,97 @@ class _TimelineState extends State<Timeline>
 
   Widget _headers(Project p, List<double> tops) {
     final l10n = AppLocalizations.of(context);
+    final range = _zoomRange;
     return ColoredBox(
       color: Brand.surface,
-      child: ClipRect(
-        clipper: const _BelowRuler(),
-        child: Stack(
-          children: [
-            ..._separators(tops),
-            for (var i = 0; i < p.tracks.length; i++)
-              // Each label spans the gaps around its row, up to the
-              // separator lines, so its edge cells meet them.
-              Positioned(
-                top: tops[i] - _vScroll - _rowGap / 2 + 0.5,
-                left: 0,
-                right: 0,
-                height: rowHeight(p.tracks[i].kind) + _rowGap - 1,
-                child: _TrackHeader(
-                  track: p.tracks[i],
-                  onToggleHidden: () =>
-                      editor.toggleTrackHidden(p.tracks[i].id),
-                  onToggleMuted: () => editor.toggleTrackMuted(p.tracks[i].id),
-                  onMenu: () => widget.onTrackMenu(p.tracks[i]),
-                  onMoveUp: i == 0
-                      ? null
-                      : () => editor.moveChannel(p.tracks[i].id, i - 1),
-                  onMoveDown: i == p.tracks.length - 1
-                      ? null
-                      : () => editor.moveChannel(p.tracks[i].id, i + 1),
-                ),
-              ),
-            Positioned(
-              top: tops.last - _vScroll,
-              left: 6,
-              right: 6,
-              height: 36,
-              child: _HeaderButton(
-                tooltip: l10n.addChannel,
-                icon: Icons.add,
-                onPressed: widget.onAddChannel,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: ClipRect(
+              clipper: const _BelowRuler(),
+              child: Stack(
+                children: [
+                  ..._separators(tops),
+                  for (var i = 0; i < p.tracks.length; i++)
+                    // Each label spans the gaps around its row, up to the
+                    // separator lines, so its edge cells meet them.
+                    Positioned(
+                      top: tops[i] - _vScroll - _rowGap / 2 + 0.5,
+                      left: 0,
+                      right: 0,
+                      height: rowHeight(p.tracks[i].kind) + _rowGap - 1,
+                      child: _TrackHeader(
+                        track: p.tracks[i],
+                        onToggleHidden: () =>
+                            editor.toggleTrackHidden(p.tracks[i].id),
+                        onToggleMuted: () =>
+                            editor.toggleTrackMuted(p.tracks[i].id),
+                        onMenu: () => widget.onTrackMenu(p.tracks[i]),
+                        onMoveUp: i == 0
+                            ? null
+                            : () => editor.moveChannel(p.tracks[i].id, i - 1),
+                        onMoveDown: i == p.tracks.length - 1
+                            ? null
+                            : () => editor.moveChannel(p.tracks[i].id, i + 1),
+                      ),
+                    ),
+                  Positioned(
+                    top: tops.last - _vScroll,
+                    left: 6,
+                    right: 6,
+                    height: 36,
+                    child: _HeaderButton(
+                      tooltip: l10n.addChannel,
+                      icon: Icons.add,
+                      onPressed: widget.onAddChannel,
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+          // Zoom controls in the corner above the labels, beside the ruler.
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: _rulerHeight,
+            child: Row(
+              children: [
+                _ZoomButton(
+                  border: const Border(
+                    right: BorderSide(color: Brand.outlineStrong),
+                    bottom: BorderSide(color: Brand.outlineStrong),
+                  ),
+                  tooltip: l10n.zoomOut,
+                  icon: Icons.remove,
+                  onPressed: _pps > range.min * 1.001
+                      ? () => _zoomBy(1 / zoomStep)
+                      : null,
+                ),
+                _ZoomButton(
+                  border: const Border(
+                    right: BorderSide(color: Brand.outlineStrong),
+                    bottom: BorderSide(color: Brand.outlineStrong),
+                  ),
+                  tooltip: l10n.zoomFit,
+                  icon: Icons.fit_screen_outlined,
+                  onPressed: editor.project.durationUs > 0 ? _toggleFit : null,
+                ),
+                _ZoomButton(
+                  border: const Border(
+                    bottom: BorderSide(color: Brand.outlineStrong),
+                  ),
+                  tooltip: l10n.zoomIn,
+                  icon: Icons.add,
+                  onPressed: _pps < range.max * 0.999
+                      ? () => _zoomBy(zoomStep)
+                      : null,
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -454,9 +615,15 @@ class _TimelineState extends State<Timeline>
       }
       if (supportsTransitions(track.kind)) {
         for (final c in track.clips) {
-          if (adjacentNext(track, c) == null) continue;
+          final next = adjacentNext(track, c);
+          if (next == null) continue;
           final x = _x(c.endUs);
           if (x < -20 || x > size.width + 20) continue;
+          // Too crowded to tap between short clips: zoom in to reach it.
+          if (math.min(c.durationUs, next.durationUs) / usPerSecond * _pps <
+              44) {
+            continue;
+          }
           children.add(
             Positioned(
               left: x - 14,
@@ -497,6 +664,7 @@ class _TimelineState extends State<Timeline>
         ),
       );
     }
+    final step = rulerStep(_pps, p.fps);
     return Stack(
       clipBehavior: ui.Clip.hardEdge,
       children: [
@@ -507,14 +675,41 @@ class _TimelineState extends State<Timeline>
           ),
         ),
         Positioned(
+          top: _rulerHeight + 6,
+          left: 0,
+          right: 0,
+          child: IgnorePointer(
+            child: Center(
+              child: AnimatedOpacity(
+                opacity: _showScale ? 1 : 0,
+                duration: const Duration(milliseconds: 200),
+                child: _ScaleLabel(text: _stepText(l10n, step, p.fps)),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
           left: 0,
           right: 0,
           top: 0,
           height: _rulerHeight,
-          child: CustomPaint(painter: _RulerPainter(_playhead, _pps, _center)),
+          child: CustomPaint(
+            painter: _RulerPainter(_playhead, _pps, _center, p.fps),
+          ),
         ),
         ..._playheadMarks(),
       ],
+    );
+  }
+
+  /// What one ruler step spans, in words.
+  static String _stepText(AppLocalizations l10n, int frames, int fps) {
+    if (frames < fps) return l10n.zoomTick(l10n.spanFrames(frames));
+    final seconds = frames ~/ fps;
+    return l10n.zoomTick(
+      seconds >= 60 && seconds % 60 == 0
+          ? l10n.spanMinutes(seconds ~/ 60)
+          : l10n.spanSeconds(seconds),
     );
   }
 
@@ -908,41 +1103,41 @@ class _WaveformPainter extends CustomPainter {
 }
 
 class _RulerPainter extends CustomPainter {
-  _RulerPainter(this.playheadUs, this.pps, this.center);
+  _RulerPainter(this.playheadUs, this.pps, this.center, this.fps);
 
   final int playheadUs;
   final double pps;
   final double center;
-
-  static const _steps = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
+  final int fps;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final step = _steps
-        .firstWhere((s) => s * pps >= 70, orElse: () => 600)
-        .toDouble();
+    // Steps count whole frames, so labels land on real frame times.
+    final step = rulerStep(pps, fps);
+    final frameWidth = pps / fps;
     final tick = Paint()..color = Brand.outlineStrong;
-    final first =
-        ((playheadUs / usPerSecond - center / pps) / step).floor() * step;
-    for (var s = math.max(0.0, first); ; s += step) {
-      final x = center + (s - playheadUs / usPerSecond) * pps;
+    final playFrame = playheadUs / usPerSecond * fps;
+    final firstFrame =
+        ((playFrame - center / frameWidth) / step).floor() * step;
+    for (var f = math.max(0, firstFrame); ; f += step) {
+      final x = center + (f - playFrame) * frameWidth;
       if (x > size.width) break;
-      canvas.drawLine(Offset(x, size.height - 6), Offset(x, size.height), tick);
+      canvas.drawLine(Offset(x, size.height - 7), Offset(x, size.height), tick);
       final tp = TextPainter(
         text: TextSpan(
-          text: formatClock((s * usPerSecond).round()),
-          style: const TextStyle(
-            color: Brand.textMuted,
+          text: rulerLabel(f, fps, formatClock),
+          style: TextStyle(
+            color: f % fps == 0 ? Brand.textMuted : Brand.outlineStrong,
             fontSize: 10,
-            fontFeatures: [FontFeature.tabularFigures()],
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
-      tp.paint(canvas, Offset(x + 3, 4));
+      tp.paint(canvas, Offset(x + 3, 6));
       tp.dispose();
       // Half-step tick between labels.
-      final hx = x + step * pps / 2;
+      final hx = x + step * frameWidth / 2;
       canvas.drawLine(
         Offset(hx, size.height - 3),
         Offset(hx, size.height),
@@ -958,5 +1153,67 @@ class _RulerPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RulerPainter old) =>
-      old.playheadUs != playheadUs || old.pps != pps || old.center != center;
+      old.playheadUs != playheadUs ||
+      old.pps != pps ||
+      old.center != center ||
+      old.fps != fps;
+}
+
+/// A small icon button in the zoom corner.
+class _ZoomButton extends StatelessWidget {
+  const _ZoomButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+    required this.border,
+  });
+
+  /// Lines between the buttons and under them, like the up/down column.
+  final Border border;
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: DecoratedBox(
+      decoration: BoxDecoration(border: border),
+      child: Tooltip(
+        message: tooltip,
+        child: InkWell(
+          onTap: onPressed,
+          child: Center(
+            child: Icon(
+              icon,
+              size: 18,
+              semanticLabel: tooltip,
+              color: onPressed == null ? Brand.outlineStrong : Brand.textMuted,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The ruler scale shown while zooming.
+class _ScaleLabel extends StatelessWidget {
+  const _ScaleLabel({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: Colors.black.withValues(alpha: 0.75),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      child: Text(
+        text,
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+      ),
+    ),
+  );
 }

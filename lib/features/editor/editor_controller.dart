@@ -139,7 +139,8 @@ class EditorController extends ChangeNotifier {
   }
 
   void setZoom(double pps) {
-    pixelsPerSecond = pps.clamp(8, 600);
+    // The timeline keeps it within limits that depend on its width.
+    pixelsPerSecond = pps.clamp(0.01, 10000);
     notifyListeners();
   }
 

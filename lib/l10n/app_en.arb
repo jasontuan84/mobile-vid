@@ -257,5 +257,40 @@
   "showMask": "Matte",
   "keyBottomHint": "Cleared parts show black here. Put this clip above another channel to see a new background.",
   "keyNoPreview": "This device can't preview the key. The exported video still has it.",
-  "pickHint": "Touch and drag onto the backdrop"
+  "pickHint": "Touch and drag onto the backdrop",
+  "zoomIn": "Zoom in",
+  "zoomOut": "Zoom out",
+  "zoomFit": "Fit project",
+  "zoomTick": "1 tick = {span}",
+  "@zoomTick": {
+    "placeholders": {
+      "span": {
+        "type": "String"
+      }
+    }
+  },
+  "spanFrames": "{count, plural, =1{1 frame} other{{count} frames}}",
+  "@spanFrames": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "spanSeconds": "{count, plural, =1{1 second} other{{count} seconds}}",
+  "@spanSeconds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "spanMinutes": "{count, plural, =1{1 minute} other{{count} minutes}}",
+  "@spanMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

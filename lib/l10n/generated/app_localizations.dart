@@ -1147,6 +1147,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Touch and drag onto the backdrop'**
   String get pickHint;
+
+  /// No description provided for @zoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get zoomIn;
+
+  /// No description provided for @zoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get zoomOut;
+
+  /// No description provided for @zoomFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit project'**
+  String get zoomFit;
+
+  /// No description provided for @zoomTick.
+  ///
+  /// In en, this message translates to:
+  /// **'1 tick = {span}'**
+  String zoomTick(String span);
+
+  /// No description provided for @spanFrames.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 frame} other{{count} frames}}'**
+  String spanFrames(int count);
+
+  /// No description provided for @spanSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 second} other{{count} seconds}}'**
+  String spanSeconds(int count);
+
+  /// No description provided for @spanMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 minute} other{{count} minutes}}'**
+  String spanMinutes(int count);
 }
 
 class _AppLocalizationsDelegate

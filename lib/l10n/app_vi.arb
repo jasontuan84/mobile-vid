@@ -174,5 +174,12 @@
   "showMask": "Xem mặt nạ",
   "keyBottomHint": "Phần bị xoá sẽ hiện màu đen. Đặt clip này lên trên một channel khác để thấy nền mới.",
   "keyNoPreview": "Thiết bị không hỗ trợ xem trước xoá phông. Video xuất ra vẫn được xoá phông.",
-  "pickHint": "Chạm và kéo đến màu nền"
+  "pickHint": "Chạm và kéo đến màu nền",
+  "zoomIn": "Phóng to",
+  "zoomOut": "Thu nhỏ",
+  "zoomFit": "Vừa cả project",
+  "zoomTick": "1 vạch = {span}",
+  "spanFrames": "{count} khung hình",
+  "spanSeconds": "{count} giây",
+  "spanMinutes": "{count} phút"
 }
