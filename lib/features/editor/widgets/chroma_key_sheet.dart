@@ -210,11 +210,13 @@ class _Swatch extends StatelessWidget {
     height: 32,
     decoration: BoxDecoration(
       shape: BoxShape.circle,
-      color: color == null ? Brand.surfaceHigh : Color(0xFF000000 | color!),
-      border: Border.all(color: Brand.outlineStrong, width: 2),
+      color: color == null
+          ? Brand.of(context).surfaceHigh
+          : Color(0xFF000000 | color!),
+      border: Border.all(color: Brand.of(context).outlineStrong, width: 2),
     ),
     child: color == null
-        ? const Icon(Icons.block, size: 16, color: Brand.textMuted)
+        ? Icon(Icons.block, size: 16, color: Brand.of(context).textMuted)
         : null,
   );
 }
@@ -245,7 +247,9 @@ class _Slider extends StatelessWidget {
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: enabled ? Brand.textMuted : Brand.outlineStrong,
+              color: enabled
+                  ? Brand.of(context).textMuted
+                  : Brand.of(context).outlineStrong,
             ),
           ),
         ),
@@ -283,12 +287,15 @@ class _Note extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 16, color: Brand.textMuted),
+        Icon(icon, size: 16, color: Brand.of(context).textMuted),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(fontSize: 12.5, color: Brand.textMuted),
+            style: TextStyle(
+              fontSize: 12.5,
+              color: Brand.of(context).textMuted,
+            ),
           ),
         ),
       ],

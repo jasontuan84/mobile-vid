@@ -97,7 +97,7 @@ class _EditorPageState extends State<EditorPage>
   Widget build(BuildContext context) {
     final editor = _editor, engine = _engine;
     return Theme(
-      data: Brand.editorTheme(),
+      data: Brand.editorTheme(context),
       child: Scaffold(
         body: SafeArea(
           child: editor == null || engine == null
@@ -140,7 +140,7 @@ class _EditorBody extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      backgroundColor: Brand.surface,
+      backgroundColor: Brand.of(context).surface,
       builder: (_) => const SafeArea(child: AddMediaSheet()),
     );
     if (action == null || !context.mounted) return;
@@ -544,11 +544,11 @@ class _EditorBody extends StatelessWidget {
               // handles stay inside the preview, off the play controls.
               child: ClipRect(
                 child: ColoredBox(
-                  color: const Color(0xFF05060D),
+                  color: Brand.of(context).stage,
                   // Faint diagonal hatching around the frame; the frame's
                   // black covers it, so the edited area stands out.
                   child: CustomPaint(
-                    painter: const _HatchPainter(),
+                    painter: _HatchPainter(_hatchColor(context)),
                     child: Padding(
                       padding: const EdgeInsets.all(8),
                       child: _PreviewArea(
@@ -781,7 +781,7 @@ class _PreviewArea extends StatelessWidget {
                 child: IgnorePointer(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      border: Border.all(color: _hatchColor),
+                      border: Border.all(color: _hatchColor(context)),
                     ),
                   ),
                 ),
@@ -834,7 +834,7 @@ class _Transport extends StatelessWidget {
                       TextSpan(text: formatPrecise(t)),
                       TextSpan(
                         text: ' / ${formatClock(editor.project.durationUs)}',
-                        style: const TextStyle(color: Brand.textMuted),
+                        style: TextStyle(color: Brand.of(context).textMuted),
                       ),
                     ],
                   ),
@@ -856,8 +856,8 @@ class _Transport extends StatelessWidget {
               builder: (context, _) => IconButton.filled(
                 tooltip: engine.playing ? l10n.pause : l10n.play,
                 style: IconButton.styleFrom(
-                  backgroundColor: Brand.text,
-                  foregroundColor: Brand.background,
+                  backgroundColor: Brand.of(context).text,
+                  foregroundColor: Brand.of(context).background,
                   fixedSize: const Size(56, 56),
                 ),
                 iconSize: 30,
@@ -1010,9 +1010,9 @@ class _Toolbar extends StatelessWidget {
     // below, still a 50 dp target, and gives the rest to the timeline.
     return Container(
       height: 50,
-      decoration: const BoxDecoration(
-        color: Brand.surface,
-        border: Border(top: BorderSide(color: Brand.outline)),
+      decoration: BoxDecoration(
+        color: Brand.of(context).surface,
+        border: Border(top: BorderSide(color: Brand.of(context).outline)),
       ),
       child: ListView(
         scrollDirection: Axis.horizontal,
@@ -1024,18 +1024,21 @@ class _Toolbar extends StatelessWidget {
 }
 
 /// Hatching around the preview frame, and the frame's outline.
-final _hatchColor = Colors.white.withValues(alpha: 0.06);
+Color _hatchColor(BuildContext context) =>
+    Brand.of(context).text.withValues(alpha: 0.07);
 
 /// Thin diagonal lines, 45 degrees, evenly spaced.
 class _HatchPainter extends CustomPainter {
-  const _HatchPainter();
+  const _HatchPainter(this.color);
+
+  final Color color;
 
   static const _gap = 12.0;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = _hatchColor
+      ..color = color
       ..strokeWidth = 1;
     // Lines x - y = c, from the bottom left corner to the top right one.
     for (var c = -size.height; c < size.width; c += _gap) {
@@ -1048,7 +1051,7 @@ class _HatchPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_HatchPainter oldDelegate) => false;
+  bool shouldRepaint(_HatchPainter old) => old.color != color;
 }
 
 enum _TransformTool { done, reset, fit, fill, rotate, flipX, flipY }
@@ -1079,7 +1082,7 @@ class _Tool extends StatelessWidget {
         children: [
           RotatedBox(
             quarterTurns: quarterTurns,
-            child: Icon(icon, size: 20, color: color ?? Brand.text),
+            child: Icon(icon, size: 20, color: color ?? Brand.of(context).text),
           ),
           const SizedBox(height: 3),
           Text(
@@ -1089,7 +1092,7 @@ class _Tool extends StatelessWidget {
             style: TextStyle(
               fontSize: 10.5,
               fontWeight: FontWeight.w500,
-              color: color ?? Brand.text,
+              color: color ?? Brand.of(context).text,
             ),
           ),
         ],

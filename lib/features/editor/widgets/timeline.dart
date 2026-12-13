@@ -222,7 +222,9 @@ class _TimelineState extends State<Timeline> with TickerProviderStateMixin {
         right: 0,
         top: tops[i] - _vScroll - _rowGap / 2 - 0.5,
         height: 1,
-        child: const IgnorePointer(child: ColoredBox(color: Brand.outline)),
+        child: IgnorePointer(
+          child: ColoredBox(color: Brand.of(context).outline),
+        ),
       ),
   ];
 
@@ -475,7 +477,7 @@ class _TimelineState extends State<Timeline> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: Brand.timeline,
+      color: Brand.of(context).timeline,
       child: ListenableBuilder(
         listenable: Listenable.merge([editor, engine.position]),
         builder: (context, _) {
@@ -513,7 +515,7 @@ class _TimelineState extends State<Timeline> with TickerProviderStateMixin {
     final l10n = AppLocalizations.of(context);
     final range = _zoomRange;
     return ColoredBox(
-      color: Brand.surface,
+      color: Brand.of(context).surface,
       child: Stack(
         children: [
           Positioned.fill(
@@ -578,9 +580,9 @@ class _TimelineState extends State<Timeline> with TickerProviderStateMixin {
             child: Row(
               children: [
                 _ZoomButton(
-                  border: const Border(
-                    right: BorderSide(color: Brand.outlineStrong),
-                    bottom: BorderSide(color: Brand.outlineStrong),
+                  border: Border(
+                    right: BorderSide(color: Brand.of(context).outlineStrong),
+                    bottom: BorderSide(color: Brand.of(context).outlineStrong),
                   ),
                   tooltip: l10n.zoomOut,
                   icon: Icons.remove,
@@ -589,17 +591,17 @@ class _TimelineState extends State<Timeline> with TickerProviderStateMixin {
                       : null,
                 ),
                 _ZoomButton(
-                  border: const Border(
-                    right: BorderSide(color: Brand.outlineStrong),
-                    bottom: BorderSide(color: Brand.outlineStrong),
+                  border: Border(
+                    right: BorderSide(color: Brand.of(context).outlineStrong),
+                    bottom: BorderSide(color: Brand.of(context).outlineStrong),
                   ),
                   tooltip: l10n.zoomFit,
                   icon: Icons.fit_screen_outlined,
                   onPressed: editor.project.durationUs > 0 ? _toggleFit : null,
                 ),
                 _ZoomButton(
-                  border: const Border(
-                    bottom: BorderSide(color: Brand.outlineStrong),
+                  border: Border(
+                    bottom: BorderSide(color: Brand.of(context).outlineStrong),
                   ),
                   tooltip: l10n.zoomIn,
                   icon: Icons.add,
@@ -691,7 +693,7 @@ class _TimelineState extends State<Timeline> with TickerProviderStateMixin {
               child: Text(
                 l10n.emptyTimeline,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Brand.textMuted),
+                style: TextStyle(color: Brand.of(context).textMuted),
               ),
             ),
           ),
@@ -728,7 +730,13 @@ class _TimelineState extends State<Timeline> with TickerProviderStateMixin {
           top: 0,
           height: _rulerHeight,
           child: CustomPaint(
-            painter: _RulerPainter(_playhead, _pps, _center, p.fps),
+            painter: _RulerPainter(
+              _playhead,
+              _pps,
+              _center,
+              p.fps,
+              Brand.of(context),
+            ),
           ),
         ),
         ..._playheadMarks(),
@@ -771,15 +779,17 @@ class _TimelineState extends State<Timeline> with TickerProviderStateMixin {
       top: 0,
       bottom: 0,
       width: 2,
-      child: const IgnorePointer(child: ColoredBox(color: Colors.white)),
+      child: IgnorePointer(child: ColoredBox(color: Brand.of(context).text)),
     ),
     Positioned(
       left: _center - 6,
       top: 0,
       width: 12,
       height: 9,
-      child: const IgnorePointer(
-        child: CustomPaint(painter: _PlayheadCapPainter()),
+      child: IgnorePointer(
+        child: CustomPaint(
+          painter: _PlayheadCapPainter(Brand.of(context).text),
+        ),
       ),
     ),
   ];
@@ -799,7 +809,9 @@ class _BelowRuler extends CustomClipper<Rect> {
 
 /// A small downward triangle on top of the playhead line.
 class _PlayheadCapPainter extends CustomPainter {
-  const _PlayheadCapPainter();
+  const _PlayheadCapPainter(this.color);
+
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -811,19 +823,19 @@ class _PlayheadCapPainter extends CustomPainter {
     canvas.drawPath(
       path,
       Paint()
-        ..color = Colors.white
+        ..color = color
         ..isAntiAlias = true,
     );
   }
 
   @override
-  bool shouldRepaint(_PlayheadCapPainter oldDelegate) => false;
+  bool shouldRepaint(_PlayheadCapPainter old) => old.color != color;
 }
 
 /// Two lines under the cover channel, setting it apart from the channels
 /// that play in time.
-const _coverDivider = Border(
-  bottom: BorderSide(color: Brand.outlineStrong, width: 3),
+Border _coverDivider(BuildContext context) => Border(
+  bottom: BorderSide(color: Brand.of(context).outlineStrong, width: 3),
 );
 
 class _CoverHeader extends StatelessWidget {
@@ -835,11 +847,11 @@ class _CoverHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Material(
-      color: Brand.surface,
+      color: Brand.of(context).surface,
       child: InkWell(
         onTap: onTap,
         child: Ink(
-          decoration: const BoxDecoration(border: _coverDivider),
+          decoration: BoxDecoration(border: _coverDivider(context)),
           child: Row(
             children: [
               const SizedBox(
@@ -855,10 +867,10 @@ class _CoverHeader extends StatelessWidget {
                   l10n.cover,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: Brand.text,
+                    color: Brand.of(context).text,
                   ),
                 ),
               ),
@@ -906,9 +918,9 @@ class _CoverBand extends StatelessWidget {
         decoration: BoxDecoration(
           color: Color.alphaBlend(
             Brand.cover.withValues(alpha: 0.06),
-            Brand.timeline,
+            Brand.of(context).timeline,
           ),
-          border: _coverDivider,
+          border: _coverDivider(context),
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(10, 4, 12, 4),
@@ -934,7 +946,9 @@ class _CoverBand extends StatelessWidget {
                           child: ValueListenableBuilder(
                             valueListenable: editor.coverPreview,
                             builder: (context, png, _) => png == null
-                                ? const ColoredBox(color: Brand.surfaceHigh)
+                                ? ColoredBox(
+                                    color: Brand.of(context).surfaceHigh,
+                                  )
                                 : Image.memory(
                                     png,
                                     fit: BoxFit.cover,
@@ -954,19 +968,19 @@ class _CoverBand extends StatelessWidget {
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
-                        color: Brand.text,
+                        color: Brand.of(context).text,
                       ),
                     ),
                     Text(
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
-                        color: Brand.textMuted,
+                        color: Brand.of(context).textMuted,
                       ),
                     ),
                   ],
@@ -975,7 +989,7 @@ class _CoverBand extends StatelessWidget {
               Icon(
                 cover == null ? Icons.chevron_right : Icons.edit_outlined,
                 size: 18,
-                color: Brand.textMuted,
+                color: Brand.of(context).textMuted,
               ),
             ],
           ),
@@ -1034,15 +1048,17 @@ class _HeaderButton extends StatelessWidget {
       child: InkWell(
         onTap: onPressed,
         child: Ink(
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: Brand.outlineStrong)),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(color: Brand.of(context).outlineStrong),
+            ),
           ),
           child: Center(
             child: Icon(
               icon,
               size: 20,
               semanticLabel: tooltip,
-              color: Brand.textMuted,
+              color: Brand.of(context).textMuted,
             ),
           ),
         ),
@@ -1088,7 +1104,7 @@ class _TrackHeader extends StatelessWidget {
       child: IconButton(
         padding: EdgeInsets.zero,
         iconSize: 18,
-        color: on ? Brand.textMuted : Brand.coral,
+        color: on ? Brand.of(context).textMuted : Brand.coral,
         onPressed: onTap,
         icon: Icon(on ? onIcon : offIcon, semanticLabel: tooltip),
       ),
@@ -1121,7 +1137,9 @@ class _TrackHeader extends StatelessWidget {
                 icon,
                 size: 16,
                 semanticLabel: label,
-                color: enabled ? Brand.textMuted : Brand.outlineStrong,
+                color: enabled
+                    ? Brand.of(context).textMuted
+                    : Brand.of(context).outlineStrong,
               ),
             ),
           ),
@@ -1129,7 +1147,7 @@ class _TrackHeader extends StatelessWidget {
       );
     }
 
-    const line = BorderSide(color: Brand.outlineStrong);
+    final line = BorderSide(color: Brand.of(context).outlineStrong);
     return InkWell(
       onLongPress: onMenu,
       child: Row(
@@ -1161,13 +1179,13 @@ class _TrackHeader extends StatelessWidget {
                   Icons.keyboard_arrow_up,
                   l10n.moveChannelUp,
                   onMoveUp,
-                  const Border(left: line, bottom: line),
+                  Border(left: line, bottom: line),
                 ),
                 move(
                   Icons.keyboard_arrow_down,
                   l10n.moveChannelDown,
                   onMoveDown,
-                  const Border(left: line),
+                  Border(left: line),
                 ),
               ],
             ),
@@ -1186,14 +1204,18 @@ class _TransitionNode extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: hasTransition ? Brand.text : Brand.surfaceHighest,
+      color: hasTransition
+          ? Brand.of(context).text
+          : Brand.of(context).surfaceHighest,
       borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: Brand.timeline, width: 2),
+      border: Border.all(color: Brand.of(context).timeline, width: 2),
     ),
     child: Icon(
       hasTransition ? Icons.compare_arrows : Icons.add,
       size: 16,
-      color: hasTransition ? Brand.background : Brand.text,
+      color: hasTransition
+          ? Brand.of(context).background
+          : Brand.of(context).text,
     ),
   );
 }
@@ -1255,7 +1277,9 @@ class _ClipTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: clipColor(c.kind),
         borderRadius: BorderRadius.circular(8),
-        border: selected ? Border.all(color: Colors.white, width: 2) : null,
+        border: selected
+            ? Border.all(color: Brand.of(context).text, width: 2)
+            : null,
       ),
       clipBehavior: ui.Clip.antiAlias,
       child: Stack(
@@ -1318,7 +1342,7 @@ class _Handle extends StatelessWidget {
         width: 2,
         height: 16,
         decoration: BoxDecoration(
-          color: Brand.background,
+          color: Brand.of(context).background,
           borderRadius: BorderRadius.circular(1),
         ),
       ),
@@ -1357,9 +1381,10 @@ class _WaveformPainter extends CustomPainter {
 }
 
 class _RulerPainter extends CustomPainter {
-  _RulerPainter(this.playheadUs, this.pps, this.center, this.fps);
+  _RulerPainter(this.playheadUs, this.pps, this.center, this.fps, this.palette);
 
   final int playheadUs;
+  final BrandPalette palette;
   final double pps;
   final double center;
   final int fps;
@@ -1369,7 +1394,7 @@ class _RulerPainter extends CustomPainter {
     // Steps count whole frames, so labels land on real frame times.
     final step = rulerStep(pps, fps);
     final frameWidth = pps / fps;
-    final tick = Paint()..color = Brand.outlineStrong;
+    final tick = Paint()..color = palette.outlineStrong;
     final playFrame = playheadUs / usPerSecond * fps;
     final firstFrame =
         ((playFrame - center / frameWidth) / step).floor() * step;
@@ -1381,7 +1406,7 @@ class _RulerPainter extends CustomPainter {
         text: TextSpan(
           text: rulerLabel(f, fps, formatClock),
           style: TextStyle(
-            color: f % fps == 0 ? Brand.textMuted : Brand.outlineStrong,
+            color: f % fps == 0 ? palette.textMuted : palette.outlineStrong,
             fontSize: 10,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
@@ -1401,12 +1426,13 @@ class _RulerPainter extends CustomPainter {
     canvas.drawLine(
       Offset(0, size.height - 0.5),
       Offset(size.width, size.height - 0.5),
-      Paint()..color = Brand.outline,
+      Paint()..color = palette.outline,
     );
   }
 
   @override
   bool shouldRepaint(_RulerPainter old) =>
+      old.palette != palette ||
       old.playheadUs != playheadUs ||
       old.pps != pps ||
       old.center != center ||
@@ -1441,7 +1467,9 @@ class _ZoomButton extends StatelessWidget {
               icon,
               size: 18,
               semanticLabel: tooltip,
-              color: onPressed == null ? Brand.outlineStrong : Brand.textMuted,
+              color: onPressed == null
+                  ? Brand.of(context).outlineStrong
+                  : Brand.of(context).textMuted,
             ),
           ),
         ),

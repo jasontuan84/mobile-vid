@@ -138,7 +138,7 @@ class _FramePickerPageState extends State<FramePickerPage> {
     final l10n = AppLocalizations.of(context);
     final ready = _video.value.isInitialized;
     return Theme(
-      data: Brand.editorTheme(),
+      data: Brand.editorTheme(context),
       child: Scaffold(
         appBar: AppBar(
           title: Text(l10n.pickFrames),
@@ -218,9 +218,9 @@ class _FramePickerPageState extends State<FramePickerPage> {
                     Expanded(
                       child: Text(
                         _loading ? l10n.loadingFrames : l10n.framesHint,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: Brand.textMuted,
+                          color: Brand.of(context).textMuted,
                         ),
                       ),
                     ),
@@ -280,7 +280,7 @@ class _FrameTile extends StatelessWidget {
         onTap: onTap,
         child: Container(
           decoration: BoxDecoration(
-            color: Brand.surfaceHigh,
+            color: Brand.of(context).surfaceHigh,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: selected ? Brand.coral : Colors.transparent,

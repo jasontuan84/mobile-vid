@@ -233,11 +233,19 @@ class _AudioPreviewState extends State<AudioPreview> {
         ? 0.0
         : (_positionUs / _durationUs).clamp(0.0, 1.0);
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF173E3A), Brand.navy, Brand.background],
+          colors: [
+            // A teal glow over the page, in either mode.
+            Color.alphaBlend(
+              Brand.teal.withValues(alpha: 0.22),
+              Brand.of(context).background,
+            ),
+            Brand.of(context).tint,
+            Brand.of(context).background,
+          ],
         ),
       ),
       child: Padding(
@@ -254,6 +262,7 @@ class _AudioPreviewState extends State<AudioPreview> {
                   child: CustomPaint(
                     size: Size.infinite,
                     painter: _WavePainter(
+                      rest: Brand.of(context).text.withValues(alpha: 0.22),
                       peaks: widget.peaks,
                       progress: progress,
                     ),
@@ -292,10 +301,17 @@ class _AudioPreviewState extends State<AudioPreview> {
 /// Bars of the sound's peaks, played part in teal. Each bar is the
 /// loudest peak in its slice of the sound.
 class _WavePainter extends CustomPainter {
-  _WavePainter({required this.peaks, required this.progress});
+  _WavePainter({
+    required this.peaks,
+    required this.progress,
+    required this.rest,
+  });
 
   final Float32List? peaks;
   final double progress;
+
+  /// Bars not played yet.
+  final Color rest;
 
   static const _bar = 3.0, _gap = 2.0;
 
@@ -304,7 +320,7 @@ class _WavePainter extends CustomPainter {
     final count = (size.width / (_bar + _gap)).floor();
     if (count <= 0) return;
     final played = Paint()..color = Brand.teal;
-    final rest = Paint()..color = Colors.white.withValues(alpha: 0.22);
+    final rest = Paint()..color = this.rest;
     final mid = size.height / 2;
     final p = peaks;
     var loudest = 0.0;
@@ -344,7 +360,7 @@ class _WavePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_WavePainter old) =>
-      old.peaks != peaks || old.progress != progress;
+      old.peaks != peaks || old.progress != progress || old.rest != rest;
 }
 
 class _Scrubber extends StatelessWidget {
@@ -392,9 +408,9 @@ class _Time extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     formatClock(us),
-    style: const TextStyle(
+    style: TextStyle(
       fontSize: 12,
-      color: Brand.textMuted,
+      color: Brand.of(context).textMuted,
       fontFeatures: [FontFeature.tabularFigures()],
     ),
   );
@@ -420,16 +436,16 @@ class _Unavailable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: Brand.background,
+    color: Brand.of(context).background,
     child: Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.block, color: Brand.textMuted, size: 36),
+          Icon(Icons.block, color: Brand.of(context).textMuted, size: 36),
           const SizedBox(height: 8),
           Text(
             AppLocalizations.of(context).previewUnavailable,
-            style: const TextStyle(color: Brand.textMuted),
+            style: TextStyle(color: Brand.of(context).textMuted),
           ),
         ],
       ),

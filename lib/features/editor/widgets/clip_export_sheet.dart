@@ -172,7 +172,10 @@ class _ClipExportSheetState extends State<ClipExportSheet> {
             title: Text(l10n.applyEdits),
             subtitle: Text(
               _edits ? l10n.applyEditsOn : l10n.applyEditsOff,
-              style: const TextStyle(fontSize: 12, color: Brand.textMuted),
+              style: TextStyle(
+                fontSize: 12,
+                color: Brand.of(context).textMuted,
+              ),
             ),
             value: _edits,
             onChanged: busy ? null : (v) => setState(() => _edits = v),
@@ -182,7 +185,10 @@ class _ClipExportSheetState extends State<ClipExportSheet> {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
               child: Text(
                 l10n.audioSaveHint,
-                style: const TextStyle(fontSize: 12, color: Brand.textMuted),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Brand.of(context).textMuted,
+                ),
               ),
             ),
           Padding(

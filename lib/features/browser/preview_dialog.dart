@@ -226,7 +226,7 @@ class _PreviewDialogState extends State<PreviewDialog> {
     return PopScope(
       canPop: !busy,
       child: Dialog(
-        backgroundColor: Brand.surface,
+        backgroundColor: Brand.of(context).surface,
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -284,9 +284,9 @@ class _PreviewDialogState extends State<PreviewDialog> {
                       const SizedBox(height: 4),
                       Text(
                         _details(),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          color: Brand.textMuted,
+                          color: Brand.of(context).textMuted,
                         ),
                       ),
                       // Actions, progress and results swap in place without
@@ -424,7 +424,7 @@ class _ActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: Brand.surfaceHigh,
+    color: Brand.of(context).surfaceHigh,
     borderRadius: BorderRadius.circular(16),
     child: InkWell(
       borderRadius: BorderRadius.circular(16),
@@ -454,15 +454,15 @@ class _ActionTile extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     hint,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: Brand.textMuted,
+                      color: Brand.of(context).textMuted,
                     ),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: Brand.textMuted),
+            Icon(Icons.chevron_right, color: Brand.of(context).textMuted),
           ],
         ),
       ),
@@ -481,7 +481,7 @@ class _Progress extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Brand.surfaceHigh,
+        color: Brand.of(context).surfaceHigh,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(

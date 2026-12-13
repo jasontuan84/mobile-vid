@@ -109,7 +109,7 @@ class _ExportPageState extends State<ExportPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Theme(
-      data: Brand.editorTheme(),
+      data: Brand.editorTheme(context),
       child: PopScope(
         canPop: _stage != _Stage.running,
         child: Scaffold(
@@ -157,14 +157,14 @@ class _ExportPageState extends State<ExportPage> {
     if (cover == null) {
       return Text(
         l10n.coverNoneHint,
-        style: const TextStyle(color: Brand.textMuted),
+        style: TextStyle(color: Brand.of(context).textMuted),
       );
     }
     final png = widget.coverPreview;
     final ratio = _project.aspect.ratio;
     return Container(
       decoration: BoxDecoration(
-        color: Brand.surfaceHigh,
+        color: Brand.of(context).surfaceHigh,
         borderRadius: BorderRadius.circular(16),
       ),
       padding: const EdgeInsets.fromLTRB(12, 12, 0, 12),
@@ -177,7 +177,7 @@ class _ExportPageState extends State<ExportPage> {
               width: (96 * ratio).clamp(54.0, 128.0),
               height: (96 * ratio).clamp(54.0, 128.0) / ratio,
               child: png == null
-                  ? const ColoredBox(color: Brand.surfaceHighest)
+                  ? ColoredBox(color: Brand.of(context).surfaceHighest)
                   : Image.memory(png, fit: BoxFit.cover),
             ),
           ),
@@ -231,7 +231,7 @@ class _ExportPageState extends State<ExportPage> {
     Text(
       '${_project.aspect.label} · ${_project.fps} fps · '
       'AAC ${_project.audioBitrateKbps} kbps · ${formatClock(_project.durationUs)}',
-      style: const TextStyle(color: Brand.textMuted),
+      style: TextStyle(color: Brand.of(context).textMuted),
     ),
     const SizedBox(height: 24),
     Text(
@@ -259,7 +259,7 @@ class _ExportPageState extends State<ExportPage> {
               CircularProgressIndicator(
                 value: _progress,
                 strokeWidth: 10,
-                backgroundColor: Brand.surfaceHigh,
+                backgroundColor: Brand.of(context).surfaceHigh,
               ),
               Center(
                 child: Text(
@@ -282,7 +282,7 @@ class _ExportPageState extends State<ExportPage> {
         Text(
           l10n.exportKeepOpen,
           textAlign: TextAlign.center,
-          style: const TextStyle(color: Brand.textMuted),
+          style: TextStyle(color: Brand.of(context).textMuted),
         ),
         const SizedBox(height: 32),
         OutlinedButton(onPressed: _exporter.cancel, child: Text(l10n.cancel)),
@@ -307,7 +307,7 @@ class _ExportPageState extends State<ExportPage> {
           builder: (context, snap) => Text(
             '${_resolution.label} · ${snap.hasData ? formatBytes(snap.data!) : ''}',
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Brand.textMuted),
+            style: TextStyle(color: Brand.of(context).textMuted),
           ),
         ),
       const Spacer(),
@@ -369,7 +369,7 @@ class _ResolutionTile extends StatelessWidget {
       child: Ink(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Brand.surfaceHigh,
+          color: Brand.of(context).surfaceHigh,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: selected ? Brand.coral : Colors.transparent,
@@ -382,7 +382,7 @@ class _ResolutionTile extends StatelessWidget {
               selected
                   ? Icons.radio_button_checked
                   : Icons.radio_button_unchecked,
-              color: selected ? Brand.coral : Brand.textMuted,
+              color: selected ? Brand.coral : Brand.of(context).textMuted,
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -398,7 +398,7 @@ class _ResolutionTile extends StatelessWidget {
                   ),
                   Text(
                     '${size.width} × ${size.height}',
-                    style: const TextStyle(color: Brand.textMuted),
+                    style: TextStyle(color: Brand.of(context).textMuted),
                   ),
                 ],
               ),

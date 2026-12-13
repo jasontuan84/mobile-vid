@@ -26,7 +26,7 @@ Future<T?> showEditorSheet<T>(
     isScrollControlled: true,
     showDragHandle: true,
     barrierColor: Colors.transparent,
-    backgroundColor: Brand.surface,
+    backgroundColor: Brand.of(context).surface,
     builder: (context) => SafeArea(
       child: Padding(
         padding: EdgeInsets.only(
@@ -80,7 +80,10 @@ class SheetHeader extends StatelessWidget {
                   subtitle!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: Brand.textMuted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Brand.of(context).textMuted,
+                  ),
                 ),
             ],
           ),
@@ -125,10 +128,10 @@ class LabeledSlider extends StatelessWidget {
           width: 84,
           child: Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: Brand.textMuted,
+              color: Brand.of(context).textMuted,
             ),
           ),
         ),
@@ -241,7 +244,7 @@ class _EffectsSheetState extends State<EffectsSheet> {
                           child: FutureBuilder<File?>(
                             future: widget.editor.thumbnailOf(sample),
                             builder: (context, snap) => snap.data == null
-                                ? const ColoredBox(color: Brand.navy)
+                                ? ColoredBox(color: Brand.of(context).tint)
                                 : Image.file(
                                     snap.data!,
                                     fit: BoxFit.cover,
@@ -257,7 +260,7 @@ class _EffectsSheetState extends State<EffectsSheet> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: on ? FontWeight.w700 : FontWeight.w500,
-                        color: on ? Brand.coral : Brand.text,
+                        color: on ? Brand.coral : Brand.of(context).text,
                       ),
                     ),
                   ],
@@ -403,8 +406,8 @@ class _TransitionSheetState extends State<TransitionSheet> {
                       height: 56,
                       decoration: BoxDecoration(
                         color: t == null
-                            ? Brand.surfaceHighest
-                            : Brand.surfaceHigh,
+                            ? Brand.of(context).surfaceHighest
+                            : Brand.of(context).surfaceHigh,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
                           color: _spec?.type == t
@@ -415,7 +418,9 @@ class _TransitionSheetState extends State<TransitionSheet> {
                       ),
                       child: Icon(
                         _icon(t),
-                        color: _spec?.type == t ? Brand.coral : Brand.text,
+                        color: _spec?.type == t
+                            ? Brand.coral
+                            : Brand.of(context).text,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -428,7 +433,9 @@ class _TransitionSheetState extends State<TransitionSheet> {
                         fontWeight: _spec?.type == t
                             ? FontWeight.w700
                             : FontWeight.w500,
-                        color: _spec?.type == t ? Brand.coral : Brand.text,
+                        color: _spec?.type == t
+                            ? Brand.coral
+                            : Brand.of(context).text,
                       ),
                     ),
                   ],
@@ -705,10 +712,10 @@ class TextStyleControls extends StatelessWidget {
                 width: 84,
                 child: Text(
                   l10n.textColor,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: Brand.textMuted,
+                    color: Brand.of(context).textMuted,
                   ),
                 ),
               ),
@@ -734,7 +741,7 @@ class TextStyleControls extends StatelessWidget {
                               border: Border.all(
                                 color: style.color == c
                                     ? Brand.coral
-                                    : Brand.outlineStrong,
+                                    : Brand.of(context).outlineStrong,
                                 width: style.color == c ? 3 : 1,
                               ),
                             ),
@@ -780,7 +787,7 @@ class AddMediaSheet extends StatelessWidget {
       onTap: () => Navigator.pop(context, a),
       child: Ink(
         decoration: BoxDecoration(
-          color: Brand.surfaceHigh,
+          color: Brand.of(context).surfaceHigh,
           borderRadius: BorderRadius.circular(20),
         ),
         padding: const EdgeInsets.all(14),
@@ -795,7 +802,7 @@ class AddMediaSheet extends StatelessWidget {
                 color: color,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, color: Brand.background),
+              child: Icon(icon, color: Brand.of(context).background),
             ),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -811,7 +818,10 @@ class AddMediaSheet extends StatelessWidget {
                   hint,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: Brand.textMuted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Brand.of(context).textMuted,
+                  ),
                 ),
               ],
             ),
@@ -887,10 +897,10 @@ class AddMediaSheet extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
           child: Text(
             l10n.supportedAudio,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: Brand.textMuted,
+              color: Brand.of(context).textMuted,
             ),
           ),
         ),
@@ -912,7 +922,7 @@ class AddMediaSheet extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
           child: Text(
             l10n.addedAtPlayhead,
-            style: const TextStyle(fontSize: 13, color: Brand.textMuted),
+            style: TextStyle(fontSize: 13, color: Brand.of(context).textMuted),
           ),
         ),
       ],
@@ -932,7 +942,7 @@ Future<ClipKind?> pickChannelKind(BuildContext context) {
   return showModalBottomSheet<ClipKind>(
     context: context,
     showDragHandle: true,
-    backgroundColor: Brand.surface,
+    backgroundColor: Brand.of(context).surface,
     builder: (context) => SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -967,7 +977,7 @@ Future<void> showTrackMenu(
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
-    backgroundColor: Brand.surface,
+    backgroundColor: Brand.of(context).surface,
     builder: (context) => SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1050,7 +1060,7 @@ Future<StemChoice?> pickStems(BuildContext context) {
   return showModalBottomSheet<StemChoice>(
     context: context,
     showDragHandle: true,
-    backgroundColor: Brand.surface,
+    backgroundColor: Brand.of(context).surface,
     builder: (context) => SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1067,7 +1077,10 @@ Future<StemChoice?> pickStems(BuildContext context) {
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
             child: Text(
               l10n.separateHint,
-              style: const TextStyle(fontSize: 12, color: Brand.textMuted),
+              style: TextStyle(
+                fontSize: 12,
+                color: Brand.of(context).textMuted,
+              ),
             ),
           ),
           option(

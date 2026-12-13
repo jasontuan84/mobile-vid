@@ -261,6 +261,7 @@ class _TransformOverlayState extends State<TransformOverlay> {
               painter: b == null
                   ? null
                   : _HandlesPainter(
+                      palette: Brand.of(context),
                       box: b,
                       frame: widget.frame,
                       guideV: _guideV,
@@ -289,6 +290,7 @@ bool _edgeVisible(TransformBox b, int i) =>
 
 class _HandlesPainter extends CustomPainter {
   _HandlesPainter({
+    required this.palette,
     required this.box,
     required this.frame,
     required this.guideV,
@@ -297,6 +299,8 @@ class _HandlesPainter extends CustomPainter {
     required this.active,
     required this.handle,
   });
+
+  final BrandPalette palette;
 
   final TransformBox box;
   final Rect frame;
@@ -387,7 +391,7 @@ class _HandlesPainter extends CustomPainter {
     canvas.drawCircle(
       c,
       11,
-      Paint()..color = on ? Brand.coral : Brand.surfaceHighest,
+      Paint()..color = on ? Brand.coral : palette.surfaceHighest,
     );
     canvas.drawCircle(
       c,
@@ -445,6 +449,7 @@ class _HandlesPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_HandlesPainter old) =>
+      old.palette != palette ||
       old.box.t != box.t ||
       old.box.home != box.home ||
       old.frame != frame ||

@@ -19,7 +19,7 @@ class ProjectSettingsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Theme(
-      data: Brand.editorTheme(),
+      data: Brand.editorTheme(context),
       child: Scaffold(
         appBar: AppBar(title: Text(l10n.projectSettings)),
         body: ListenableBuilder(
@@ -136,9 +136,9 @@ class ProjectSettingsPage extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
                   child: Text(
                     l10n.audioBitrateHint,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: Brand.textMuted,
+                      color: Brand.of(context).textMuted,
                     ),
                   ),
                 ),
@@ -175,7 +175,7 @@ extension on ProjectSettingsPage {
       isScrollControlled: true,
       showDragHandle: true,
       builder: (_) => Theme(
-        data: Brand.editorTheme(),
+        data: Brand.editorTheme(context),
         child: _AddTagsSheet(
           editor: editor,
           suggestions: [for (final u in used) u.tag],
@@ -293,7 +293,10 @@ class _AddTagsSheetState extends State<_AddTagsSheet> {
             const SizedBox(height: 16),
             Text(
               l10n.usedTags,
-              style: const TextStyle(fontSize: 12, color: Brand.textMuted),
+              style: TextStyle(
+                fontSize: 12,
+                color: Brand.of(context).textMuted,
+              ),
             ),
             const SizedBox(height: 6),
             Wrap(
@@ -364,7 +367,7 @@ class _AspectTile extends StatelessWidget {
         onTap: onTap,
         child: Ink(
           decoration: BoxDecoration(
-            color: Brand.surfaceHigh,
+            color: Brand.of(context).surfaceHigh,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: selected ? Brand.coral : Colors.transparent,
@@ -379,7 +382,7 @@ class _AspectTile extends StatelessWidget {
                 height: s.height,
                 decoration: BoxDecoration(
                   border: Border.all(
-                    color: selected ? Brand.coral : Brand.text,
+                    color: selected ? Brand.coral : Brand.of(context).text,
                     width: 2,
                   ),
                   borderRadius: BorderRadius.circular(4),
@@ -390,7 +393,7 @@ class _AspectTile extends StatelessWidget {
                 preset.label,
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
-                  color: selected ? Brand.coral : Brand.text,
+                  color: selected ? Brand.coral : Brand.of(context).text,
                 ),
               ),
             ],

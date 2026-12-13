@@ -262,7 +262,7 @@ class _CoverEditorPageState extends State<CoverEditorPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Theme(
-      data: Brand.editorTheme(),
+      data: Brand.editorTheme(context),
       child: PopScope(
         canPop: !_touched,
         onPopInvokedWithResult: (didPop, _) async {
@@ -357,7 +357,9 @@ class _CoverEditorPageState extends State<CoverEditorPage> {
                     child: DecoratedBox(
                       position: DecorationPosition.foreground,
                       decoration: BoxDecoration(
-                        border: Border.all(color: Brand.outlineStrong),
+                        border: Border.all(
+                          color: Brand.of(context).outlineStrong,
+                        ),
                       ),
                       child: _canvas(frame),
                     ),
@@ -377,9 +379,9 @@ class _CoverEditorPageState extends State<CoverEditorPage> {
                       hint,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: Brand.textMuted,
+                        color: Brand.of(context).textMuted,
                       ),
                     ),
                   )
@@ -697,7 +699,7 @@ class _CoverEditorPageState extends State<CoverEditorPage> {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: on ? FontWeight.w700 : FontWeight.w500,
-                          color: on ? Brand.coral : Brand.text,
+                          color: on ? Brand.coral : Brand.of(context).text,
                         ),
                       ),
                     ],
@@ -733,13 +735,13 @@ class _CoverEditorPageState extends State<CoverEditorPage> {
       );
     }
     final clip = topClipAt(editor.project, _cover.atUs);
-    if (clip == null) return const ColoredBox(color: Brand.navy);
+    if (clip == null) return ColoredBox(color: Brand.of(context).tint);
     return FutureBuilder<File?>(
       future: editor.thumbnailOf(
         clip.copyWith(sourceInUs: clip.sourceAt(_cover.atUs)),
       ),
       builder: (context, snap) => snap.data == null
-          ? const ColoredBox(color: Brand.navy)
+          ? ColoredBox(color: Brand.of(context).tint)
           : Image.file(
               snap.data!,
               fit: BoxFit.cover,
@@ -823,10 +825,10 @@ class _FrameStrip extends StatelessWidget {
       children: [
         Text(
           '${formatPrecise(atUs)} / ${formatClock(total)}',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: Brand.textMuted,
+            color: Brand.of(context).textMuted,
             fontFeatures: [FontFeature.tabularFigures()],
           ),
         ),
@@ -919,7 +921,7 @@ class _StripCell extends StatelessWidget {
         clip.copyWith(sourceInUs: clip.sourceAt(atUs)),
       ),
       builder: (context, snap) => snap.data == null
-          ? const ColoredBox(color: Brand.surfaceHigh)
+          ? ColoredBox(color: Brand.of(context).surfaceHigh)
           : Image.file(
               snap.data!,
               fit: BoxFit.cover,

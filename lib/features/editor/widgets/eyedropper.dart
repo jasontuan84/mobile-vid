@@ -148,6 +148,7 @@ class _EyedropperState extends State<Eyedropper> {
           onPanCancel: () => setState(() => _finger = null),
           child: CustomPaint(
             painter: _LoupePainter(
+              palette: Brand.of(context),
               image: _image,
               finger: _finger,
               pixel: _pixel,
@@ -204,12 +205,14 @@ class _EyedropperState extends State<Eyedropper> {
 
 class _LoupePainter extends CustomPainter {
   _LoupePainter({
+    required this.palette,
     required this.image,
     required this.finger,
     required this.pixel,
     required this.color,
   });
 
+  final BrandPalette palette;
   final ui.Image? image;
   final Offset? finger;
   final (int, int)? pixel;
@@ -240,7 +243,7 @@ class _LoupePainter extends CustomPainter {
     );
     canvas.save();
     canvas.clipPath(Path()..addOval(circle));
-    canvas.drawRect(circle, Paint()..color = Brand.timeline);
+    canvas.drawRect(circle, Paint()..color = palette.timeline);
     if (pixel != null) {
       final half = _span / 2;
       canvas.drawImageRect(
@@ -266,7 +269,7 @@ class _LoupePainter extends CustomPainter {
     }
     canvas.restore();
     final ring = color == null
-        ? Brand.outlineStrong
+        ? palette.outlineStrong
         : Color(0xFF000000 | color!);
     canvas.drawCircle(
       c,
@@ -312,6 +315,7 @@ class _LoupePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_LoupePainter old) =>
+      old.palette != palette ||
       old.image != image ||
       old.finger != finger ||
       old.pixel != pixel ||

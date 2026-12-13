@@ -182,16 +182,16 @@ class _BrowserPageState extends State<BrowserPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Theme(
-      data: Brand.editorTheme(),
+      data: Brand.editorTheme(context),
       child: PopScope(
         canPop: _history.isEmpty,
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop && _history.isNotEmpty) _open(_history.removeLast());
         },
         child: Scaffold(
-          backgroundColor: Brand.background,
+          backgroundColor: Brand.of(context).background,
           appBar: AppBar(
-            backgroundColor: Brand.background,
+            backgroundColor: Brand.of(context).background,
             titleSpacing: 0,
             title: Text(
               l10n.browserTitle,
@@ -368,7 +368,11 @@ class _Breadcrumbs extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (underRoot && path == r) ...[
-                const Icon(Icons.smartphone, size: 15, color: Brand.textMuted),
+                Icon(
+                  Icons.smartphone,
+                  size: 15,
+                  color: Brand.of(context).textMuted,
+                ),
                 const SizedBox(width: 4),
               ],
               Text(
@@ -376,7 +380,9 @@ class _Breadcrumbs extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: current ? FontWeight.w700 : FontWeight.w500,
-                  color: current ? Brand.text : Brand.textMuted,
+                  color: current
+                      ? Brand.of(context).text
+                      : Brand.of(context).textMuted,
                 ),
               ),
             ],
@@ -401,10 +407,10 @@ class _Breadcrumbs extends StatelessWidget {
                 children: [
                   for (var i = 0; i < crumbs.length; i++) ...[
                     if (i > 0)
-                      const Icon(
+                      Icon(
                         Icons.chevron_right,
                         size: 16,
-                        color: Brand.textMuted,
+                        color: Brand.of(context).textMuted,
                       ),
                     crumb(i),
                   ],
@@ -450,11 +456,11 @@ class _FilterBar extends StatelessWidget {
           labelStyle: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: on ? Brand.onCoral : Brand.text,
+            color: on ? Brand.onCoral : Brand.of(context).text,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
           selectedColor: Brand.coral,
-          backgroundColor: Brand.surfaceHigh,
+          backgroundColor: Brand.of(context).surfaceHigh,
           side: BorderSide.none,
           shape: const StadiumBorder(),
         ),
@@ -467,7 +473,7 @@ class _FilterBar extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(10, 4, 4, 8),
         children: [
-          chip(null, l10n.browserAll, Icons.apps, Brand.text),
+          chip(null, l10n.browserAll, Icons.apps, Brand.of(context).text),
           chip(
             MediaType.image,
             l10n.browserImages,
@@ -510,7 +516,7 @@ class _Folders extends StatelessWidget {
       itemBuilder: (context, i) {
         final path = folders[i];
         return Material(
-          color: Brand.surface,
+          color: Brand.of(context).surface,
           borderRadius: BorderRadius.circular(12),
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
@@ -591,7 +597,7 @@ class _MediaTileState extends State<_MediaTile> {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(10),
         child: Material(
-          color: Brand.surfaceHigh,
+          color: Brand.of(context).surfaceHigh,
           child: InkWell(
             onTap: widget.onTap,
             child: Stack(
@@ -687,11 +693,17 @@ class _AudioFace extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
+    decoration: BoxDecoration(
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFF1C4A43), Brand.surfaceHigh],
+        colors: [
+          Color.alphaBlend(
+            Brand.teal.withValues(alpha: 0.28),
+            Brand.of(context).surfaceHigh,
+          ),
+          Brand.of(context).surfaceHigh,
+        ],
       ),
     ),
     child: Padding(
@@ -712,17 +724,17 @@ class _AudioFace extends StatelessWidget {
             entry.stem,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               height: 1.2,
               fontWeight: FontWeight.w600,
-              color: Brand.text,
+              color: Brand.of(context).text,
             ),
           ),
           const SizedBox(height: 2),
           Text(
             entry.name.substring(entry.stem.length + 1).toUpperCase(),
-            style: const TextStyle(fontSize: 9, color: Brand.textMuted),
+            style: TextStyle(fontSize: 9, color: Brand.of(context).textMuted),
           ),
         ],
       ),
@@ -777,11 +789,11 @@ class _Message extends StatelessWidget {
           Container(
             width: 72,
             height: 72,
-            decoration: const BoxDecoration(
-              color: Brand.surfaceHigh,
+            decoration: BoxDecoration(
+              color: Brand.of(context).surfaceHigh,
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, size: 34, color: Brand.textMuted),
+            child: Icon(icon, size: 34, color: Brand.of(context).textMuted),
           ),
           const SizedBox(height: 16),
           Text(
@@ -794,7 +806,7 @@ class _Message extends StatelessWidget {
             Text(
               hint!,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Brand.textMuted),
+              style: TextStyle(color: Brand.of(context).textMuted),
             ),
           ],
           if (action != null) ...[const SizedBox(height: 20), action!],
