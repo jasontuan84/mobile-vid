@@ -27,11 +27,8 @@ const _moveWidth = 24.0;
 const _headerWidth = 4 + _cellWidth * 2 + _moveWidth;
 const _rulerHeight = 32.0;
 
-/// The cover channel, pinned under the ruler.
+/// The cover channel: the first row, above every channel.
 const _coverHeight = 48.0;
-
-/// Where the channels that scroll begin: under the ruler and the cover.
-const _bandBottom = _rulerHeight + _coverHeight;
 const _rowGap = 6.0;
 const _handleWidth = 14.0;
 
@@ -208,7 +205,7 @@ class _TimelineState extends State<Timeline> with TickerProviderStateMixin {
   /// Row tops in content coordinates, before vertical scrolling.
   List<double> _rowTops(Project p) {
     final tops = <double>[];
-    var y = _bandBottom + 4;
+    var y = _rulerHeight + _coverHeight + 4;
     for (final t in p.tracks) {
       tops.add(y);
       y += rowHeight(t.kind) + _rowGap;
@@ -237,8 +234,8 @@ class _TimelineState extends State<Timeline> with TickerProviderStateMixin {
   double _addTop(List<double> tops) => tops.last - _rowGap / 2 + 0.5;
 
   ({Track track, Clip clip})? _hitClip(Offset pos) {
-    // The ruler and the cover hide rows scrolled up under them.
-    if (pos.dy < _bandBottom) return null;
+    // The ruler covers rows scrolled up under it.
+    if (pos.dy < _rulerHeight) return null;
     final p = editor.project;
     final tops = _rowTops(p);
     final t = _time(pos.dx);
@@ -256,7 +253,7 @@ class _TimelineState extends State<Timeline> with TickerProviderStateMixin {
   /// The trim handle of the selected clip under [pos], if any.
   _Mode? _hitHandle(Offset pos) {
     final sel = editor.selection;
-    if (sel == null || pos.dy < _bandBottom) return null;
+    if (sel == null || pos.dy < _rulerHeight) return null;
     final p = editor.project;
     final i = p.tracks.indexWhere((t) => t.id == sel.track.id);
     final top = _rowTops(p)[i] - _vScroll;
@@ -271,7 +268,7 @@ class _TimelineState extends State<Timeline> with TickerProviderStateMixin {
 
   /// The junction under [pos] that takes a transition: its left clip.
   String? _hitTransitionNode(Offset pos) {
-    if (pos.dy < _bandBottom) return null;
+    if (pos.dy < _rulerHeight) return null;
     final p = editor.project;
     final tops = _rowTops(p);
     for (var i = 0; i < p.tracks.length; i++) {
@@ -323,7 +320,7 @@ class _TimelineState extends State<Timeline> with TickerProviderStateMixin {
       }
       return;
     }
-    if (d.localPosition.dy < _bandBottom) {
+    if (d.localPosition.dy < _rulerHeight + _coverHeight - _vScroll) {
       widget.onCoverTap();
       return;
     }
@@ -525,6 +522,13 @@ class _TimelineState extends State<Timeline> with TickerProviderStateMixin {
               child: Stack(
                 children: [
                   ..._separators(tops),
+                  Positioned(
+                    top: _rulerHeight - _vScroll,
+                    left: 0,
+                    right: 0,
+                    height: _coverHeight,
+                    child: _CoverHeader(onTap: widget.onCoverTap),
+                  ),
                   for (var i = 0; i < p.tracks.length; i++)
                     // Each label spans the gaps around its row, up to the
                     // separator lines, so its edge cells meet them.
@@ -564,13 +568,6 @@ class _TimelineState extends State<Timeline> with TickerProviderStateMixin {
                 ],
               ),
             ),
-          ),
-          Positioned(
-            top: _rulerHeight,
-            left: 0,
-            right: 0,
-            height: _coverHeight,
-            child: _CoverHeader(onTap: widget.onCoverTap),
           ),
           // Zoom controls in the corner above the labels, beside the ruler.
           Positioned(
@@ -678,7 +675,7 @@ class _TimelineState extends State<Timeline> with TickerProviderStateMixin {
       children.add(
         Positioned(
           left: _x(guide) - 1,
-          top: _bandBottom,
+          top: _rulerHeight,
           bottom: 0,
           width: 2,
           child: const ColoredBox(color: Brand.yellow),
@@ -712,7 +709,7 @@ class _TimelineState extends State<Timeline> with TickerProviderStateMixin {
           ),
         ),
         Positioned(
-          top: _bandBottom + 6,
+          top: _rulerHeight + 6,
           left: 0,
           right: 0,
           child: IgnorePointer(
@@ -735,13 +732,23 @@ class _TimelineState extends State<Timeline> with TickerProviderStateMixin {
           ),
         ),
         ..._playheadMarks(),
-        // Over the playhead line: the cover has no place in time.
-        Positioned(
-          left: 0,
-          right: 0,
-          top: _rulerHeight,
-          height: _coverHeight,
-          child: _CoverBand(editor: editor, onTap: widget.onCoverTap),
+        // Over the playhead line, since the cover has no place in time;
+        // it scrolls with the channels and goes under the ruler.
+        Positioned.fill(
+          child: ClipRect(
+            clipper: const _BelowRuler(),
+            child: Stack(
+              children: [
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: _rulerHeight - _vScroll,
+                  height: _coverHeight,
+                  child: _CoverBand(editor: editor, onTap: widget.onCoverTap),
+                ),
+              ],
+            ),
+          ),
         ),
       ],
     );
@@ -784,7 +791,7 @@ class _BelowRuler extends CustomClipper<Rect> {
 
   @override
   Rect getClip(Size size) =>
-      Rect.fromLTRB(0, _bandBottom, size.width, size.height);
+      Rect.fromLTRB(0, _rulerHeight, size.width, size.height);
 
   @override
   bool shouldReclip(_BelowRuler oldClipper) => false;
