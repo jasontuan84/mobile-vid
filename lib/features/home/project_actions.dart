@@ -91,14 +91,42 @@ Future<bool> showProjectActions(BuildContext context, Project project) async {
 
 /// Asks for a project name. Null if cancelled or left empty.
 Future<String?> askProjectName(BuildContext context, String current) async {
-  final l10n = AppLocalizations.of(context);
-  final controller = TextEditingController(text: current);
   final name = await showDialog<String>(
     context: context,
-    builder: (context) => AlertDialog(
+    builder: (_) => _NameDialog(current: current),
+  );
+  final trimmed = name?.trim();
+  return trimmed == null || trimmed.isEmpty ? null : trimmed;
+}
+
+/// Owns its text controller, so the controller lives until the dialog has
+/// finished closing: the field still builds during the closing animation,
+/// for instance when the keyboard goes away.
+class _NameDialog extends StatefulWidget {
+  const _NameDialog({required this.current});
+
+  final String current;
+
+  @override
+  State<_NameDialog> createState() => _NameDialogState();
+}
+
+class _NameDialogState extends State<_NameDialog> {
+  late final _controller = TextEditingController(text: widget.current);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
       title: Text(l10n.rename),
       content: TextField(
-        controller: controller,
+        controller: _controller,
         autofocus: true,
         decoration: InputDecoration(labelText: l10n.projectName),
         onSubmitted: (v) => Navigator.pop(context, v),
@@ -109,13 +137,10 @@ Future<String?> askProjectName(BuildContext context, String current) async {
           child: Text(l10n.cancel),
         ),
         FilledButton(
-          onPressed: () => Navigator.pop(context, controller.text),
+          onPressed: () => Navigator.pop(context, _controller.text),
           child: Text(l10n.save),
         ),
       ],
-    ),
-  );
-  controller.dispose();
-  final trimmed = name?.trim();
-  return trimmed == null || trimmed.isEmpty ? null : trimmed;
+    );
+  }
 }

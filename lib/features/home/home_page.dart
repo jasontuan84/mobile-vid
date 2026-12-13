@@ -432,8 +432,9 @@ class _ProjectCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AspectRatio(
-            aspectRatio: 1,
+          // The cover takes what the name and date leave, so a large
+          // system font shrinks it a little instead of overflowing.
+          Expanded(
             child: Container(
               decoration: BoxDecoration(
                 color: theme.colorScheme.surfaceContainerHigh,
