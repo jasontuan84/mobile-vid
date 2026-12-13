@@ -4,6 +4,25 @@ All notable changes to MobileVID are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-13
+
+### Added
+
+- **Media file browser (Android):** a folder button on the home screen opens a file manager for photos, videos and sounds.
+  - Opens in the folder browsed last, or in Download when that folder is gone.
+  - A path bar to go up, a row of subfolders to go down, and a button to choose any folder.
+  - Filters for all files, images, videos and audio, each with its count.
+  - A three-column grid that loads as it scrolls, with video thumbnails made only for tiles on screen.
+- **Preview with tools:** tap a file to preview it.
+  - Sounds play over their waveform; tap or drag the wave to seek. Split vocal and music into two files.
+  - Videos play with a scrubber. Extract their sound, or pick frames and save them as photos.
+  - Sounds are saved to Music/MobileVID and photos to the MobileVID album.
+
+### Fixed
+
+- The export progress screen is centered instead of leaning to the left.
+- Light mode now reaches every page: the editor, timeline, export, project settings, cover editor, frame picker and file browser no longer stay dark.
+
 ## [1.0.0] - 2026-12-13
 
 The first release of MobileVID, a multi-track video editor for Android and iOS.
@@ -70,4 +89,5 @@ The first release of MobileVID, a multi-track video editor for Android and iOS.
 - English and Vietnamese.
 - Light and dark themes, with Material You colors.
 
+[1.1.0]: https://github.com/jasontuan84/mobile-vid/releases/tag/1.1.0
 [1.0.0]: https://github.com/jasontuan84/mobile-vid/releases/tag/1.0.0
