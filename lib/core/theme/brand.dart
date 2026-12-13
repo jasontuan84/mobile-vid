@@ -19,6 +19,9 @@ abstract final class Brand {
   static const text = Color(0xFFECEEF7);
   static const textMuted = Color(0xFFA3A9C7);
 
+  /// The cover channel, set apart from the timed channels.
+  static const cover = Color(0xFFF2A7C3);
+
   /// Clip fills on the timeline, by channel kind.
   static const videoClip = Color(0xFF8E3E33);
   static const imageClip = Color(0xFF7A5E17);

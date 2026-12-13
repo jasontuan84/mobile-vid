@@ -698,4 +698,102 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get cover => 'Cover';
+
+  @override
+  String get coverAdd => 'Add a cover';
+
+  @override
+  String get coverAddHint => 'Shown before the video plays';
+
+  @override
+  String coverFromFrameAt(String time) {
+    return 'Frame at $time';
+  }
+
+  @override
+  String get coverFromVideo => 'From video';
+
+  @override
+  String get coverFromPhoto => 'From photo';
+
+  @override
+  String get coverPicture => 'Picture';
+
+  @override
+  String get coverTitle => 'Title';
+
+  @override
+  String get coverTitlePlaceholder => 'Add a title';
+
+  @override
+  String get coverFrameHint => 'Slide along the frames to pick the best one.';
+
+  @override
+  String get coverPhotoHint => 'Drag to move the photo, pinch to zoom.';
+
+  @override
+  String get coverTitleHint => 'Drag the title to move it.';
+
+  @override
+  String get coverZoom => 'Zoom';
+
+  @override
+  String get coverChangePhoto => 'Change';
+
+  @override
+  String get coverSafeZone => 'Safe zone';
+
+  @override
+  String get coverSafeZoneHint =>
+      'Areas TikTok and Reels cover with buttons and captions';
+
+  @override
+  String get coverSaveImage => 'Save cover to gallery';
+
+  @override
+  String get coverSaved => 'Cover saved to the gallery';
+
+  @override
+  String get coverSaveFailed => 'Couldn\'t save the cover';
+
+  @override
+  String get coverRemove => 'Remove cover';
+
+  @override
+  String get coverDiscardTitle => 'Discard changes?';
+
+  @override
+  String get coverDiscardBody => 'Your changes to the cover will be lost.';
+
+  @override
+  String get keepEditing => 'Keep editing';
+
+  @override
+  String get discard => 'Discard';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get more => 'More';
+
+  @override
+  String get coverNoneHint =>
+      'No cover yet. Add one in the Cover channel at the top of the timeline.';
+
+  @override
+  String get coverFirstFrame => 'Cover as first frame';
+
+  @override
+  String get coverFirstFrameHint =>
+      'Platforms that use the first frame show your cover';
+
+  @override
+  String get coverEmbed => 'Store cover in the file';
+
+  @override
+  String get coverEmbedHint => 'Shown by file managers and some players';
 }

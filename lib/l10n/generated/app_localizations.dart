@@ -1315,6 +1315,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =0{No projects} =1{Show 1 project} other{Show {count} projects}}'**
   String showProjects(int count);
+
+  /// No description provided for @cover.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover'**
+  String get cover;
+
+  /// No description provided for @coverAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a cover'**
+  String get coverAdd;
+
+  /// No description provided for @coverAddHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown before the video plays'**
+  String get coverAddHint;
+
+  /// No description provided for @coverFromFrameAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame at {time}'**
+  String coverFromFrameAt(String time);
+
+  /// No description provided for @coverFromVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'From video'**
+  String get coverFromVideo;
+
+  /// No description provided for @coverFromPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'From photo'**
+  String get coverFromPhoto;
+
+  /// No description provided for @coverPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture'**
+  String get coverPicture;
+
+  /// No description provided for @coverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get coverTitle;
+
+  /// No description provided for @coverTitlePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a title'**
+  String get coverTitlePlaceholder;
+
+  /// No description provided for @coverFrameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide along the frames to pick the best one.'**
+  String get coverFrameHint;
+
+  /// No description provided for @coverPhotoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to move the photo, pinch to zoom.'**
+  String get coverPhotoHint;
+
+  /// No description provided for @coverTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag the title to move it.'**
+  String get coverTitleHint;
+
+  /// No description provided for @coverZoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom'**
+  String get coverZoom;
+
+  /// No description provided for @coverChangePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get coverChangePhoto;
+
+  /// No description provided for @coverSafeZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe zone'**
+  String get coverSafeZone;
+
+  /// No description provided for @coverSafeZoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Areas TikTok and Reels cover with buttons and captions'**
+  String get coverSafeZoneHint;
+
+  /// No description provided for @coverSaveImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Save cover to gallery'**
+  String get coverSaveImage;
+
+  /// No description provided for @coverSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover saved to the gallery'**
+  String get coverSaved;
+
+  /// No description provided for @coverSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the cover'**
+  String get coverSaveFailed;
+
+  /// No description provided for @coverRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove cover'**
+  String get coverRemove;
+
+  /// No description provided for @coverDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes?'**
+  String get coverDiscardTitle;
+
+  /// No description provided for @coverDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes to the cover will be lost.'**
+  String get coverDiscardBody;
+
+  /// No description provided for @keepEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get keepEditing;
+
+  /// No description provided for @discard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get discard;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @more.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get more;
+
+  /// No description provided for @coverNoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No cover yet. Add one in the Cover channel at the top of the timeline.'**
+  String get coverNoneHint;
+
+  /// No description provided for @coverFirstFrame.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover as first frame'**
+  String get coverFirstFrame;
+
+  /// No description provided for @coverFirstFrameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Platforms that use the first frame show your cover'**
+  String get coverFirstFrameHint;
+
+  /// No description provided for @coverEmbed.
+  ///
+  /// In en, this message translates to:
+  /// **'Store cover in the file'**
+  String get coverEmbed;
+
+  /// No description provided for @coverEmbedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown by file managers and some players'**
+  String get coverEmbedHint;
 }
 
 class _AppLocalizationsDelegate

@@ -673,4 +673,103 @@ class AppLocalizationsVi extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get cover => 'Ảnh bìa';
+
+  @override
+  String get coverAdd => 'Thêm ảnh bìa';
+
+  @override
+  String get coverAddHint => 'Hiện trước khi video phát';
+
+  @override
+  String coverFromFrameAt(String time) {
+    return 'Khung hình lúc $time';
+  }
+
+  @override
+  String get coverFromVideo => 'Từ video';
+
+  @override
+  String get coverFromPhoto => 'Từ ảnh';
+
+  @override
+  String get coverPicture => 'Hình';
+
+  @override
+  String get coverTitle => 'Tiêu đề';
+
+  @override
+  String get coverTitlePlaceholder => 'Thêm tiêu đề';
+
+  @override
+  String get coverFrameHint => 'Kéo dọc dải khung hình để chọn khung đẹp nhất.';
+
+  @override
+  String get coverPhotoHint => 'Kéo để di chuyển ảnh, chụm để phóng to.';
+
+  @override
+  String get coverTitleHint => 'Kéo tiêu đề để di chuyển.';
+
+  @override
+  String get coverZoom => 'Phóng to';
+
+  @override
+  String get coverChangePhoto => 'Đổi ảnh';
+
+  @override
+  String get coverSafeZone => 'Vùng an toàn';
+
+  @override
+  String get coverSafeZoneHint =>
+      'Vùng TikTok và Reels che bằng nút và chú thích';
+
+  @override
+  String get coverSaveImage => 'Lưu ảnh bìa vào thư viện';
+
+  @override
+  String get coverSaved => 'Đã lưu ảnh bìa vào thư viện';
+
+  @override
+  String get coverSaveFailed => 'Không lưu được ảnh bìa';
+
+  @override
+  String get coverRemove => 'Xoá ảnh bìa';
+
+  @override
+  String get coverDiscardTitle => 'Bỏ thay đổi?';
+
+  @override
+  String get coverDiscardBody => 'Những thay đổi của ảnh bìa sẽ mất.';
+
+  @override
+  String get keepEditing => 'Tiếp tục sửa';
+
+  @override
+  String get discard => 'Bỏ';
+
+  @override
+  String get close => 'Đóng';
+
+  @override
+  String get more => 'Thêm';
+
+  @override
+  String get coverNoneHint =>
+      'Chưa có ảnh bìa. Thêm ở channel Bìa trên cùng của timeline.';
+
+  @override
+  String get coverFirstFrame => 'Ảnh bìa làm khung hình đầu';
+
+  @override
+  String get coverFirstFrameHint =>
+      'Nền tảng lấy khung hình đầu làm bìa sẽ hiện ảnh bìa của bạn';
+
+  @override
+  String get coverEmbed => 'Lưu ảnh bìa trong file';
+
+  @override
+  String get coverEmbedHint =>
+      'Trình quản lý file và một số trình phát sẽ hiện ảnh này';
 }

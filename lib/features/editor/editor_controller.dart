@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -6,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/services.dart';
 import '../../data/project_store.dart';
+import '../../domain/cover.dart';
 import '../../domain/presets.dart';
 import '../../domain/project.dart';
 import '../../domain/timeline_ops.dart';
@@ -15,7 +17,9 @@ import '../../media/importer.dart';
 /// the playhead, the timeline zoom and undo/redo. Saves itself shortly
 /// after every change.
 class EditorController extends ChangeNotifier {
-  EditorController(this.services, Project project) : _project = project;
+  EditorController(this.services, Project project) : _project = project {
+    if (project.cover != null) unawaited(refreshCover());
+  }
 
   final AppServices services;
   final _history = UndoStack();
@@ -377,6 +381,70 @@ class EditorController extends ChangeNotifier {
     );
   }
 
+  // Cover ----------------------------------------------------------------
+
+  /// The cover, small, as PNG bytes: null while there is none or it is
+  /// being drawn for the first time.
+  final coverPreview = ValueNotifier<Uint8List?>(null);
+  String? _coverKey;
+  var _coverBusy = false;
+  var _coverAgain = false;
+
+  /// Sets or, with null, removes the cover as one undoable step, and
+  /// redraws its preview and the project's picture on the home screen.
+  Future<void> setCover(ProjectCover? cover) {
+    commit(
+      cover == null
+          ? _project.copyWith(clearCover: true)
+          : _project.copyWith(cover: cover),
+    );
+    return save();
+  }
+
+  /// Redraws [coverPreview] and the home screen picture when the cover,
+  /// or for a frame cover the project, changed since the last time.
+  Future<void> refreshCover() async {
+    final cover = _project.cover;
+    if (cover == null) {
+      _coverKey = null;
+      coverPreview.value = null;
+      return;
+    }
+    final key = jsonEncode([
+      cover.toJson(),
+      _project.aspect.name,
+      _project.fitMode.name,
+      if (cover.source == CoverSource.frame)
+        [for (final t in _project.tracks) t.toJson()],
+    ]);
+    if (key == _coverKey) return;
+    if (_coverBusy) {
+      _coverAgain = true;
+      return;
+    }
+    _coverBusy = true;
+    _coverKey = key;
+    try {
+      final size = _project.aspect.frameSize(360);
+      final png = await services.covers.renderPng(
+        _project,
+        size.width,
+        size.height,
+      );
+      if (_disposed) return;
+      coverPreview.value = png;
+      await services.store.thumbnailFile(_project.id).writeAsBytes(png);
+    } on Object catch (e) {
+      debugPrint('Cover preview failed: $e');
+    } finally {
+      _coverBusy = false;
+      if (_coverAgain && !_disposed) {
+        _coverAgain = false;
+        await refreshCover();
+      }
+    }
+  }
+
   // Saving ---------------------------------------------------------------
 
   void _scheduleSave() {
@@ -392,8 +460,18 @@ class EditorController extends ChangeNotifier {
 
   String? _thumbKey;
 
-  /// The project thumbnail is the first frame of the first visual clip.
+  /// The project thumbnail is the cover, or else the first frame of the
+  /// first visual clip.
   Future<void> _writeThumbnail() async {
+    if (_project.cover != null) {
+      _thumbKey = null;
+      return refreshCover();
+    }
+    if (coverPreview.value != null) {
+      // The cover was just removed.
+      _coverKey = null;
+      coverPreview.value = null;
+    }
     final first = _project.tracks
         .where((t) => t.kind == ClipKind.video || t.kind == ClipKind.image)
         .expand((t) => t.clips)
@@ -431,6 +509,7 @@ class EditorController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _saveTimer?.cancel();
+    coverPreview.dispose();
     super.dispose();
   }
 }

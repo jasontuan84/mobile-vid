@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/project_store.dart';
+import '../media/cover_renderer.dart';
 import '../media/export_service.dart';
 import '../media/media_service.dart';
 
@@ -8,11 +9,13 @@ import '../media/media_service.dart';
 class AppServices {
   AppServices(this.store)
     : media = MediaService(store),
-      exporter = ExportService(store);
+      exporter = ExportService(store),
+      covers = CoverRenderer(store);
 
   final ProjectStore store;
   final MediaService media;
   final ExportService exporter;
+  final CoverRenderer covers;
 }
 
 class ServicesScope extends InheritedWidget {

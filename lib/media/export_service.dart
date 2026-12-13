@@ -10,15 +10,17 @@ import '../data/project_store.dart';
 import '../domain/presets.dart';
 import '../domain/project.dart';
 import 'clip_export.dart';
+import 'cover_renderer.dart';
 import 'export_builder.dart';
 import 'media_service.dart';
 import 'text_painter.dart';
 
 /// Runs an export and reports progress from 0 to 1.
 class ExportService {
-  ExportService(this.store);
+  ExportService(this.store) : covers = CoverRenderer(store);
 
   final ProjectStore store;
+  final CoverRenderer covers;
   int? _sessionId;
 
   /// Hardware encoders first; OpenH264 (software) if the device refuses.
@@ -53,26 +55,57 @@ class ExportService {
       '_${resolution.label}.mp4',
     );
 
-    Object? lastError;
-    for (final encoder in encoders) {
-      final plan = buildExport(
-        project,
-        ExportOptions(
-          resolution: resolution,
-          videoEncoder: encoder,
-          outputPath: out.path,
-        ),
-        mediaPath: (m) => store.mediaPath(project.id, m),
-        textImages: textImages,
-      );
+    // The cover, as the first frame and as the file's picture.
+    String? coverFrame, attachedCover;
+    final cover = project.cover;
+    if (cover != null && (cover.firstFrame || cover.embed)) {
       try {
-        await _run(plan, onProgress);
-        return out;
-      } on ExportCancelled {
-        rethrow;
+        if (cover.firstFrame) {
+          final png = File('${work.path}/cover.png');
+          await png.writeAsBytes(
+            await covers.renderPng(project, size.width, size.height),
+          );
+          coverFrame = png.path;
+        }
+        if (cover.embed) {
+          attachedCover = (await covers.writeJpeg(
+            project,
+            size.width,
+            size.height,
+            '${work.path}/cover.jpg',
+          )).path;
+        }
       } on Object catch (e) {
-        debugPrint('Export with $encoder failed: $e');
-        lastError = e;
+        // The video matters more than its cover.
+        debugPrint('Cover failed: $e');
+      }
+    }
+
+    Object? lastError;
+    // If no encoder takes the cover picture, export without it.
+    for (final attach in {attachedCover, null}) {
+      for (final encoder in encoders) {
+        final plan = buildExport(
+          project,
+          ExportOptions(
+            resolution: resolution,
+            videoEncoder: encoder,
+            outputPath: out.path,
+            coverFrame: coverFrame,
+            attachedCover: attach,
+          ),
+          mediaPath: (m) => store.mediaPath(project.id, m),
+          textImages: textImages,
+        );
+        try {
+          await _run(plan, onProgress);
+          return out;
+        } on ExportCancelled {
+          rethrow;
+        } on Object catch (e) {
+          debugPrint('Export with $encoder failed: $e');
+          lastError = e;
+        }
       }
     }
     throw lastError ?? MediaException('Export failed');

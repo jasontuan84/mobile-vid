@@ -334,5 +334,43 @@
         "type": "int"
       }
     }
-  }
+  },
+  "cover": "Cover",
+  "coverAdd": "Add a cover",
+  "coverAddHint": "Shown before the video plays",
+  "coverFromFrameAt": "Frame at {time}",
+  "@coverFromFrameAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "coverFromVideo": "From video",
+  "coverFromPhoto": "From photo",
+  "coverPicture": "Picture",
+  "coverTitle": "Title",
+  "coverTitlePlaceholder": "Add a title",
+  "coverFrameHint": "Slide along the frames to pick the best one.",
+  "coverPhotoHint": "Drag to move the photo, pinch to zoom.",
+  "coverTitleHint": "Drag the title to move it.",
+  "coverZoom": "Zoom",
+  "coverChangePhoto": "Change",
+  "coverSafeZone": "Safe zone",
+  "coverSafeZoneHint": "Areas TikTok and Reels cover with buttons and captions",
+  "coverSaveImage": "Save cover to gallery",
+  "coverSaved": "Cover saved to the gallery",
+  "coverSaveFailed": "Couldn't save the cover",
+  "coverRemove": "Remove cover",
+  "coverDiscardTitle": "Discard changes?",
+  "coverDiscardBody": "Your changes to the cover will be lost.",
+  "keepEditing": "Keep editing",
+  "discard": "Discard",
+  "close": "Close",
+  "more": "More",
+  "coverNoneHint": "No cover yet. Add one in the Cover channel at the top of the timeline.",
+  "coverFirstFrame": "Cover as first frame",
+  "coverFirstFrameHint": "Platforms that use the first frame show your cover",
+  "coverEmbed": "Store cover in the file",
+  "coverEmbedHint": "Shown by file managers and some players"
 }

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:gal/gal.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/services.dart';
 import '../../core/theme/brand.dart';
+import '../../domain/cover.dart';
 import '../../domain/presets.dart';
 import '../../domain/project.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -16,15 +18,27 @@ enum _Stage { choose, running, done, failed }
 
 /// Pick a resolution, render, then save or share the result.
 class ExportPage extends StatefulWidget {
-  const ExportPage({super.key, required this.project});
+  const ExportPage({
+    super.key,
+    required this.project,
+    this.coverPreview,
+    this.onCoverChanged,
+  });
 
   final Project project;
+
+  /// The cover, small, as PNG bytes.
+  final Uint8List? coverPreview;
+
+  /// Keeps the cover's export choices in the project.
+  final ValueChanged<ProjectCover>? onCoverChanged;
 
   @override
   State<ExportPage> createState() => _ExportPageState();
 }
 
 class _ExportPageState extends State<ExportPage> {
+  late var _project = widget.project;
   var _resolution = ExportResolution.p1080;
   var _stage = _Stage.choose;
   double _progress = 0;
@@ -34,11 +48,8 @@ class _ExportPageState extends State<ExportPage> {
   ExportService get _exporter => ServicesScope.of(context).exporter;
 
   int _estimateBytes(ExportResolution r) {
-    final seconds = widget.project.durationUs / usPerSecond;
-    return ((r.videoKbps + widget.project.audioBitrateKbps) *
-            1000 /
-            8 *
-            seconds)
+    final seconds = _project.durationUs / usPerSecond;
+    return ((r.videoKbps + _project.audioBitrateKbps) * 1000 / 8 * seconds)
         .round();
   }
 
@@ -50,7 +61,7 @@ class _ExportPageState extends State<ExportPage> {
     });
     try {
       final file = await _exporter.export(
-        widget.project,
+        _project,
         _resolution,
         onProgress: (p) {
           if (mounted) setState(() => _progress = p);
@@ -125,33 +136,8 @@ class _ExportPageState extends State<ExportPage> {
   Widget _choose(AppLocalizations l10n) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text(
-        l10n.resolution,
-        style: const TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w700,
-          color: Brand.coral,
-        ),
-      ),
-      const SizedBox(height: 10),
-      for (final r in ExportResolution.values)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: _ResolutionTile(
-            resolution: r,
-            size: widget.project.aspect.frameSize(r.shortSide),
-            estimate: l10n.estimatedSize(formatBytes(_estimateBytes(r))),
-            selected: r == _resolution,
-            onTap: () => setState(() => _resolution = r),
-          ),
-        ),
-      const SizedBox(height: 8),
-      Text(
-        '${widget.project.aspect.label} · ${widget.project.fps} fps · '
-        'AAC ${widget.project.audioBitrateKbps} kbps · ${formatClock(widget.project.durationUs)}',
-        style: const TextStyle(color: Brand.textMuted),
-      ),
-      const Spacer(),
+      Expanded(child: ListView(children: _chooseItems(l10n))),
+      const SizedBox(height: 12),
       FilledButton.icon(
         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
         onPressed: _start,
@@ -160,6 +146,105 @@ class _ExportPageState extends State<ExportPage> {
       ),
     ],
   );
+
+  void _setCover(ProjectCover cover) {
+    setState(() => _project = _project.copyWith(cover: cover));
+    widget.onCoverChanged?.call(cover);
+  }
+
+  Widget _coverOptions(AppLocalizations l10n) {
+    final cover = _project.cover;
+    if (cover == null) {
+      return Text(
+        l10n.coverNoneHint,
+        style: const TextStyle(color: Brand.textMuted),
+      );
+    }
+    final png = widget.coverPreview;
+    final ratio = _project.aspect.ratio;
+    return Container(
+      decoration: BoxDecoration(
+        color: Brand.surfaceHigh,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      padding: const EdgeInsets.fromLTRB(12, 12, 0, 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: SizedBox(
+              width: (96 * ratio).clamp(54.0, 128.0),
+              height: (96 * ratio).clamp(54.0, 128.0) / ratio,
+              child: png == null
+                  ? const ColoredBox(color: Brand.surfaceHighest)
+                  : Image.memory(png, fit: BoxFit.cover),
+            ),
+          ),
+          Expanded(
+            child: Column(
+              children: [
+                SwitchListTile(
+                  dense: true,
+                  title: Text(l10n.coverFirstFrame),
+                  subtitle: Text(l10n.coverFirstFrameHint),
+                  value: cover.firstFrame,
+                  onChanged: (v) => _setCover(cover.copyWith(firstFrame: v)),
+                ),
+                SwitchListTile(
+                  dense: true,
+                  title: Text(l10n.coverEmbed),
+                  subtitle: Text(l10n.coverEmbedHint),
+                  value: cover.embed,
+                  onChanged: (v) => _setCover(cover.copyWith(embed: v)),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _chooseItems(AppLocalizations l10n) => [
+    Text(
+      l10n.resolution,
+      style: const TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w700,
+        color: Brand.coral,
+      ),
+    ),
+    const SizedBox(height: 10),
+    for (final r in ExportResolution.values)
+      Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: _ResolutionTile(
+          resolution: r,
+          size: _project.aspect.frameSize(r.shortSide),
+          estimate: l10n.estimatedSize(formatBytes(_estimateBytes(r))),
+          selected: r == _resolution,
+          onTap: () => setState(() => _resolution = r),
+        ),
+      ),
+    const SizedBox(height: 8),
+    Text(
+      '${_project.aspect.label} · ${_project.fps} fps · '
+      'AAC ${_project.audioBitrateKbps} kbps · ${formatClock(_project.durationUs)}',
+      style: const TextStyle(color: Brand.textMuted),
+    ),
+    const SizedBox(height: 24),
+    Text(
+      l10n.cover,
+      style: const TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w700,
+        color: Brand.coral,
+      ),
+    ),
+    const SizedBox(height: 10),
+    _coverOptions(l10n),
+  ];
 
   Widget _running(AppLocalizations l10n) => Column(
     mainAxisAlignment: MainAxisAlignment.center,

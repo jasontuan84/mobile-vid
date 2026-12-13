@@ -31,6 +31,8 @@ class ExportOptions {
     required this.resolution,
     required this.videoEncoder,
     required this.outputPath,
+    this.coverFrame,
+    this.attachedCover,
   });
 
   final ExportResolution resolution;
@@ -38,6 +40,13 @@ class ExportOptions {
   /// FFmpeg encoder name: h264_mediacodec, h264_videotoolbox or libopenh264.
   final String videoEncoder;
   final String outputPath;
+
+  /// A picture of the frame size shown as the first frame instead of the
+  /// project's: platforms that take the first frame as the cover show it.
+  final String? coverFrame;
+
+  /// A JPEG stored in the MP4 as its cover picture (`attached_pic`).
+  final String? attachedCover;
 }
 
 ExportPlan buildExport(
@@ -49,100 +58,50 @@ ExportPlan buildExport(
   final total = project.durationUs;
   if (total <= 0) throw ArgumentError('The project is empty');
   final size = project.aspect.frameSize(options.resolution.shortSide);
-  final b = _GraphBuilder(project, size.width, size.height);
-
-  final inputs = <List<String>>[];
-  int addInput(List<String> args) {
-    inputs.add(args);
-    return inputs.length - 1;
-  }
-
-  // Silent bed, so there is always an audio stream of the full length.
-  final silence = addInput([
-    '-f',
-    'lavfi',
-    '-t',
-    _s(total),
-    '-i',
-    'anullsrc=r=48000:cl=stereo',
-  ]);
-
-  // One input per clip that needs a file.
-  final inputOf = <String, int>{};
-  for (final track in project.tracks) {
-    for (final c in track.clips) {
-      switch (c.kind) {
-        case ClipKind.video:
-        case ClipKind.audio:
-          inputOf[c.id] = addInput([
-            '-ss',
-            _s(c.sourceInUs),
-            '-t',
-            _s(c.sourceSpanUs),
-            '-i',
-            mediaPath(c.media!),
-          ]);
-        case ClipKind.image:
-          inputOf[c.id] = addInput([
-            '-loop',
-            '1',
-            '-framerate',
-            '${project.fps}',
-            '-t',
-            _s(c.durationUs),
-            '-i',
-            mediaPath(c.media!),
-          ]);
-        case ClipKind.text:
-          final png = textImages[c.id];
-          if (png != null) {
-            inputOf[c.id] = addInput([
-              '-loop',
-              '1',
-              '-framerate',
-              '${project.fps}',
-              '-t',
-              _s(c.durationUs),
-              '-i',
-              png,
-            ]);
-          }
-      }
-    }
-  }
-
-  // Video: bottom channel first.
-  b.add(
-    'color=c=black:s=${size.width}x${size.height}:r=${project.fps}'
-        ':d=${_s(total)},format=yuv420p',
-    'base',
+  final g = _Composite(
+    project,
+    size.width,
+    size.height,
+    mediaPath: mediaPath,
+    textImages: textImages,
+    // Silent bed, so there is always an audio stream of the full length.
+    leading: [
+      ['-f', 'lavfi', '-t', _s(total), '-i', 'anullsrc=r=48000:cl=stereo'],
+    ],
   );
-  var current = 'base';
-  final visual = project.tracks.reversed
-      .where((t) => t.kind.isVisual && !t.hidden && t.clips.isNotEmpty)
-      .toList();
-  final baseTrack = visual.where((t) => t.kind != ClipKind.text).firstOrNull;
-  for (final track in visual) {
-    final isBase = identical(track, baseTrack);
-    for (final group in _transitionGroups(track)) {
-      final chain = b.chainGroup(group, inputOf, isBase: isBase);
-      if (chain == null) continue;
-      final start = group.first.startUs, end = group.last.endUs;
-      final positioned = b.add('[$chain]setpts=PTS-STARTPTS+${_s(start)}/TB');
-      current = b.add(
-        '[$current][$positioned]overlay=eof_action=pass'
-        ':enable=\'between(t,${_s(start)},${_s(end)})\'',
-      );
-    }
+  const silence = 0;
+  final b = g.b;
+
+  var video = g.video;
+  final coverFrame = options.coverFrame;
+  if (coverFrame != null) {
+    // Two frames long, so the picture is surely there when the first frame
+    // is drawn; `enable` keeps it to that one frame.
+    final k = g.addInput([
+      '-loop',
+      '1',
+      '-framerate',
+      '${project.fps}',
+      '-t',
+      _s(2 * usPerSecond ~/ project.fps),
+      '-i',
+      coverFrame,
+    ]);
+    b.add('[$k:v]scale=${size.width}:${size.height},format=rgba', 'cover');
+    // By time, not frame number: FFmpeg versions count `n` differently.
+    video = b.add(
+      '[$video][cover]overlay=eof_action=pass'
+      ':enable=\'lt(t,${_s(usPerSecond ~/ (2 * project.fps))})\'',
+    );
   }
-  b.add('[$current]format=yuv420p', 'vout');
+  b.add('[$video]format=yuv420p', 'vout');
 
   // Audio.
   final mix = <String>['$silence:a'];
   for (final track in project.tracks) {
     if (!track.kind.hasSound || track.muted) continue;
     for (final c in track.clips) {
-      final input = inputOf[c.id];
+      final input = g.inputOf[c.id];
       if (!c.audible || input == null) continue;
       mix.add(b.audioChain(c, input));
     }
@@ -157,27 +116,40 @@ ExportPlan buildExport(
     );
   }
 
+  final attached = options.attachedCover;
+  final picture = attached == null ? null : g.addInput(['-i', attached]);
+  // With a cover picture the MP4 holds two video streams: options for the
+  // encoded one name it.
+  final v = picture == null ? 'v' : 'v:0';
   final kbps = options.resolution.videoKbps;
   final args = [
     '-y',
-    for (final i in inputs) ...i,
+    for (final i in g.inputs) ...i,
     '-filter_complex',
     b.graph,
     '-map',
     '[vout]',
     '-map',
     '[aout]',
-    '-c:v',
+    if (picture != null) ...[
+      '-map',
+      '$picture:v',
+      '-c:v:1',
+      'copy',
+      '-disposition:v:1',
+      'attached_pic',
+    ],
+    '-c:$v',
     options.videoEncoder,
-    '-b:v',
+    '-b:$v',
     '${kbps}k',
-    '-maxrate',
+    '-maxrate:$v',
     '${kbps * 3 ~/ 2}k',
-    '-bufsize',
+    '-bufsize:$v',
     '${kbps * 2}k',
-    '-r',
+    '-r:$v',
     '${project.fps}',
-    '-pix_fmt',
+    '-pix_fmt:$v',
     'yuv420p',
     '-c:a',
     'aac',
@@ -192,6 +164,144 @@ ExportPlan buildExport(
     options.outputPath,
   ];
   return ExportPlan(args: args, durationUs: total);
+}
+
+/// One frame of the project at [atUs], [width]×[height], as the export
+/// draws it, written to [outputPath] (PNG or JPEG by its extension).
+ExportPlan buildStill(
+  Project project, {
+  required int atUs,
+  required int width,
+  required int height,
+  required String outputPath,
+  required String Function(String media) mediaPath,
+  required Map<String, String> textImages,
+}) {
+  final total = project.durationUs;
+  if (total <= 0) throw ArgumentError('The project is empty');
+  final frameUs = usPerSecond ~/ project.fps;
+  final at = atUs.clamp(0, math.max(0, total - frameUs)).toInt();
+  final g = _Composite(
+    project,
+    width,
+    height,
+    mediaPath: mediaPath,
+    textImages: textImages,
+  );
+  g.b.add('[${g.video}]null', 'vout');
+  return ExportPlan(
+    args: [
+      '-y',
+      for (final i in g.inputs) ...i,
+      '-filter_complex',
+      g.b.graph,
+      '-map',
+      '[vout]',
+      '-ss',
+      _s(at),
+      '-frames:v',
+      '1',
+      '-update',
+      '1',
+      if (!outputPath.toLowerCase().endsWith('.png')) ...['-q:v', '2'],
+      outputPath,
+    ],
+    durationUs: 0,
+  );
+}
+
+/// The inputs and the filter graph that draw a project's picture: a
+/// black canvas and every visible channel over it, bottom channel first.
+/// [video] is the label of the result.
+class _Composite {
+  _Composite(
+    Project project,
+    int w,
+    int h, {
+    required String Function(String media) mediaPath,
+    required Map<String, String> textImages,
+    List<List<String>> leading = const [],
+  }) : b = _GraphBuilder(project, w, h) {
+    inputs.addAll(leading);
+    final total = project.durationUs;
+
+    // One input per clip that needs a file.
+    for (final track in project.tracks) {
+      for (final c in track.clips) {
+        switch (c.kind) {
+          case ClipKind.video:
+          case ClipKind.audio:
+            inputOf[c.id] = addInput([
+              '-ss',
+              _s(c.sourceInUs),
+              '-t',
+              _s(c.sourceSpanUs),
+              '-i',
+              mediaPath(c.media!),
+            ]);
+          case ClipKind.image:
+            inputOf[c.id] = addInput([
+              '-loop',
+              '1',
+              '-framerate',
+              '${project.fps}',
+              '-t',
+              _s(c.durationUs),
+              '-i',
+              mediaPath(c.media!),
+            ]);
+          case ClipKind.text:
+            final png = textImages[c.id];
+            if (png != null) {
+              inputOf[c.id] = addInput([
+                '-loop',
+                '1',
+                '-framerate',
+                '${project.fps}',
+                '-t',
+                _s(c.durationUs),
+                '-i',
+                png,
+              ]);
+            }
+        }
+      }
+    }
+
+    b.add(
+      'color=c=black:s=${w}x$h:r=${project.fps}:d=${_s(total)},format=yuv420p',
+      'base',
+    );
+    var current = 'base';
+    final visual = project.tracks.reversed
+        .where((t) => t.kind.isVisual && !t.hidden && t.clips.isNotEmpty)
+        .toList();
+    final baseTrack = visual.where((t) => t.kind != ClipKind.text).firstOrNull;
+    for (final track in visual) {
+      final isBase = identical(track, baseTrack);
+      for (final group in _transitionGroups(track)) {
+        final chain = b.chainGroup(group, inputOf, isBase: isBase);
+        if (chain == null) continue;
+        final start = group.first.startUs, end = group.last.endUs;
+        final positioned = b.add('[$chain]setpts=PTS-STARTPTS+${_s(start)}/TB');
+        current = b.add(
+          '[$current][$positioned]overlay=eof_action=pass'
+          ':enable=\'between(t,${_s(start)},${_s(end)})\'',
+        );
+      }
+    }
+    video = current;
+  }
+
+  final _GraphBuilder b;
+  final inputs = <List<String>>[];
+  final inputOf = <String, int>{};
+  late final String video;
+
+  int addInput(List<String> args) {
+    inputs.add(args);
+    return inputs.length - 1;
+  }
 }
 
 /// Splits a channel into runs of clips joined by transitions.

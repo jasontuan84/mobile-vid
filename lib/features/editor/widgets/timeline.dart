@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/brand.dart';
+import '../../../domain/cover.dart';
 import '../../../domain/project.dart';
 import '../../../domain/timeline_ops.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -25,6 +26,12 @@ const _cellWidth = 32.0;
 const _moveWidth = 24.0;
 const _headerWidth = 4 + _cellWidth * 2 + _moveWidth;
 const _rulerHeight = 32.0;
+
+/// The cover channel, pinned under the ruler.
+const _coverHeight = 48.0;
+
+/// Where the channels that scroll begin: under the ruler and the cover.
+const _bandBottom = _rulerHeight + _coverHeight;
 const _rowGap = 6.0;
 const _handleWidth = 14.0;
 
@@ -65,6 +72,7 @@ class Timeline extends StatefulWidget {
     required this.onTransitionTap,
     required this.onTrackMenu,
     required this.onAddChannel,
+    required this.onCoverTap,
   });
 
   final EditorController editor;
@@ -72,6 +80,9 @@ class Timeline extends StatefulWidget {
   final void Function(String leftClipId) onTransitionTap;
   final void Function(Track track) onTrackMenu;
   final VoidCallback onAddChannel;
+
+  /// Opens the cover editor.
+  final VoidCallback onCoverTap;
 
   @override
   State<Timeline> createState() => _TimelineState();
@@ -197,7 +208,7 @@ class _TimelineState extends State<Timeline> with TickerProviderStateMixin {
   /// Row tops in content coordinates, before vertical scrolling.
   List<double> _rowTops(Project p) {
     final tops = <double>[];
-    var y = _rulerHeight + 4;
+    var y = _bandBottom + 4;
     for (final t in p.tracks) {
       tops.add(y);
       y += rowHeight(t.kind) + _rowGap;
@@ -226,8 +237,8 @@ class _TimelineState extends State<Timeline> with TickerProviderStateMixin {
   double _addTop(List<double> tops) => tops.last - _rowGap / 2 + 0.5;
 
   ({Track track, Clip clip})? _hitClip(Offset pos) {
-    // The ruler covers rows scrolled up under it.
-    if (pos.dy < _rulerHeight) return null;
+    // The ruler and the cover hide rows scrolled up under them.
+    if (pos.dy < _bandBottom) return null;
     final p = editor.project;
     final tops = _rowTops(p);
     final t = _time(pos.dx);
@@ -245,7 +256,7 @@ class _TimelineState extends State<Timeline> with TickerProviderStateMixin {
   /// The trim handle of the selected clip under [pos], if any.
   _Mode? _hitHandle(Offset pos) {
     final sel = editor.selection;
-    if (sel == null || pos.dy < _rulerHeight) return null;
+    if (sel == null || pos.dy < _bandBottom) return null;
     final p = editor.project;
     final i = p.tracks.indexWhere((t) => t.id == sel.track.id);
     final top = _rowTops(p)[i] - _vScroll;
@@ -260,7 +271,7 @@ class _TimelineState extends State<Timeline> with TickerProviderStateMixin {
 
   /// The junction under [pos] that takes a transition: its left clip.
   String? _hitTransitionNode(Offset pos) {
-    if (pos.dy < _rulerHeight) return null;
+    if (pos.dy < _bandBottom) return null;
     final p = editor.project;
     final tops = _rowTops(p);
     for (var i = 0; i < p.tracks.length; i++) {
@@ -310,6 +321,10 @@ class _TimelineState extends State<Timeline> with TickerProviderStateMixin {
         _lastRulerTap = null;
         _toggleFit();
       }
+      return;
+    }
+    if (d.localPosition.dy < _bandBottom) {
+      widget.onCoverTap();
       return;
     }
     final node = _hitTransitionNode(d.localPosition);
@@ -550,6 +565,13 @@ class _TimelineState extends State<Timeline> with TickerProviderStateMixin {
               ),
             ),
           ),
+          Positioned(
+            top: _rulerHeight,
+            left: 0,
+            right: 0,
+            height: _coverHeight,
+            child: _CoverHeader(onTap: widget.onCoverTap),
+          ),
           // Zoom controls in the corner above the labels, beside the ruler.
           Positioned(
             top: 0,
@@ -656,7 +678,7 @@ class _TimelineState extends State<Timeline> with TickerProviderStateMixin {
       children.add(
         Positioned(
           left: _x(guide) - 1,
-          top: _rulerHeight,
+          top: _bandBottom,
           bottom: 0,
           width: 2,
           child: const ColoredBox(color: Brand.yellow),
@@ -690,7 +712,7 @@ class _TimelineState extends State<Timeline> with TickerProviderStateMixin {
           ),
         ),
         Positioned(
-          top: _rulerHeight + 6,
+          top: _bandBottom + 6,
           left: 0,
           right: 0,
           child: IgnorePointer(
@@ -713,6 +735,14 @@ class _TimelineState extends State<Timeline> with TickerProviderStateMixin {
           ),
         ),
         ..._playheadMarks(),
+        // Over the playhead line: the cover has no place in time.
+        Positioned(
+          left: 0,
+          right: 0,
+          top: _rulerHeight,
+          height: _coverHeight,
+          child: _CoverBand(editor: editor, onTap: widget.onCoverTap),
+        ),
       ],
     );
   }
@@ -754,7 +784,7 @@ class _BelowRuler extends CustomClipper<Rect> {
 
   @override
   Rect getClip(Size size) =>
-      Rect.fromLTRB(0, _rulerHeight, size.width, size.height);
+      Rect.fromLTRB(0, _bandBottom, size.width, size.height);
 
   @override
   bool shouldReclip(_BelowRuler oldClipper) => false;
@@ -781,6 +811,200 @@ class _PlayheadCapPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_PlayheadCapPainter oldDelegate) => false;
+}
+
+/// Two lines under the cover channel, setting it apart from the channels
+/// that play in time.
+const _coverDivider = Border(
+  bottom: BorderSide(color: Brand.outlineStrong, width: 3),
+);
+
+class _CoverHeader extends StatelessWidget {
+  const _CoverHeader({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Material(
+      color: Brand.surface,
+      child: InkWell(
+        onTap: onTap,
+        child: Ink(
+          decoration: const BoxDecoration(border: _coverDivider),
+          child: Row(
+            children: [
+              const SizedBox(
+                width: 4,
+                height: double.infinity,
+                child: ColoredBox(color: Brand.cover),
+              ),
+              const SizedBox(width: 10),
+              const Icon(Icons.photo_outlined, size: 18, color: Brand.cover),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  l10n.cover,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: Brand.text,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The cover channel: the cover, small, pinned at the left, or an
+/// invitation to add one. Taps reach the timeline, which opens the editor.
+class _CoverBand extends StatelessWidget {
+  const _CoverBand({required this.editor, required this.onTap});
+
+  final EditorController editor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final cover = editor.project.cover;
+    final ratio = editor.project.aspect.ratio;
+    const thumbHeight = 36.0;
+    final thumbWidth = (thumbHeight * ratio).clamp(20.0, 72.0);
+    final String title, subtitle;
+    if (cover == null) {
+      title = l10n.coverAdd;
+      subtitle = l10n.coverAddHint;
+    } else {
+      title = cover.title.trim().isNotEmpty
+          ? cover.title.trim().replaceAll('\n', ' ')
+          : l10n.cover;
+      subtitle = cover.source == CoverSource.frame
+          ? l10n.coverFromFrameAt(formatPrecise(cover.atUs))
+          : l10n.coverFromPhoto;
+    }
+    return Semantics(
+      button: true,
+      label: '$title. $subtitle',
+      onTap: onTap,
+      excludeSemantics: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: Color.alphaBlend(
+            Brand.cover.withValues(alpha: 0.06),
+            Brand.timeline,
+          ),
+          border: _coverDivider,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 4, 12, 4),
+          child: Row(
+            children: [
+              SizedBox(
+                width: thumbWidth,
+                height: thumbHeight,
+                child: cover == null
+                    ? const CustomPaint(
+                        painter: _DashedBoxPainter(Brand.cover),
+                        child: Center(
+                          child: Icon(Icons.add, size: 18, color: Brand.cover),
+                        ),
+                      )
+                    : DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: Brand.cover, width: 1.5),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(4.5),
+                          child: ValueListenableBuilder(
+                            valueListenable: editor.coverPreview,
+                            builder: (context, png, _) => png == null
+                                ? const ColoredBox(color: Brand.surfaceHigh)
+                                : Image.memory(
+                                    png,
+                                    fit: BoxFit.cover,
+                                    gaplessPlayback: true,
+                                  ),
+                          ),
+                        ),
+                      ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: Brand.text,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Brand.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                cover == null ? Icons.chevron_right : Icons.edit_outlined,
+                size: 18,
+                color: Brand.textMuted,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DashedBoxPainter extends CustomPainter {
+  const _DashedBoxPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    final path = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          (Offset.zero & size).deflate(0.75),
+          const Radius.circular(6),
+        ),
+      );
+    for (final metric in path.computeMetrics()) {
+      for (var d = 0.0; d < metric.length; d += 7) {
+        canvas.drawPath(metric.extractPath(d, d + 4), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedBoxPainter old) => old.color != color;
 }
 
 class _HeaderButton extends StatelessWidget {

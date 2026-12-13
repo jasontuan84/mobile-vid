@@ -10,6 +10,7 @@ import 'dart:math' as math;
 import 'chroma_key.dart';
 import 'clip_transform.dart';
 import 'color_effect.dart';
+import 'cover.dart';
 import 'presets.dart';
 
 const usPerSecond = 1000000;
@@ -121,6 +122,19 @@ class TextStyleSpec {
     x: (json['x']! as num).toDouble(),
     y: (json['y']! as num).toDouble(),
   );
+
+  @override
+  bool operator ==(Object other) =>
+      other is TextStyleSpec &&
+      other.sizeFraction == sizeFraction &&
+      other.color == color &&
+      other.background == background &&
+      other.bold == bold &&
+      other.x == x &&
+      other.y == y;
+
+  @override
+  int get hashCode => Object.hash(sizeFraction, color, background, bold, x, y);
 }
 
 class Clip {
@@ -393,6 +407,7 @@ class Project {
     this.fps = 30,
     this.tags = const [],
     this.tracks = const [],
+    this.cover,
   });
 
   static const version = 1;
@@ -412,6 +427,9 @@ class Project {
   /// Top to bottom as shown in the timeline. The first visual track is
   /// drawn on top.
   final List<Track> tracks;
+
+  /// The picture shown before the video plays, if one was made.
+  final ProjectCover? cover;
 
   int get durationUs => tracks.fold(0, (m, t) => math.max(m, t.endUs));
 
@@ -443,6 +461,8 @@ class Project {
     int? fps,
     List<String>? tags,
     List<Track>? tracks,
+    ProjectCover? cover,
+    bool clearCover = false,
   }) => Project(
     id: id,
     name: name ?? this.name,
@@ -454,6 +474,7 @@ class Project {
     fps: fps ?? this.fps,
     tags: tags ?? this.tags,
     tracks: tracks ?? this.tracks,
+    cover: clearCover ? null : cover ?? this.cover,
   );
 
   Map<String, Object?> toJson() => {
@@ -468,6 +489,7 @@ class Project {
     'fps': fps,
     if (tags.isNotEmpty) 'tags': tags,
     'tracks': [for (final t in tracks) t.toJson()],
+    if (cover != null) 'cover': cover!.toJson(),
   };
 
   static Project fromJson(Map<String, Object?> json) => Project(
@@ -486,5 +508,8 @@ class Project {
       for (final t in json['tracks']! as List<Object?>)
         Track.fromJson(t! as Map<String, Object?>),
     ],
+    cover: json['cover'] == null
+        ? null
+        : ProjectCover.fromJson(json['cover']! as Map<String, Object?>),
   );
 }

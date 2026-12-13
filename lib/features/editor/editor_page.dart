@@ -17,6 +17,7 @@ import '../home/home_page.dart' show runWithProgress;
 import '../home/project_actions.dart' show askProjectName;
 import 'chroma_shader.dart';
 import 'editor_controller.dart';
+import 'cover_editor_page.dart';
 import 'export_page.dart';
 import 'frame_picker_page.dart';
 import 'preview_engine.dart';
@@ -453,7 +454,11 @@ class _EditorBody extends StatelessWidget {
     if (!context.mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => ExportPage(project: editor.project),
+        builder: (_) => ExportPage(
+          project: editor.project,
+          coverPreview: editor.coverPreview.value,
+          onCoverChanged: editor.setCover,
+        ),
       ),
     );
   }
@@ -569,6 +574,15 @@ class _EditorBody extends StatelessWidget {
                 onAddChannel: () async {
                   final kind = await pickChannelKind(context);
                   if (kind != null) editor.addChannel(kind);
+                },
+                onCoverTap: () {
+                  engine.pause();
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          CoverEditorPage(editor: editor, engine: engine),
+                    ),
+                  );
                 },
               ),
             ),
