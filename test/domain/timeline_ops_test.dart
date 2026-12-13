@@ -32,6 +32,20 @@ void main() {
   var counter = 0;
   String newId() => 'n${counter++}';
 
+  test('moving a channel changes which one draws on top', () {
+    final p = projectWith([
+      Track(id: 't', kind: ClipKind.text),
+      Track(id: 'i', kind: ClipKind.image),
+      Track(id: 'v', kind: ClipKind.video),
+    ]);
+    List<String> order(Project p) => [for (final t in p.tracks) t.id];
+    expect(order(moveTrack(p, 'v', 0)), ['v', 't', 'i']);
+    expect(order(moveTrack(p, 't', 2)), ['i', 'v', 't']);
+    expect(order(moveTrack(p, 'i', 9)), ['t', 'v', 'i']);
+    expect(identical(moveTrack(p, 'i', 1), p), isTrue);
+    expect(identical(moveTrack(p, 'missing', 0), p), isTrue);
+  });
+
   group('split', () {
     test('splits a clip into two that continue the source', () {
       final p = projectWith([

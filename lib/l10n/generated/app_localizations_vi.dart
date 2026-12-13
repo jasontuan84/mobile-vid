@@ -508,4 +508,10 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get loadingFrames => 'Đang đọc khung hình…';
+
+  @override
+  String get moveChannelUp => 'Lên trên';
+
+  @override
+  String get moveChannelDown => 'Xuống dưới';
 }

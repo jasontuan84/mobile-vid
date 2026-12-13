@@ -170,6 +170,9 @@ class EditorController extends ChangeNotifier {
 
   void addChannel(ClipKind kind) => commit(addTrack(_project, kind, newId()));
 
+  void moveChannel(String trackId, int toIndex) =>
+      commit(moveTrack(_project, trackId, toIndex));
+
   void deleteChannel(String trackId) => commit(removeTrack(_project, trackId));
 
   void updateSettings(Project Function(Project) change) =>

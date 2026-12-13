@@ -516,4 +516,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loadingFrames => 'Reading frames…';
+
+  @override
+  String get moveChannelUp => 'Move up';
+
+  @override
+  String get moveChannelDown => 'Move down';
 }

@@ -16,7 +16,7 @@ import '../editor_controller.dart';
 import '../preview_engine.dart';
 import 'format.dart';
 
-const _headerWidth = 84.0;
+const _headerWidth = 108.0;
 const _rulerHeight = 26.0;
 const _rowGap = 6.0;
 const _handleWidth = 14.0;
@@ -377,16 +377,24 @@ class _TimelineState extends State<Timeline>
           const Positioned.fill(child: ColoredBox(color: Brand.surface)),
           ..._separators(tops),
           for (var i = 0; i < p.tracks.length; i++)
+            // Each label spans the gaps around its row, up to the
+            // separator lines, so its edge cells meet them.
             Positioned(
-              top: tops[i] - _vScroll,
+              top: tops[i] - _vScroll - _rowGap / 2 + 0.5,
               left: 0,
               right: 0,
-              height: rowHeight(p.tracks[i].kind),
+              height: rowHeight(p.tracks[i].kind) + _rowGap - 1,
               child: _TrackHeader(
                 track: p.tracks[i],
                 onToggleHidden: () => editor.toggleTrackHidden(p.tracks[i].id),
                 onToggleMuted: () => editor.toggleTrackMuted(p.tracks[i].id),
                 onMenu: () => widget.onTrackMenu(p.tracks[i]),
+                onMoveUp: i == 0
+                    ? null
+                    : () => editor.moveChannel(p.tracks[i].id, i - 1),
+                onMoveDown: i == p.tracks.length - 1
+                    ? null
+                    : () => editor.moveChannel(p.tracks[i].id, i + 1),
               ),
             ),
           Positioned(
@@ -394,20 +402,10 @@ class _TimelineState extends State<Timeline>
             left: 6,
             right: 6,
             height: 36,
-            child: Tooltip(
-              message: l10n.addChannel,
-              child: OutlinedButton(
-                onPressed: widget.onAddChannel,
-                style: OutlinedButton.styleFrom(
-                  padding: EdgeInsets.zero,
-                  foregroundColor: Brand.textMuted,
-                  side: const BorderSide(color: Brand.outlineStrong),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                child: const Icon(Icons.add, size: 20),
-              ),
+            child: _HeaderButton(
+              tooltip: l10n.addChannel,
+              icon: Icons.add,
+              onPressed: widget.onAddChannel,
             ),
           ),
         ],
@@ -545,18 +543,52 @@ class _PlayheadCapPainter extends CustomPainter {
   bool shouldRepaint(_PlayheadCapPainter oldDelegate) => false;
 }
 
+class _HeaderButton extends StatelessWidget {
+  const _HeaderButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: tooltip,
+    child: OutlinedButton(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        padding: EdgeInsets.zero,
+        minimumSize: const Size.fromHeight(36),
+        foregroundColor: Brand.textMuted,
+        side: const BorderSide(color: Brand.outlineStrong),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+      child: Icon(icon, size: 20),
+    ),
+  );
+}
+
 class _TrackHeader extends StatelessWidget {
   const _TrackHeader({
     required this.track,
     required this.onToggleHidden,
     required this.onToggleMuted,
     required this.onMenu,
+    required this.onMoveUp,
+    required this.onMoveDown,
   });
 
   final Track track;
   final VoidCallback onToggleHidden;
   final VoidCallback onToggleMuted;
   final VoidCallback onMenu;
+
+  /// Null at the top or bottom, where the channel cannot move that way.
+  final VoidCallback? onMoveUp;
+  final VoidCallback? onMoveDown;
 
   @override
   Widget build(BuildContext context) {
@@ -571,13 +603,14 @@ class _TrackHeader extends StatelessWidget {
     }) => SizedBox(
       width: 36,
       height: 36,
+      // No tooltip: it would take the long press that opens the channel
+      // menu. The label still reaches screen readers.
       child: IconButton(
-        tooltip: tooltip,
         padding: EdgeInsets.zero,
         iconSize: 18,
         color: on ? Brand.textMuted : Brand.coral,
         onPressed: onTap,
-        icon: Icon(on ? onIcon : offIcon),
+        icon: Icon(on ? onIcon : offIcon, semanticLabel: tooltip),
       ),
     );
     final eye = toggle(
@@ -594,6 +627,29 @@ class _TrackHeader extends StatelessWidget {
       tooltip: track.muted ? l10n.unmuteChannel : l10n.muteChannel,
       onTap: onToggleMuted,
     );
+    // Two cells flush with the label's right, top and bottom edges: a line
+    // on their left and one between them.
+    Widget move(IconData icon, String label, VoidCallback? onTap, Border b) {
+      final enabled = onTap != null;
+      return Expanded(
+        child: DecoratedBox(
+          decoration: BoxDecoration(border: b),
+          child: InkWell(
+            onTap: onTap,
+            child: Center(
+              child: Icon(
+                icon,
+                size: 16,
+                semanticLabel: label,
+                color: enabled ? Brand.textMuted : Brand.outlineStrong,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    const line = BorderSide(color: Brand.outlineStrong);
     return InkWell(
       onLongPress: onMenu,
       child: Row(
@@ -603,12 +659,40 @@ class _TrackHeader extends StatelessWidget {
           if (k == ClipKind.video) ...[eye, speaker],
           if (k == ClipKind.audio) ...[
             speaker,
-            Icon(k.icon, size: 16, color: kindAccent(k)),
+            SizedBox(
+              width: 36,
+              child: Icon(k.icon, size: 16, color: kindAccent(k)),
+            ),
           ],
           if (k == ClipKind.image || k == ClipKind.text) ...[
             eye,
-            Icon(k.icon, size: 16, color: kindAccent(k)),
+            SizedBox(
+              width: 36,
+              child: Icon(k.icon, size: 16, color: kindAccent(k)),
+            ),
           ],
+          const Spacer(),
+          // Up and down on the right, stacked to fit the shortest row.
+          SizedBox(
+            width: 26,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                move(
+                  Icons.keyboard_arrow_up,
+                  l10n.moveChannelUp,
+                  onMoveUp,
+                  const Border(left: line, bottom: line),
+                ),
+                move(
+                  Icons.keyboard_arrow_down,
+                  l10n.moveChannelDown,
+                  onMoveDown,
+                  const Border(left: line),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );

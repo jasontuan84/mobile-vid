@@ -238,5 +238,7 @@
         "type": "int"
       }
     }
-  }
+  },
+  "moveChannelUp": "Move up",
+  "moveChannelDown": "Move down"
 }

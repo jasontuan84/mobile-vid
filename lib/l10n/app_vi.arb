@@ -155,5 +155,7 @@
   "addThisFrame": "Thêm khung này",
   "framesHint": "Chạm vào khung hình để chọn. Kéo thanh xem trước để chọn đúng khoảnh khắc.",
   "importFrames": "Thêm {count} ảnh",
-  "loadingFrames": "Đang đọc khung hình…"
+  "loadingFrames": "Đang đọc khung hình…",
+  "moveChannelUp": "Lên trên",
+  "moveChannelDown": "Xuống dưới"
 }

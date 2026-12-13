@@ -1033,6 +1033,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reading frames…'**
   String get loadingFrames;
+
+  /// No description provided for @moveChannelUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get moveChannelUp;
+
+  /// No description provided for @moveChannelDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get moveChannelDown;
 }
 
 class _AppLocalizationsDelegate

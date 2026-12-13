@@ -148,6 +148,19 @@ Project addTrack(Project p, ClipKind kind, String trackId) {
   return p.copyWith(tracks: tracks);
 }
 
+/// Moves a channel to [toIndex] in the list, top first. Channels higher in
+/// the list draw over the ones below.
+Project moveTrack(Project p, String trackId, int toIndex) {
+  final from = p.tracks.indexWhere((t) => t.id == trackId);
+  if (from < 0) return p;
+  final to = toIndex.clamp(0, p.tracks.length - 1);
+  if (to == from) return p;
+  final tracks = [...p.tracks];
+  final track = tracks.removeAt(from);
+  tracks.insert(to, track);
+  return p.copyWith(tracks: tracks);
+}
+
 Project removeTrack(Project p, String trackId) => p.copyWith(
   tracks: [
     for (final t in p.tracks)

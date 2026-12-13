@@ -971,6 +971,27 @@ Future<void> showTrackMenu(
                 Navigator.pop(context);
               },
             ),
+          for (final (up, label, icon) in [
+            (true, l10n.moveChannelUp, Icons.arrow_upward),
+            (false, l10n.moveChannelDown, Icons.arrow_downward),
+          ])
+            Builder(
+              builder: (context) {
+                final tracks = editor.project.tracks;
+                final i = tracks.indexWhere((t) => t.id == track.id);
+                final to = up ? i - 1 : i + 1;
+                final can = i >= 0 && to >= 0 && to < tracks.length;
+                return ListTile(
+                  enabled: can,
+                  leading: Icon(icon),
+                  title: Text(label),
+                  onTap: () {
+                    editor.moveChannel(track.id, to);
+                    Navigator.pop(context);
+                  },
+                );
+              },
+            ),
           ListTile(
             leading: const Icon(Icons.delete_outline, color: Brand.coral),
             title: Text(
