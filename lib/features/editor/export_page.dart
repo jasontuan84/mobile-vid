@@ -246,46 +246,48 @@ class _ExportPageState extends State<ExportPage> {
     _coverOptions(l10n),
   ];
 
-  Widget _running(AppLocalizations l10n) => Column(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      SizedBox(
-        width: 160,
-        height: 160,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            CircularProgressIndicator(
-              value: _progress,
-              strokeWidth: 10,
-              backgroundColor: Brand.surfaceHigh,
-            ),
-            Center(
-              child: Text(
-                '${(_progress * 100).round()}%',
-                style: const TextStyle(
-                  fontSize: 32,
-                  fontWeight: FontWeight.w700,
+  Widget _running(AppLocalizations l10n) => Center(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: 160,
+          height: 160,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              CircularProgressIndicator(
+                value: _progress,
+                strokeWidth: 10,
+                backgroundColor: Brand.surfaceHigh,
+              ),
+              Center(
+                child: Text(
+                  '${(_progress * 100).round()}%',
+                  style: const TextStyle(
+                    fontSize: 32,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
-      const SizedBox(height: 24),
-      Text(
-        l10n.exportingAt(_resolution.label),
-        style: const TextStyle(fontSize: 18),
-      ),
-      const SizedBox(height: 8),
-      Text(
-        l10n.exportKeepOpen,
-        textAlign: TextAlign.center,
-        style: const TextStyle(color: Brand.textMuted),
-      ),
-      const SizedBox(height: 32),
-      OutlinedButton(onPressed: _exporter.cancel, child: Text(l10n.cancel)),
-    ],
+        const SizedBox(height: 24),
+        Text(
+          l10n.exportingAt(_resolution.label),
+          style: const TextStyle(fontSize: 18),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          l10n.exportKeepOpen,
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: Brand.textMuted),
+        ),
+        const SizedBox(height: 32),
+        OutlinedButton(onPressed: _exporter.cancel, child: Text(l10n.cancel)),
+      ],
+    ),
   );
 
   Widget _done(AppLocalizations l10n) => Column(
