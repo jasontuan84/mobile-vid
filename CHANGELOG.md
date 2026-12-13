@@ -4,6 +4,25 @@ All notable changes to MobileVID are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-13
+
+### Added
+
+- **Effects channel:** a new "Effects" tool adds an effect clip that changes every channel below it for as long as it lasts. Trim, move, split and duplicate it like any clip, set its intensity, or hide its channel.
+- **30 effects in four groups**, picked from tabs:
+  - Retro: Old film, B&W film, 8mm, VHS, Retro TV, Noir, Instant photo.
+  - Glitch: RGB split, Glitch, Shake, Earthquake, Pixelate, 8-bit.
+  - Stylize: Invert, Pop art, Mirror, Mirror vertical, Kaleidoscope, Cyberpunk, Night vision, Disco, Strobe, Dreamy.
+  - Particles & light: Snow, Rain, Fireflies, Bubbles, Hearts, Confetti, Light leak.
+- **20 more filters**, 30 in all: Bright, Moody, Matte, Teal & Orange, Golden, Rose, Lavender, Mint, Ocean, Sunset, Forest, Desert, Frost, Silver, Sepia, Cross, Retro 80s, Pastel, Punch and Analog.
+- **20 more transitions**, 30 in all: wipes right, up and down, slide down, soft wipes in four directions, Iris, Box, Spot, Clock, Diagonal, Blinds, Bars, Open, Split, Squeeze, Pinch and Gray fade. The transition picker now scrolls.
+
+### Fixed
+
+- Exported videos now show filter colors as the preview does; bright filters no longer lose their highlights.
+- Every transition in the preview now matches the exported video frame for frame.
+- Effects export on Android: they use only filters the app's FFmpeg build includes.
+
 ## [1.1.0] - 2026-12-13
 
 ### Added
@@ -89,5 +108,6 @@ The first release of MobileVID, a multi-track video editor for Android and iOS.
 - English and Vietnamese.
 - Light and dark themes, with Material You colors.
 
+[1.2.0]: https://github.com/jasontuan84/mobile-vid/releases/tag/1.2.0
 [1.1.0]: https://github.com/jasontuan84/mobile-vid/releases/tag/1.1.0
 [1.0.0]: https://github.com/jasontuan84/mobile-vid/releases/tag/1.0.0
