@@ -456,3 +456,9 @@ class _GraphBuilder {
     return steps;
   }
 }
+
+/// A clip's color effect as FFmpeg filters, or null without one.
+String? clipEffectFilter(Clip c) => _GraphBuilder._effect(c);
+
+/// FFmpeg atempo steps for [speed].
+List<String> atempoFilters(double speed) => _GraphBuilder._atempo(speed);

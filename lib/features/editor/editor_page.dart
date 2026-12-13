@@ -22,6 +22,7 @@ import 'frame_picker_page.dart';
 import 'preview_engine.dart';
 import 'project_settings_page.dart';
 import 'widgets/chroma_key_sheet.dart';
+import 'widgets/clip_export_sheet.dart';
 import 'widgets/eyedropper.dart';
 import 'widgets/format.dart';
 import 'widgets/preview.dart';
@@ -602,6 +603,17 @@ class _EditorBody extends StatelessWidget {
                 final id = editor.selectedClipId;
                 if (id != null) _chromaKey(context, id);
               },
+              onExport: () {
+                final c = editor.selection?.clip;
+                if (c == null) return;
+                engine.pause();
+                // Changes nothing, so no undo step.
+                showEditorSheet<void>(
+                  context,
+                  editor,
+                  (_) => ClipExportSheet(editor: editor, clip: c),
+                );
+              },
               onTransformTool: (tool) {
                 final ratio = editor.project.aspect.ratio;
                 switch (tool) {
@@ -871,6 +883,7 @@ class _Toolbar extends StatelessWidget {
     required this.onTransform,
     required this.onTransformTool,
     required this.onChromaKey,
+    required this.onExport,
   });
 
   final EditorController editor;
@@ -887,6 +900,7 @@ class _Toolbar extends StatelessWidget {
   final VoidCallback onDelete;
   final VoidCallback onTransform;
   final VoidCallback onChromaKey;
+  final VoidCallback onExport;
   final ValueChanged<_TransformTool> onTransformTool;
 
   @override
@@ -972,6 +986,8 @@ class _Toolbar extends StatelessWidget {
             c.muted ? l10n.toolUnmute : l10n.toolMute,
             () => editor.update(c.id, (c) => c.copyWith(muted: !c.muted)),
           ),
+        if (c.kind != ClipKind.text && c.media != null)
+          _Tool(Icons.file_download_outlined, l10n.toolExport, onExport),
         _Tool(Icons.copy_outlined, l10n.duplicate, editor.duplicateSelected),
         _Tool(Icons.delete_outline, l10n.delete, onDelete, color: Brand.coral),
       ];

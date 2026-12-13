@@ -9,6 +9,7 @@ import 'package:ffmpeg_kit_flutter_new_full/return_code.dart';
 import '../data/project_store.dart';
 import '../domain/presets.dart';
 import '../domain/project.dart';
+import 'clip_export.dart';
 import 'export_builder.dart';
 import 'media_service.dart';
 import 'text_painter.dart';
@@ -77,7 +78,73 @@ class ExportService {
     throw lastError ?? MediaException('Export failed');
   }
 
-  Future<void> _run(ExportPlan plan, void Function(double) onProgress) async {
+  /// Saves one clip on its own (see [buildClipExport]) and returns the
+  /// file, in the project's cache until saved or shared.
+  Future<File> exportClip(
+    Project project,
+    Clip clip,
+    ClipExportKind kind, {
+    required bool edits,
+    required void Function(double progress) onProgress,
+  }) async {
+    final work = Directory('${store.cacheDir(project.id).path}/clip_export');
+    // Earlier clips were saved or shared already.
+    if (await work.exists()) await work.delete(recursive: true);
+    await work.create(recursive: true);
+
+    final input = store.mediaPath(project.id, clip.media!);
+    final dot = input.lastIndexOf('.');
+    final ext = exportExtension(
+      clip,
+      kind,
+      edits: edits,
+      sourceExtension: dot < 0 ? 'bin' : input.substring(dot + 1).toLowerCase(),
+    );
+    final t = DateTime.now();
+    String two(int v) => v.toString().padLeft(2, '0');
+    final stamp =
+        '${t.year}${two(t.month)}${two(t.day)}_${two(t.hour)}${two(t.minute)}${two(t.second)}';
+    final safeName = project.name.replaceAll(RegExp(r'[^\w\- ]'), '').trim();
+    final out = File(
+      '${work.path}/${safeName.isEmpty ? 'MobileVid' : safeName}'
+      '_${kind.name}_$stamp.$ext',
+    );
+
+    if (exportIsCopy(clip, kind, edits: edits)) {
+      await File(input).copy(out.path);
+      onProgress(1);
+      return out;
+    }
+    final video = kind == ClipExportKind.video;
+    Object? lastError;
+    for (final encoder in video ? encoders : const ['-']) {
+      final plan = buildClipExport(
+        clip,
+        kind,
+        input: input,
+        output: out.path,
+        edits: edits,
+        audioKbps: project.audioBitrateKbps,
+        videoEncoder: encoder,
+      );
+      try {
+        await _run(plan, onProgress, expectVideo: video);
+        return out;
+      } on ExportCancelled {
+        rethrow;
+      } on Object catch (e) {
+        debugPrint('Clip export with $encoder failed: $e');
+        lastError = e;
+      }
+    }
+    throw lastError ?? MediaException('Export failed');
+  }
+
+  Future<void> _run(
+    ExportPlan plan,
+    void Function(double) onProgress, {
+    bool expectVideo = true,
+  }) async {
     final done = Completer<void>();
     final totalMs = plan.durationUs / 1000;
     final session = await FFmpegKit.executeWithArgumentsAsync(
@@ -89,7 +156,7 @@ class ExportService {
           // without writing a single frame; treat that as a failure so the
           // next encoder is tried.
           final logs = await session.getAllLogsAsString() ?? '';
-          if (RegExp(r'video:0\s*[kK]i?B').hasMatch(logs)) {
+          if (expectVideo && RegExp(r'video:0\s*[kK]i?B').hasMatch(logs)) {
             done.completeError(MediaException('Encoder wrote no video'));
           } else {
             done.complete();
@@ -102,7 +169,9 @@ class ExportService {
         }
       },
       null,
-      (stats) => onProgress((stats.getTime() / totalMs).clamp(0, 1)),
+      (stats) {
+        if (totalMs > 0) onProgress((stats.getTime() / totalMs).clamp(0, 1));
+      },
     );
     _sessionId = session.getSessionId();
     try {

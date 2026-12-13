@@ -630,4 +630,36 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get allProjects => 'Tất cả';
+
+  @override
+  String get toolExport => 'Xuất';
+
+  @override
+  String get exportClip => 'Xuất clip';
+
+  @override
+  String get exportAsVideo => 'Video';
+
+  @override
+  String get exportAsAudio => 'Chỉ âm thanh';
+
+  @override
+  String get applyEdits => 'Áp dụng chỉnh sửa';
+
+  @override
+  String get applyEditsOn =>
+      'Đoạn đang dùng trong project, kèm tốc độ, bộ lọc, xoá phông và âm lượng';
+
+  @override
+  String get applyEditsOff => 'File gốc, nguyên vẹn';
+
+  @override
+  String get exportPngTransparent => 'PNG nền trong suốt';
+
+  @override
+  String get audioSaveHint =>
+      'Thư viện ảnh không lưu âm thanh: hãy chọn thư mục để lưu.';
+
+  @override
+  String get savedFile => 'Đã lưu';
 }

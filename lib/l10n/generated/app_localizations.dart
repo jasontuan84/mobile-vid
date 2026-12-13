@@ -1249,6 +1249,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All'**
   String get allProjects;
+
+  /// No description provided for @toolExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get toolExport;
+
+  /// No description provided for @exportClip.
+  ///
+  /// In en, this message translates to:
+  /// **'Export clip'**
+  String get exportClip;
+
+  /// No description provided for @exportAsVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get exportAsVideo;
+
+  /// No description provided for @exportAsAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio only'**
+  String get exportAsAudio;
+
+  /// No description provided for @applyEdits.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply edits'**
+  String get applyEdits;
+
+  /// No description provided for @applyEditsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'The part in the project, with its speed, filter, chroma key and volume'**
+  String get applyEditsOn;
+
+  /// No description provided for @applyEditsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'The original file, whole'**
+  String get applyEditsOff;
+
+  /// No description provided for @exportPngTransparent.
+  ///
+  /// In en, this message translates to:
+  /// **'PNG with a transparent background'**
+  String get exportPngTransparent;
+
+  /// No description provided for @audioSaveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The gallery takes no sound: pick a folder to save it in.'**
+  String get audioSaveHint;
+
+  /// No description provided for @savedFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get savedFile;
 }
 
 class _AppLocalizationsDelegate

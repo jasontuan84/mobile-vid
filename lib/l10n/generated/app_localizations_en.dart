@@ -655,4 +655,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get allProjects => 'All';
+
+  @override
+  String get toolExport => 'Export';
+
+  @override
+  String get exportClip => 'Export clip';
+
+  @override
+  String get exportAsVideo => 'Video';
+
+  @override
+  String get exportAsAudio => 'Audio only';
+
+  @override
+  String get applyEdits => 'Apply edits';
+
+  @override
+  String get applyEditsOn =>
+      'The part in the project, with its speed, filter, chroma key and volume';
+
+  @override
+  String get applyEditsOff => 'The original file, whole';
+
+  @override
+  String get exportPngTransparent => 'PNG with a transparent background';
+
+  @override
+  String get audioSaveHint =>
+      'The gallery takes no sound: pick a folder to save it in.';
+
+  @override
+  String get savedFile => 'Saved';
 }

@@ -316,5 +316,15 @@
   "searchProjects": "Search by name or tag",
   "noMatches": "No projects match",
   "clearSearch": "Clear search",
-  "allProjects": "All"
+  "allProjects": "All",
+  "toolExport": "Export",
+  "exportClip": "Export clip",
+  "exportAsVideo": "Video",
+  "exportAsAudio": "Audio only",
+  "applyEdits": "Apply edits",
+  "applyEditsOn": "The part in the project, with its speed, filter, chroma key and volume",
+  "applyEditsOff": "The original file, whole",
+  "exportPngTransparent": "PNG with a transparent background",
+  "audioSaveHint": "The gallery takes no sound: pick a folder to save it in.",
+  "savedFile": "Saved"
 }

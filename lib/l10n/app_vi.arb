@@ -191,5 +191,15 @@
   "searchProjects": "Tìm theo tên hoặc tag",
   "noMatches": "Không có project nào khớp",
   "clearSearch": "Xoá tìm kiếm",
-  "allProjects": "Tất cả"
+  "allProjects": "Tất cả",
+  "toolExport": "Xuất",
+  "exportClip": "Xuất clip",
+  "exportAsVideo": "Video",
+  "exportAsAudio": "Chỉ âm thanh",
+  "applyEdits": "Áp dụng chỉnh sửa",
+  "applyEditsOn": "Đoạn đang dùng trong project, kèm tốc độ, bộ lọc, xoá phông và âm lượng",
+  "applyEditsOff": "File gốc, nguyên vẹn",
+  "exportPngTransparent": "PNG nền trong suốt",
+  "audioSaveHint": "Thư viện ảnh không lưu âm thanh: hãy chọn thư mục để lưu.",
+  "savedFile": "Đã lưu"
 }
