@@ -11,6 +11,7 @@ import '../domain/presets.dart';
 import '../domain/project.dart';
 import 'clip_export.dart';
 import 'cover_renderer.dart';
+import 'effect_overlays.dart';
 import 'export_builder.dart';
 import 'media_service.dart';
 import 'text_painter.dart';
@@ -48,6 +49,14 @@ class ExportService {
       );
       textImages[c.id] = png.path;
     }
+
+    // Effect particles, drawn once per loop and repeated by FFmpeg.
+    final overlays = await renderOverlays(
+      project,
+      width: size.width,
+      height: size.height,
+      dir: Directory('${work.path}/fx'),
+    );
 
     final safeName = project.name.replaceAll(RegExp(r'[^\w\- ]'), '').trim();
     final out = File(
@@ -96,6 +105,7 @@ class ExportService {
           ),
           mediaPath: (m) => store.mediaPath(project.id, m),
           textImages: textImages,
+          overlays: overlays,
         );
         try {
           await _run(plan, onProgress);

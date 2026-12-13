@@ -163,6 +163,19 @@ Project withOldFilm(FitMode fit) {
   );
 }
 
+/// The filter names in a filter graph.
+Set<String> filterNames(String graph) {
+  // Quoted expressions may hold commas and semicolons.
+  final plain = graph.replaceAll(RegExp(r"'[^']*'"), "''");
+  final names = <String>{};
+  for (final part in plain.split(RegExp('[,;]'))) {
+    final t = part.replaceAll(RegExp(r'\[[^\]]*\]'), '').trim();
+    final m = RegExp(r'^([a-z0-9_]+)').firstMatch(t);
+    if (m != null) names.add(m.group(1)!);
+  }
+  return names;
+}
+
 String? ffmpegPath() {
   for (final p in [
     '/opt/homebrew/bin/ffmpeg',
@@ -212,30 +225,14 @@ void main() {
       textImages: const {'txt': '/tmp/txt.png'},
     );
     final graph = plan.args[plan.args.indexOf('-filter_complex') + 1];
-    const on = "enable='between(t,1.000,4.000)'";
-    expect(graph, contains('noise=c0s=22:c0f=t:$on'));
-    expect(graph, contains('vignette=angle=0.5600:$on'));
-    expect(graph, contains("hue=b='10*0.0400*("));
-    expect(graph, contains("enable='between(t,1.000,4.000)*lt("));
-    // The app's FFmpeg build is LGPL: no GPL-only filters.
-    const gplOnly = [
-      'eq',
-      'boxblur',
-      'colormatrix',
-      'cropdetect',
-      'delogo',
-      'geq',
-      'histeq',
-      'hqdn3d',
-      'pp',
-      'smartblur',
-      'spp',
-      'stereo3d',
-    ];
-    for (final f in gplOnly) {
-      expect(graph, isNot(matches(RegExp('(^|[,;\\]])$f='))), reason: f);
-    }
-    // Effect clips need no input file.
+    // Cut at 1 s and 4 s (frames 30 and 120 at 30 fps) and joined again.
+    expect(graph, contains('trim=start_frame=0:end_frame=30'));
+    expect(graph, contains('trim=start_frame=30:end_frame=120'));
+    expect(graph, contains('trim=start_frame=120:end_frame=210'));
+    expect(graph, contains('concat=n=3'));
+    expect(graph, contains('noise=c0s=22:c0f=t'));
+    expect(graph, contains('vignette=angle=0.56000'));
+    // Effect clips without particles need no input file.
     final plain = buildExport(
       richProject(FitMode.blur),
       const ExportOptions(
@@ -248,6 +245,36 @@ void main() {
     );
     int inputs(ExportPlan p) => p.args.where((a) => a == '-i').length;
     expect(inputs(plan), inputs(plain));
+  });
+
+  test('every effect uses only filters the app\'s FFmpeg has', () {
+    final have = File('test/media/device_ffmpeg_filters.txt')
+        .readAsLinesSync()
+        .toSet();
+    final film = filterNames(
+      effectGraph(
+        VisualEffect.oldFilm.spec,
+        w: 720,
+        h: 1280,
+        fps: 30,
+        startUs: 0,
+        endUs: s,
+      ),
+    );
+    expect(film, containsAll(['colorchannelmixer', 'hue', 'noise', 'trim']));
+    for (final e in VisualEffect.values) {
+      final graph = effectGraph(
+        e.spec,
+        w: 720,
+        h: 1280,
+        fps: 30,
+        startUs: 0,
+        endUs: s,
+      );
+      for (final name in filterNames(graph)) {
+        expect(have, contains(name), reason: '${e.name} uses $name');
+      }
+    }
   });
 
   test('effect clips survive saving', () {

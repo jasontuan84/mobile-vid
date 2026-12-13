@@ -9,6 +9,8 @@ import '../../../domain/clip_transform.dart';
 import '../../../domain/color_effect.dart';
 import '../../../domain/presets.dart';
 import '../../../domain/project.dart';
+import '../../../domain/visual_effect.dart';
+import '../../../media/effect_painters.dart';
 import '../../../media/text_painter.dart';
 import '../chroma_shader.dart';
 import '../effect_shader.dart';
@@ -137,23 +139,38 @@ class Preview extends StatelessWidget {
         final c = track.clipAt(t);
         final effect = c?.visualEffect;
         if (c == null || effect == null || compareOriginal) continue;
+        final k = c.effectIntensity.clamp(0.0, 1.0);
+        if (k <= 0) continue;
+        final spec = effect.spec.at(k);
+        final seconds = (t - c.startUs) / usPerSecond;
         final filter = VisualEffectShaders.filterFor(
-          effect,
-          c.effectIntensity,
-          t / usPerSecond,
+          spec,
+          seconds,
+          frame.width,
         );
-        if (filter == null) continue;
         // Over everything drawn so far, black included, as the export
         // draws it over its black canvas.
-        final below = [const ColoredBox(color: Colors.black), ...out];
+        Widget below = Stack(
+          fit: StackFit.expand,
+          children: [
+            const ColoredBox(color: Colors.black),
+            ...out,
+          ],
+        );
+        if (filter != null) {
+          below = ImageFiltered(imageFilter: filter, child: below);
+        }
         out
           ..clear()
-          ..add(
-            ImageFiltered(
-              imageFilter: filter,
-              child: Stack(fit: StackFit.expand, children: below),
+          ..add(below);
+        if (spec.overlay != EffectOverlay.none) {
+          out.add(
+            CustomPaint(
+              size: frame,
+              painter: _OverlayPainter(spec.overlay, seconds, k),
             ),
           );
+        }
         continue;
       }
       final isBase = identical(track, base);
@@ -596,4 +613,21 @@ class _CircleClipper extends CustomClipper<Rect> {
   @override
   bool shouldReclip(_CircleClipper old) =>
       old.center != center || old.radius != radius;
+}
+
+/// An effect's particles at [seconds] into the effect.
+class _OverlayPainter extends CustomPainter {
+  const _OverlayPainter(this.overlay, this.seconds, this.k);
+
+  final EffectOverlay overlay;
+  final double seconds;
+  final double k;
+
+  @override
+  void paint(Canvas canvas, Size size) =>
+      paintOverlay(canvas, size, overlay, seconds, k);
+
+  @override
+  bool shouldRepaint(_OverlayPainter old) =>
+      old.overlay != overlay || old.seconds != seconds || old.k != k;
 }

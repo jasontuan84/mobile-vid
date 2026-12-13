@@ -482,6 +482,204 @@ abstract class AppLocalizations {
   /// **'Old film'**
   String get effectOldFilm;
 
+  /// No description provided for @effectBwFilm.
+  ///
+  /// In en, this message translates to:
+  /// **'B&W film'**
+  String get effectBwFilm;
+
+  /// No description provided for @effectFilm8mm.
+  ///
+  /// In en, this message translates to:
+  /// **'8mm'**
+  String get effectFilm8mm;
+
+  /// No description provided for @effectVhs.
+  ///
+  /// In en, this message translates to:
+  /// **'VHS'**
+  String get effectVhs;
+
+  /// No description provided for @effectRetroTv.
+  ///
+  /// In en, this message translates to:
+  /// **'Retro TV'**
+  String get effectRetroTv;
+
+  /// No description provided for @effectNoir.
+  ///
+  /// In en, this message translates to:
+  /// **'Noir'**
+  String get effectNoir;
+
+  /// No description provided for @effectInstant.
+  ///
+  /// In en, this message translates to:
+  /// **'Instant photo'**
+  String get effectInstant;
+
+  /// No description provided for @effectRgbSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'RGB split'**
+  String get effectRgbSplit;
+
+  /// No description provided for @effectGlitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Glitch'**
+  String get effectGlitch;
+
+  /// No description provided for @effectShake.
+  ///
+  /// In en, this message translates to:
+  /// **'Shake'**
+  String get effectShake;
+
+  /// No description provided for @effectEarthquake.
+  ///
+  /// In en, this message translates to:
+  /// **'Earthquake'**
+  String get effectEarthquake;
+
+  /// No description provided for @effectPixelate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pixelate'**
+  String get effectPixelate;
+
+  /// No description provided for @effectEightBit.
+  ///
+  /// In en, this message translates to:
+  /// **'8-bit'**
+  String get effectEightBit;
+
+  /// No description provided for @effectInvert.
+  ///
+  /// In en, this message translates to:
+  /// **'Invert'**
+  String get effectInvert;
+
+  /// No description provided for @effectPopArt.
+  ///
+  /// In en, this message translates to:
+  /// **'Pop art'**
+  String get effectPopArt;
+
+  /// No description provided for @effectMirror.
+  ///
+  /// In en, this message translates to:
+  /// **'Mirror'**
+  String get effectMirror;
+
+  /// No description provided for @effectMirrorVertical.
+  ///
+  /// In en, this message translates to:
+  /// **'Mirror vertical'**
+  String get effectMirrorVertical;
+
+  /// No description provided for @effectKaleidoscope.
+  ///
+  /// In en, this message translates to:
+  /// **'Kaleidoscope'**
+  String get effectKaleidoscope;
+
+  /// No description provided for @effectCyberpunk.
+  ///
+  /// In en, this message translates to:
+  /// **'Cyberpunk'**
+  String get effectCyberpunk;
+
+  /// No description provided for @effectNightVision.
+  ///
+  /// In en, this message translates to:
+  /// **'Night vision'**
+  String get effectNightVision;
+
+  /// No description provided for @effectDisco.
+  ///
+  /// In en, this message translates to:
+  /// **'Disco'**
+  String get effectDisco;
+
+  /// No description provided for @effectStrobe.
+  ///
+  /// In en, this message translates to:
+  /// **'Strobe'**
+  String get effectStrobe;
+
+  /// No description provided for @effectDreamy.
+  ///
+  /// In en, this message translates to:
+  /// **'Dreamy'**
+  String get effectDreamy;
+
+  /// No description provided for @effectSnow.
+  ///
+  /// In en, this message translates to:
+  /// **'Snow'**
+  String get effectSnow;
+
+  /// No description provided for @effectRain.
+  ///
+  /// In en, this message translates to:
+  /// **'Rain'**
+  String get effectRain;
+
+  /// No description provided for @effectFireflies.
+  ///
+  /// In en, this message translates to:
+  /// **'Fireflies'**
+  String get effectFireflies;
+
+  /// No description provided for @effectBubbles.
+  ///
+  /// In en, this message translates to:
+  /// **'Bubbles'**
+  String get effectBubbles;
+
+  /// No description provided for @effectHearts.
+  ///
+  /// In en, this message translates to:
+  /// **'Hearts'**
+  String get effectHearts;
+
+  /// No description provided for @effectConfetti.
+  ///
+  /// In en, this message translates to:
+  /// **'Confetti'**
+  String get effectConfetti;
+
+  /// No description provided for @effectLightLeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Light leak'**
+  String get effectLightLeak;
+
+  /// No description provided for @effectCategoryRetro.
+  ///
+  /// In en, this message translates to:
+  /// **'Retro'**
+  String get effectCategoryRetro;
+
+  /// No description provided for @effectCategoryGlitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Glitch'**
+  String get effectCategoryGlitch;
+
+  /// No description provided for @effectCategoryStylize.
+  ///
+  /// In en, this message translates to:
+  /// **'Stylize'**
+  String get effectCategoryStylize;
+
+  /// No description provided for @effectCategoryParticles.
+  ///
+  /// In en, this message translates to:
+  /// **'Particles & light'**
+  String get effectCategoryParticles;
+
   /// No description provided for @showChannel.
   ///
   /// In en, this message translates to:

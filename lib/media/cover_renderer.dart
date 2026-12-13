@@ -10,6 +10,7 @@ import '../data/project_store.dart';
 import '../domain/color_effect.dart';
 import '../domain/cover.dart';
 import '../domain/project.dart';
+import 'effect_overlays.dart';
 import 'export_builder.dart';
 import 'media_service.dart';
 import 'text_painter.dart';
@@ -132,6 +133,13 @@ class CoverRenderer {
       await png.writeAsBytes(await renderTextClipPng(c, width, height));
       textImages[c.id] = png.path;
     }
+    final overlays = await renderOverlays(
+      frameProject,
+      width: width,
+      height: height,
+      dir: Directory('${work.path}/fx'),
+      atUs: cover.atUs,
+    );
     final out = File('${work.path}/frame.png');
     try {
       await _ffmpeg(
@@ -143,6 +151,7 @@ class CoverRenderer {
           outputPath: out.path,
           mediaPath: (m) => store.mediaPath(project.id, m),
           textImages: textImages,
+          overlays: overlays,
         ).args,
       );
       return await _decode(await out.readAsBytes());
@@ -150,6 +159,8 @@ class CoverRenderer {
       for (final f in [out, ...textImages.values.map(File.new)]) {
         if (await f.exists()) await f.delete();
       }
+      final fx = Directory('${work.path}/fx');
+      if (await fx.exists()) await fx.delete(recursive: true);
     }
   }
 

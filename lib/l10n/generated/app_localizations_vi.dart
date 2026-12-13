@@ -221,6 +221,105 @@ class AppLocalizationsVi extends AppLocalizations {
   String get effectOldFilm => 'Phim cũ';
 
   @override
+  String get effectBwFilm => 'Phim đen trắng';
+
+  @override
+  String get effectFilm8mm => 'Phim 8mm';
+
+  @override
+  String get effectVhs => 'VHS';
+
+  @override
+  String get effectRetroTv => 'TV cổ';
+
+  @override
+  String get effectNoir => 'Noir';
+
+  @override
+  String get effectInstant => 'Ảnh lấy liền';
+
+  @override
+  String get effectRgbSplit => 'Tách màu';
+
+  @override
+  String get effectGlitch => 'Nhiễu sóng';
+
+  @override
+  String get effectShake => 'Rung';
+
+  @override
+  String get effectEarthquake => 'Động đất';
+
+  @override
+  String get effectPixelate => 'Pixel';
+
+  @override
+  String get effectEightBit => '8-bit';
+
+  @override
+  String get effectInvert => 'Âm bản';
+
+  @override
+  String get effectPopArt => 'Pop art';
+
+  @override
+  String get effectMirror => 'Gương';
+
+  @override
+  String get effectMirrorVertical => 'Gương dọc';
+
+  @override
+  String get effectKaleidoscope => 'Vạn hoa';
+
+  @override
+  String get effectCyberpunk => 'Cyberpunk';
+
+  @override
+  String get effectNightVision => 'Nhìn đêm';
+
+  @override
+  String get effectDisco => 'Disco';
+
+  @override
+  String get effectStrobe => 'Chớp nháy';
+
+  @override
+  String get effectDreamy => 'Mơ màng';
+
+  @override
+  String get effectSnow => 'Tuyết rơi';
+
+  @override
+  String get effectRain => 'Mưa';
+
+  @override
+  String get effectFireflies => 'Đom đóm';
+
+  @override
+  String get effectBubbles => 'Bong bóng';
+
+  @override
+  String get effectHearts => 'Trái tim';
+
+  @override
+  String get effectConfetti => 'Pháo giấy';
+
+  @override
+  String get effectLightLeak => 'Lóa sáng';
+
+  @override
+  String get effectCategoryRetro => 'Hoài cổ';
+
+  @override
+  String get effectCategoryGlitch => 'Glitch';
+
+  @override
+  String get effectCategoryStylize => 'Phong cách';
+
+  @override
+  String get effectCategoryParticles => 'Hạt & ánh sáng';
+
+  @override
   String get showChannel => 'Hiện kênh';
 
   @override

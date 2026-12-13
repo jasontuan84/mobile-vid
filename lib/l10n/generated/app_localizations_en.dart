@@ -221,6 +221,105 @@ class AppLocalizationsEn extends AppLocalizations {
   String get effectOldFilm => 'Old film';
 
   @override
+  String get effectBwFilm => 'B&W film';
+
+  @override
+  String get effectFilm8mm => '8mm';
+
+  @override
+  String get effectVhs => 'VHS';
+
+  @override
+  String get effectRetroTv => 'Retro TV';
+
+  @override
+  String get effectNoir => 'Noir';
+
+  @override
+  String get effectInstant => 'Instant photo';
+
+  @override
+  String get effectRgbSplit => 'RGB split';
+
+  @override
+  String get effectGlitch => 'Glitch';
+
+  @override
+  String get effectShake => 'Shake';
+
+  @override
+  String get effectEarthquake => 'Earthquake';
+
+  @override
+  String get effectPixelate => 'Pixelate';
+
+  @override
+  String get effectEightBit => '8-bit';
+
+  @override
+  String get effectInvert => 'Invert';
+
+  @override
+  String get effectPopArt => 'Pop art';
+
+  @override
+  String get effectMirror => 'Mirror';
+
+  @override
+  String get effectMirrorVertical => 'Mirror vertical';
+
+  @override
+  String get effectKaleidoscope => 'Kaleidoscope';
+
+  @override
+  String get effectCyberpunk => 'Cyberpunk';
+
+  @override
+  String get effectNightVision => 'Night vision';
+
+  @override
+  String get effectDisco => 'Disco';
+
+  @override
+  String get effectStrobe => 'Strobe';
+
+  @override
+  String get effectDreamy => 'Dreamy';
+
+  @override
+  String get effectSnow => 'Snow';
+
+  @override
+  String get effectRain => 'Rain';
+
+  @override
+  String get effectFireflies => 'Fireflies';
+
+  @override
+  String get effectBubbles => 'Bubbles';
+
+  @override
+  String get effectHearts => 'Hearts';
+
+  @override
+  String get effectConfetti => 'Confetti';
+
+  @override
+  String get effectLightLeak => 'Light leak';
+
+  @override
+  String get effectCategoryRetro => 'Retro';
+
+  @override
+  String get effectCategoryGlitch => 'Glitch';
+
+  @override
+  String get effectCategoryStylize => 'Stylize';
+
+  @override
+  String get effectCategoryParticles => 'Particles & light';
+
+  @override
   String get showChannel => 'Show channel';
 
   @override

@@ -27,6 +27,21 @@ class ExportPlan {
   final int durationUs;
 }
 
+/// One loop of an effect clip's particles as numbered PNG files
+/// ([pattern] holds `%04d`, numbered from 0), or one picture when [count]
+/// is 1.
+class OverlayFrames {
+  const OverlayFrames({
+    required this.pattern,
+    required this.count,
+    required this.fps,
+  });
+
+  final String pattern;
+  final int count;
+  final int fps;
+}
+
 class ExportOptions {
   const ExportOptions({
     required this.resolution,
@@ -55,6 +70,7 @@ ExportPlan buildExport(
   ExportOptions options, {
   required String Function(String media) mediaPath,
   required Map<String, String> textImages,
+  Map<String, OverlayFrames> overlays = const {},
 }) {
   final total = project.durationUs;
   if (total <= 0) throw ArgumentError('The project is empty');
@@ -65,6 +81,7 @@ ExportPlan buildExport(
     size.height,
     mediaPath: mediaPath,
     textImages: textImages,
+    overlays: overlays,
     // Silent bed, so there is always an audio stream of the full length.
     leading: [
       ['-f', 'lavfi', '-t', _s(total), '-i', 'anullsrc=r=48000:cl=stereo'],
@@ -177,6 +194,7 @@ ExportPlan buildStill(
   required String outputPath,
   required String Function(String media) mediaPath,
   required Map<String, String> textImages,
+  Map<String, OverlayFrames> overlays = const {},
 }) {
   final total = project.durationUs;
   if (total <= 0) throw ArgumentError('The project is empty');
@@ -188,6 +206,7 @@ ExportPlan buildStill(
     height,
     mediaPath: mediaPath,
     textImages: textImages,
+    overlays: overlays,
   );
   g.b.add('[${g.video}]null', 'vout');
   return ExportPlan(
@@ -221,6 +240,7 @@ class _Composite {
     int h, {
     required String Function(String media) mediaPath,
     required Map<String, String> textImages,
+    Map<String, OverlayFrames> overlays = const {},
     List<List<String>> leading = const [],
   }) : b = _GraphBuilder(project, w, h) {
     inputs.addAll(leading);
@@ -266,8 +286,28 @@ class _Composite {
               ]);
             }
           case ClipKind.effect:
-            // Drawn by filters alone.
-            break;
+            // Pixel steps are filters; particles come drawn, as one loop
+            // of pictures repeated, or one picture for a still.
+            final frames = overlays[c.id];
+            if (frames != null) {
+              inputOf[c.id] = addInput([
+                '-framerate',
+                '${frames.fps}',
+                if (frames.count > 1) ...[
+                  '-stream_loop',
+                  '-1',
+                  '-start_number',
+                  '0',
+                ] else ...[
+                  '-loop',
+                  '1',
+                ],
+                '-t',
+                _s(c.durationUs),
+                '-i',
+                frames.pattern,
+              ]);
+            }
         }
       }
     }
@@ -286,9 +326,16 @@ class _Composite {
     for (final track in visual) {
       if (track.kind == ClipKind.effect) {
         // Over everything drawn so far, that is every channel below.
-        for (final c in track.clips) {
-          current = b.visualEffect(current, c);
-        }
+        current = b.effectTrack(current, [
+          for (final c in track.clips)
+            if (c.visualEffect case final effect? when c.effectIntensity > 0)
+              (
+                startUs: c.startUs,
+                endUs: c.endUs,
+                spec: effect.spec.at(c.effectIntensity.clamp(0.0, 1.0)),
+                overlayInput: inputOf[c.id],
+              ),
+        ], totalUs: total);
         continue;
       }
       final isBase = identical(track, baseTrack);
@@ -532,9 +579,8 @@ class _GraphBuilder {
   /// [matrix] as one colorchannelmixer on opaque RGBA: the offsets ride on
   /// the alpha column (alpha is 255), so the sum is clipped once, at the
   /// end, as ColorFilter.matrix does. Clipping before adding the offsets
-  /// would flatten highlights. With [enable], the filter carries that
-  /// timeline option.
-  static String _matrixFilters(ColorMatrix matrix, {String enable = ''}) {
+  /// would flatten highlights.
+  static String _matrixFilters(ColorMatrix matrix) {
     final m = matrix.values;
     String f(double v) => v.toStringAsFixed(5);
     const ch = ['r', 'g', 'b'];
@@ -554,51 +600,195 @@ class _GraphBuilder {
       ],
     ];
     if (!half) {
-      return 'format=rgba,colorchannelmixer=${options.join(':')}$enable';
+      return 'format=rgba,colorchannelmixer=${options.join(':')}';
     }
-    return 'format=rgba64,colorchannelmixer=${options.join(':')}$enable'
-        ',colorchannelmixer=rr=2:gg=2:bb=2$enable,format=rgba';
+    return 'format=rgba64,colorchannelmixer=${options.join(':')}'
+        ',colorchannelmixer=rr=2:gg=2:bb=2,format=rgba';
   }
 
-  /// [source] with effect clip [c] applied while it lasts. Times are the
-  /// timeline's, as in the preview shader.
-  String visualEffect(String source, Clip c) {
-    final k = c.effectIntensity.clamp(0.0, 1.0);
-    final effect = c.visualEffect;
-    if (effect == null || k <= 0) return source;
-    final on = 'between(t,${_s(c.startUs)},${_s(c.endUs)})';
-    final enable = ":enable='$on'";
-    String f(num v) => v.toStringAsFixed(4);
-    switch (effect) {
-      case VisualEffect.oldFilm:
-        final flicker =
-            '${f(OldFilm.flicker * k)}*('
-            '${OldFilm.flickerW1}*sin(2*PI*${OldFilm.flickerHz1}*t)+'
-            '${OldFilm.flickerW2}*sin(2*PI*${OldFilm.flickerHz2}*t))';
-        final steps = [
-          _matrixFilters(OldFilm.colorAt(k), enable: enable),
-          // hue's b is brightness in tenths of full scale. Not eq: that one
-          // is GPL, so the app's FFmpeg build lacks it.
-          "hue=b='10*$flicker'$enable",
-          'noise=c0s=${(OldFilm.grain * k).round()}:c0f=t$enable',
-          'vignette=angle=${f(OldFilm.vignetteAngle * k)}$enable',
-        ];
-        final graded = add('[$source]${steps.join(',')}');
-        // The scratch: a thin light line, placed and shown by the step
-        // number n = floor(t × scratchHz), as the shader does.
-        const n = 'floor(t*${OldFilm.scratchHz})';
-        String frac(num step) => '($n*$step-floor($n*$step))';
-        final lineW = math.max(2, (w / 360).round());
-        final line = add(
-          'color=c=white@${f(OldFilm.scratchAlpha * k)}'
-          ':s=${lineW}x$h:r=${project.fps},format=rgba',
-        );
-        return add(
-          '[$graded][$line]overlay=shortest=1:eval=frame'
-          ":x='W*${frac(OldFilm.placeStep)}':y=0"
-          ":enable='$on*lt(${frac(OldFilm.chanceStep)},${OldFilm.scratchChance})'",
-        );
+  /// [source] (the timeline from 0 to [totalUs]) with [effects] applied,
+  /// each while it lasts; they must not overlap.
+  ///
+  /// The timeline is cut once into whole frames, a piece per effect and per
+  /// gap, and joined again. Laying each effect over a copy of everything
+  /// instead costs twice as much with every effect clip.
+  String effectTrack(
+    String source,
+    List<({int startUs, int endUs, EffectSpec spec, int? overlayInput})>
+    effects, {
+    required int totalUs,
+  }) {
+    int frame(int us) => (us * project.fps / usPerSecond).round();
+    final total = frame(totalUs);
+    final pieces = <(int, int, int?)>[]; // start frame, end frame, effect
+    var at = 0;
+    final sorted = [...effects]..sort((a, b) => a.startUs - b.startUs);
+    for (final (i, e) in sorted.indexed) {
+      final a = math.max(at, frame(e.startUs));
+      final z = math.min(total, frame(e.endUs));
+      if (z <= a) continue;
+      if (a > at) pieces.add((at, a, null));
+      pieces.add((a, z, i));
+      at = z;
     }
+    if (pieces.isEmpty) return source;
+    if (at < total) pieces.add((at, total, null));
+
+    final cuts = [for (var i = 0; i < pieces.length; i++) 'l${_n++}'];
+    _parts.add(
+      pieces.length == 1
+          ? '[$source]null[${cuts.single}]'
+          : '[$source]split=${pieces.length}${cuts.map((c) => '[$c]').join()}',
+    );
+    final joined = <String>[];
+    for (final (i, (a, z, effect)) in pieces.indexed) {
+      // Trimmed, the piece keeps the timeline's times, which the effect's
+      // expressions use; concat wants each to start at 0.
+      var piece = add('[${cuts[i]}]trim=start_frame=$a:end_frame=$z');
+      if (effect != null) {
+        final e = sorted[effect];
+        piece = effectSpec(
+          piece,
+          e.spec,
+          e.startUs,
+          overlayInput: e.overlayInput,
+        );
+      }
+      joined.add(add('[$piece]setsar=1,setpts=PTS-STARTPTS'));
+    }
+    if (joined.length == 1) return joined.single;
+    return add('${joined.map((j) => '[$j]').join()}concat=n=${joined.length}');
+  }
+
+  /// [source], cut to an effect's time (timestamps from the timeline), put
+  /// through every step of [e] in the order of
+  /// lib/domain/visual_effect.dart; [startUs] is when the effect starts.
+  String effectSpec(
+    String source,
+    EffectSpec e,
+    int startUs, {
+    int? overlayInput,
+  }) {
+    final start = _s(startUs);
+    // Seconds into the effect; trim keeps the timeline's timestamps.
+    final T = '(t-$start)';
+    String f(num v) => v.toStringAsFixed(5);
+    String frac(String v) => '($v-floor($v))';
+    var cur = source;
+    void step(String filters) => cur = add('[$cur]$filters');
+
+    if (e.blur * w > 0.05) step('gblur=sigma=${f(e.blur * w)}');
+
+    if (e.shake != Shake.none && e.shakeAmount > 0) {
+      final z = 1 + 2 * e.shakeAmount;
+      final String sx, sy;
+      final hz = f(e.shakeHz);
+      if (e.shake == Shake.smooth) {
+        sx = '0.6*sin(2*PI*$hz*$T)+0.4*sin(2*PI*1.7*$hz*$T+1.3)';
+        sy = '0.6*sin(2*PI*1.3*$hz*$T+0.7)+0.4*sin(2*PI*2.1*$hz*$T+2.1)';
+      } else {
+        final n = 'floor($hz*$T)';
+        final moved = 'lt(${frac('$n*$chanceStep')},$jitterChance)';
+        sx = '$moved*(2*${frac('$n*$placeStep')}-1)';
+        sy = '$moved*(${frac('$n*$jitterYStep')}-0.5)';
+      }
+      step(
+        'scale=${_even(w * z)}:${_even(h * z)},crop=$w:$h'
+        ":x='(iw-ow)/2+${f(e.shakeAmount * w)}*($sx)'"
+        ":y='(ih-oh)/2+${f(e.shakeAmount * h)}*($sy)'",
+      );
+    }
+
+    // The right (or bottom) half shows the other one, flipped.
+    void reflect({required bool across}) {
+      final a = 'l${_n++}', b = 'l${_n++}';
+      _parts.add('[$cur]split[$a][$b]');
+      final half = add(
+        across ? '[$b]crop=iw/2:ih:0:0,hflip' : '[$b]crop=iw:ih/2:0:0,vflip',
+      );
+      cur = add('[$a][$half]overlay=${across ? 'W/2:0' : '0:H/2'}');
+    }
+
+    if (e.mirror == Mirror.horizontal || e.mirror == Mirror.quad) {
+      reflect(across: true);
+    }
+    if (e.mirror == Mirror.vertical || e.mirror == Mirror.quad) {
+      reflect(across: false);
+    }
+
+    final block = (e.pixel * w).round();
+    // In RGB: on 4:2:0, color is averaged over blocks offset from luma's.
+    if (block >= 2) step('format=gbrp,pixelize=w=$block:h=$block');
+
+    final split = (e.rgbSplit * w).round();
+    if (split >= 1) step('rgbashift=rh=$split:bh=${-split}');
+
+    final color = e.color;
+    if (color != null) step(_matrixFilters(color));
+
+    final levels = e.posterize;
+    if (levels > 1) {
+      final lut = "'floor(val*$levels/256)*255/${levels - 1}'";
+      step('lutrgb=r=$lut:g=$lut:b=$lut');
+    }
+
+    final bright = [
+      if (e.flicker > 0)
+        '${f(e.flicker)}*($flickerW1*sin(2*PI*$flickerHz1*$T)'
+            '+$flickerW2*sin(2*PI*$flickerHz2*$T))',
+      if (e.strobe > 0 && e.strobeHz > 0)
+        '${f(e.strobe)}*lt(${frac('$T*${f(e.strobeHz)}')},$strobeDuty)',
+    ];
+    final hue = [
+      if (e.hueSpin > 0) "h='${f(360 * e.hueSpin)}*$T'",
+      // hue's b adds 25.5 × b to 8-bit luma, which spans 219 steps.
+      if (bright.isNotEmpty)
+        "b='${f(255 / 25.5 * 219 / 255)}*(${bright.join('+')})'",
+    ];
+    // Not eq for brightness: that one is GPL, so the app's FFmpeg lacks it.
+    if (hue.isNotEmpty) step('hue=${hue.join(':')}');
+
+    if (e.grain > 0) step('noise=c0s=${e.grain}:c0f=t');
+    // In RGB: on YUV, vignette scales limited range luma, darker than the
+    // preview's scaling of RGB.
+    if (e.vignette > 0) step('format=gbrp,vignette=angle=${f(e.vignette)}');
+
+    if (e.scanlines > 0 && e.scanlineDark > 0) {
+      // A multiple of 4, as in the shader.
+      final spacing = 4 * math.max(1, (e.scanlines * h / 4).round());
+      final thick = spacing ~/ 2;
+      // drawgrid also draws a column at x = 0: draw it in padding and cut
+      // that off. In packed RGB: on 4:2:0 the lines' chroma darkens the
+      // rows between them, and on gbrp they come out darker once turned
+      // back to YUV.
+      step(
+        'format=rgb24,pad=iw+$thick:ih:$thick:0,drawgrid=w=iw:h=$spacing:t=$thick'
+        ':c=black@${f(e.scanlineDark)},crop=iw-$thick:ih:$thick:0',
+      );
+    }
+
+    if (e.scratch > 0) {
+      final n = 'floor($T*$scratchHz)';
+      final lineW = math.max(2, (w / 360).round());
+      final line = add(
+        'color=c=white@${f(e.scratch)}:s=${lineW}x$h:r=${project.fps}'
+        ',format=rgba',
+      );
+      cur = add(
+        '[$cur][$line]overlay=shortest=1:eval=frame'
+        ":x='W*${frac('$n*$placeStep')}':y=0"
+        ":enable='lt(${frac('$n*$chanceStep')},$scratchChance)'",
+      );
+    }
+
+    if (overlayInput != null) {
+      final particles = add(
+        '[$overlayInput:v]scale=$w:$h,format=rgba'
+        ',setpts=PTS-STARTPTS+$start/TB',
+      );
+      cur = add('[$cur][$particles]overlay=eof_action=pass:format=auto');
+    }
+    return cur;
   }
 
   /// Cuts, speeds, levels, fades and delays one clip's sound.
@@ -633,6 +823,34 @@ class _GraphBuilder {
     steps.add('atempo=${s.toStringAsFixed(4)}');
     return steps;
   }
+}
+
+/// A graph that applies [spec] to input 0 (a [w]×[h] picture at [fps])
+/// from [startUs] to [endUs]; its result is labelled `out`. For tests.
+String effectGraph(
+  EffectSpec spec, {
+  required int w,
+  required int h,
+  required int fps,
+  required int startUs,
+  required int endUs,
+}) {
+  final b = _GraphBuilder(
+    Project(
+      id: 'fx',
+      name: 'fx',
+      createdAt: DateTime.utc(2026),
+      updatedAt: DateTime.utc(2026),
+      fps: fps,
+    ),
+    w,
+    h,
+  );
+  final result = b.effectTrack('0:v', [
+    (startUs: startUs, endUs: endUs, spec: spec, overlayInput: null),
+  ], totalUs: endUs);
+  b.add('[$result]null', 'out');
+  return b.graph;
 }
 
 /// A clip's color effect as FFmpeg filters, or null without one.
