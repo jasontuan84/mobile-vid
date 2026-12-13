@@ -96,8 +96,9 @@ class SheetHeader extends StatelessWidget {
   );
 }
 
-class _LabeledSlider extends StatelessWidget {
-  const _LabeledSlider({
+class LabeledSlider extends StatelessWidget {
+  const LabeledSlider({
+    super.key,
     required this.label,
     required this.value,
     required this.min,
@@ -266,7 +267,7 @@ class _EffectsSheetState extends State<EffectsSheet> {
           ),
         ),
         const SizedBox(height: 8),
-        _LabeledSlider(
+        LabeledSlider(
           label: l10n.intensity,
           value: _intensity * 100,
           min: 0,
@@ -436,7 +437,7 @@ class _TransitionSheetState extends State<TransitionSheet> {
           ],
         ),
         if (_spec != null)
-          _LabeledSlider(
+          LabeledSlider(
             label: l10n.duration,
             value: _spec!.durationUs / usPerSecond,
             min: minTransitionUs / usPerSecond,
@@ -498,7 +499,7 @@ class _VolumeSheetState extends State<VolumeSheet> {
       mainAxisSize: MainAxisSize.min,
       children: [
         SheetHeader(title: l10n.volume),
-        _LabeledSlider(
+        LabeledSlider(
           label: l10n.volume,
           value: c.volume * 100,
           min: 0,
@@ -509,7 +510,7 @@ class _VolumeSheetState extends State<VolumeSheet> {
               set((c) => c.copyWith(volume: v / 100, muted: false)),
         ),
         if (maxFade > 0) ...[
-          _LabeledSlider(
+          LabeledSlider(
             label: l10n.fadeIn,
             value: c.fadeInUs / usPerSecond,
             min: 0,
@@ -518,7 +519,7 @@ class _VolumeSheetState extends State<VolumeSheet> {
             onChanged: (v) =>
                 set((c) => c.copyWith(fadeInUs: (v * usPerSecond).round())),
           ),
-          _LabeledSlider(
+          LabeledSlider(
             label: l10n.fadeOut,
             value: c.fadeOutUs / usPerSecond,
             min: 0,
@@ -580,7 +581,7 @@ class _SpeedSheetState extends State<SpeedSheet> {
             ],
           ),
         ),
-        _LabeledSlider(
+        LabeledSlider(
           label: l10n.speed,
           value: _speed,
           min: 0.25,
@@ -608,17 +609,6 @@ class TextSheet extends StatefulWidget {
 }
 
 class _TextSheetState extends State<TextSheet> {
-  static const _colors = [
-    0xFFFFFFFF,
-    0xFF000000,
-    0xFFF07A68,
-    0xFFF5C542,
-    0xFF45C2AC,
-    0xFF5B95D6,
-    0xFFB4A6F7,
-    0xFFE7B7C9,
-  ];
-
   late final _controller = TextEditingController(text: _clip.text);
 
   Clip get _clip => widget.editor.project.find(widget.clipId)!.clip;
@@ -661,13 +651,51 @@ class _TextSheetState extends State<TextSheet> {
           ),
         ),
         const SizedBox(height: 8),
-        _LabeledSlider(
+        TextStyleControls(
+          style: style,
+          onChanged: (next) => _style((_) => next),
+        ),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+}
+
+/// Size, color and backdrop of text: for text clips and the cover title.
+class TextStyleControls extends StatelessWidget {
+  const TextStyleControls({
+    super.key,
+    required this.style,
+    required this.onChanged,
+  });
+
+  static const colors = [
+    0xFFFFFFFF,
+    0xFF000000,
+    0xFFF07A68,
+    0xFFF5C542,
+    0xFF45C2AC,
+    0xFF5B95D6,
+    0xFFB4A6F7,
+    0xFFE7B7C9,
+  ];
+
+  final TextStyleSpec style;
+  final ValueChanged<TextStyleSpec> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        LabeledSlider(
           label: l10n.textSize,
           value: style.sizeFraction * 100,
           min: 2,
           max: 16,
           display: '${(style.sizeFraction * 100).round()}',
-          onChanged: (v) => _style((s) => s.copyWith(sizeFraction: v / 100)),
+          onChanged: (v) => onChanged(style.copyWith(sizeFraction: v / 100)),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
@@ -689,14 +717,14 @@ class _TextSheetState extends State<TextSheet> {
                   spacing: 6,
                   runSpacing: 6,
                   children: [
-                    for (final c in _colors)
+                    for (final c in colors)
                       Semantics(
                         button: true,
                         selected: style.color == c,
                         label: '#${c.toRadixString(16).substring(2)}',
                         child: InkWell(
                           customBorder: const CircleBorder(),
-                          onTap: () => _style((s) => s.copyWith(color: c)),
+                          onTap: () => onChanged(style.copyWith(color: c)),
                           child: Container(
                             width: 32,
                             height: 32,
@@ -724,9 +752,8 @@ class _TextSheetState extends State<TextSheet> {
           title: Text(l10n.textBackground),
           value: style.background >> 24 != 0,
           onChanged: (v) =>
-              _style((s) => s.copyWith(background: v ? 0xB3000000 : 0)),
+              onChanged(style.copyWith(background: v ? 0xB3000000 : 0)),
         ),
-        const SizedBox(height: 8),
       ],
     );
   }
