@@ -257,7 +257,7 @@ abstract class AppLocalizations {
   /// No description provided for @newProjectSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Start from your videos & photos'**
+  /// **'Start with a blank project'**
   String get newProjectSubtitle;
 
   /// No description provided for @projectsCount.
@@ -775,6 +775,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Move the playhead inside the clip to split it'**
   String get splitUnavailable;
+
+  /// No description provided for @deleteClipTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this clip?'**
+  String get deleteClipTitle;
+
+  /// No description provided for @deleteClipBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The clip is removed from the timeline. You can undo this.'**
+  String get deleteClipBody;
 
   /// No description provided for @clipDeleted.
   ///

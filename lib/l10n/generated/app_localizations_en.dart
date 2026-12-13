@@ -93,7 +93,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newProject => 'New Project';
 
   @override
-  String get newProjectSubtitle => 'Start from your videos & photos';
+  String get newProjectSubtitle => 'Start with a blank project';
 
   @override
   String projectsCount(int count) {
@@ -369,6 +369,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get splitUnavailable =>
       'Move the playhead inside the clip to split it';
+
+  @override
+  String get deleteClipTitle => 'Delete this clip?';
+
+  @override
+  String get deleteClipBody =>
+      'The clip is removed from the timeline. You can undo this.';
 
   @override
   String get clipDeleted => 'Clip deleted';

@@ -5,11 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/services.dart';
 import '../../data/project_store.dart';
-import '../../domain/presets.dart';
 import '../../domain/project.dart';
-import '../../domain/timeline_ops.dart';
 import '../../l10n/generated/app_localizations.dart';
-import '../../media/importer.dart';
 import '../editor/editor_page.dart';
 import '../editor/widgets/format.dart';
 import '../settings/settings_page.dart';
@@ -40,7 +37,11 @@ class _HomePageState extends State<HomePage> {
     return list;
   }
 
-  void _reload() => setState(() => _projects = _load());
+  void _reload() {
+    setState(() {
+      _projects = _load();
+    });
+  }
 
   Future<void> _open(Project project) async {
     await Navigator.of(context).push(
@@ -53,48 +54,9 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _newProject() async {
     final l10n = AppLocalizations.of(context);
-    final services = ServicesScope.of(context);
-    final paths = await pickMedia(PickKind.visual);
-    if (paths.isEmpty || !mounted) return;
-
-    final project = await runWithProgress(context, l10n.importing, () async {
-      var p = await services.store.create(l10n.untitledProject);
-      final clips = <Clip>[];
-      var failed = 0;
-      for (final path in paths) {
-        try {
-          clips.add(await importAsClip(services.media, p.id, path));
-        } on Object {
-          failed++;
-        }
-      }
-      final first = clips.where((c) => c.mediaWidth != null).firstOrNull;
-      if (first != null) {
-        p = p.copyWith(
-          aspect: AspectPreset.closestTo(first.mediaWidth!, first.mediaHeight!),
-        );
-      }
-      final visual = [
-        for (final c in clips)
-          if (c.kind != ClipKind.audio) c,
-      ];
-      final audio = [
-        for (final c in clips)
-          if (c.kind == ClipKind.audio) c,
-      ];
-      p = appendToMainTrack(p, visual, newId());
-      for (final a in audio) {
-        p = addClip(p, a, newTrackId: newId()).project;
-      }
-      await services.store.save(p);
-      return (project: p, failed: failed);
-    });
-    if (!mounted) return;
-    if (project == null || project.failed > 0) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.importFailed)));
-    }
-    if (project != null) await _open(project.project);
+    final project = await ServicesScope.of(context).store
+        .create(l10n.untitledProject);
+    if (mounted) await _open(project);
   }
 
   @override

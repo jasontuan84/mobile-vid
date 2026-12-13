@@ -32,6 +32,13 @@ class PreviewEngine extends ChangeNotifier {
   bool get playing => _playing;
 
   int _playFromUs = 0;
+
+  /// False from play or seek until the video on screen is running, so the
+  /// clock and the sound wait for the picture instead of running ahead.
+  bool _clockLive = false;
+
+  /// Longest wait for a video to start before the clock runs anyway.
+  static const _startWaitUs = 1000 * 1000;
   final _videos = <String, _VideoSlot>{};
   final _audios = <String, _AudioSlot>{};
   Timer? _driftTimer;
@@ -54,6 +61,7 @@ class PreviewEngine extends ChangeNotifier {
     if (_playing) return;
     if (position.value >= _project.durationUs) position.value = 0;
     _playing = true;
+    _clockLive = false;
     _playFromUs = position.value;
     _ticker.start();
     _driftTimer = Timer.periodic(
@@ -81,6 +89,7 @@ class PreviewEngine extends ChangeNotifier {
     position.value = t;
     if (_playing) {
       _ticker.stop();
+      _clockLive = false;
       _playFromUs = t;
       _ticker.start();
     }
@@ -88,15 +97,73 @@ class PreviewEngine extends ChangeNotifier {
   }
 
   void _onTick(Duration elapsed) {
-    final t = _playFromUs + elapsed.inMicroseconds;
+    if (!_clockLive) {
+      final waited = elapsed.inMicroseconds;
+      if (_leadSample() != null ||
+          !_videoShownAt(position.value) ||
+          waited > _startWaitUs) {
+        _clockLive = true;
+        _playFromUs = position.value - waited;
+        _sync();
+      } else {
+        // Hold the playhead while the player starts.
+        _sync();
+        return;
+      }
+    }
+    var t = _playFromUs + elapsed.inMicroseconds;
+    // The clock follows the video on screen rather than forcing the video
+    // to chase the clock: a seek stalls the picture and drops its sound.
+    final lead = _leadSample();
+    if (lead != null) {
+      final err = lead - t;
+      if (err.abs() < _resyncUs) {
+        final step = err ~/ 2;
+        _playFromUs += step;
+        t += step;
+      }
+    }
     final end = _project.durationUs;
     if (t >= end) {
       position.value = end;
       pause();
       return;
     }
-    position.value = t;
+    // Never step back while playing: hold the playhead until the video
+    // catches up.
+    if (t > position.value) position.value = t;
     _sync();
+  }
+
+  bool _videoShownAt(int t) => _project.tracks.any(
+    (track) =>
+        track.kind == ClipKind.video &&
+        !track.hidden &&
+        track.clips.any((c) => c.media != null && c.containsUs(t)),
+  );
+
+  /// Beyond this the players are re-seeked instead of followed.
+  static const _resyncUs = 1500 * 1000;
+
+  /// Timeline time of the lowest playing video, when its player reported a
+  /// new position since the last frame.
+  int? _leadSample() {
+    final t = position.value;
+    for (final track in _project.tracks) {
+      if (track.kind != ClipKind.video || track.hidden) continue;
+      for (final c in track.clips) {
+        if (!c.containsUs(t)) continue;
+        final slot = _videos[c.id];
+        if (slot == null || !slot.ready || slot.seeking) continue;
+        final v = slot.controller.value;
+        if (!v.isPlaying || v.isBuffering) continue;
+        final pos = v.position.inMicroseconds;
+        if (pos == slot.lastSample) return null;
+        slot.lastSample = pos;
+        return c.startUs + ((pos - c.sourceInUs) / c.speed).round();
+      }
+    }
+    return null;
   }
 
   void _onProjectChanged() {
@@ -165,10 +232,18 @@ class PreviewEngine extends ChangeNotifier {
     final pos = ctrl.value.position.inMicroseconds;
     if (_playing && active) {
       if (!ctrl.value.isPlaying) {
-        slot.seek(desired);
+        // A preloaded player already waits on the right frame; a seek
+        // here would only delay the start.
+        if (slot.seeking || (pos - desired).abs() > 100000) {
+          slot.seek(desired);
+        }
         ctrl.setPlaybackSpeed(c.speed);
         ctrl.play();
-      } else if ((pos - desired).abs() > 250000) {
+      } else if (!slot.seeking &&
+          slot.sinceSeekMs > 1000 &&
+          (pos - desired).abs() > _driftLimitUs(track)) {
+        // Only a player far off is re-seeked, and not again until the last
+        // seek has had time to settle.
         slot.seek(desired);
       }
     } else {
@@ -183,6 +258,16 @@ class PreviewEngine extends ChangeNotifier {
       }
     }
     slot.setVolume(math.min(1, _gain(track, c, t)));
+  }
+
+  /// The lowest video channel leads the clock, so only a big jump moves
+  /// it; videos above it follow within a few frames.
+  int _driftLimitUs(Track track) {
+    final lead = _project.tracks.firstWhere(
+      (t) => t.kind == ClipKind.video && !t.hidden,
+      orElse: () => track,
+    );
+    return identical(lead, track) ? _resyncUs : 400 * 1000;
   }
 
   _VideoSlot _createVideo(Clip c) {
@@ -209,15 +294,17 @@ class PreviewEngine extends ChangeNotifier {
     final active = c.containsUs(t);
     final desired = c.sourceAt(t);
     slot.setVolume(math.min(1, _gain(track, c, t)));
-    if (_playing && active) {
+    if (_playing && active && _clockLive) {
       if (!slot.playing) {
         slot.playing = true;
+        slot.startedAt.reset();
+        slot.startedAt.start();
         slot.player.setPlaybackRate(c.speed);
         slot.player.seek(Duration(microseconds: desired)).then((_) {
           if (slot.playing && !slot.disposed) slot.player.resume();
         });
       }
-    } else if (slot.playing) {
+    } else if (slot.playing && !(_playing && active)) {
       slot.playing = false;
       slot.player.pause();
     }
@@ -243,12 +330,17 @@ class PreviewEngine extends ChangeNotifier {
     final t = position.value;
     for (final entry in _audios.entries.toList()) {
       final slot = entry.value;
-      if (!slot.playing) continue;
+      // A player needs a moment to start; judge it once it runs.
+      if (!slot.playing || slot.startedAt.elapsedMilliseconds < 1500) continue;
       final c = _project.find(entry.key)?.clip;
       if (c == null) continue;
+      // Near its end a clip is about to stop anyway, and a finished player
+      // reports 0.
+      if (c.endUs - t < 300000) continue;
       final pos = await slot.player.getCurrentPosition();
-      if (pos == null || slot.disposed) continue;
-      if ((pos.inMicroseconds - c.sourceAt(t)).abs() > 120000) {
+      if (pos == null || pos == Duration.zero || slot.disposed) continue;
+      // Small drift is inaudible; a seek is not.
+      if ((pos.inMicroseconds - c.sourceAt(t)).abs() > 250000) {
         await slot.player.seek(
           Duration(microseconds: c.sourceAt(position.value)),
         );
@@ -312,8 +404,19 @@ class _VideoSlot {
   bool _seeking = false;
   int? _pending;
   double _volume = -1;
+  final _sinceSeek = Stopwatch()..start();
+
+  /// Last position read for the clock, to spot fresh reports.
+  int? lastSample;
+
+  /// Whether a seek is running or queued; the position is stale meanwhile.
+  bool get seeking => _seeking || _pending != null;
+
+  int get sinceSeekMs => _sinceSeek.elapsedMilliseconds;
 
   void seek(int us) {
+    _sinceSeek.reset();
+    lastSample = null;
     if (_seeking) {
       _pending = us;
       return;
@@ -343,6 +446,7 @@ class _AudioSlot {
   bool playing = false;
   bool disposed = false;
   double _volume = -1;
+  final startedAt = Stopwatch();
 
   void setVolume(double v) {
     if ((v - _volume).abs() < 0.02) return;

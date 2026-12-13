@@ -79,6 +79,21 @@ enum TransitionType {
 const audioBitratesKbps = [96, 128, 192, 256, 320];
 const frameRates = [24, 30, 60];
 
+/// Video file extensions accepted on import.
+const importVideoExtensions = ['mp4', 'mov', 'm4v', '3gp', 'mkv', 'webm'];
+
+/// Photo file extensions accepted on import.
+const importImageExtensions = [
+  'jpg',
+  'jpeg',
+  'png',
+  'webp',
+  'heic',
+  'heif',
+  'gif',
+  'bmp',
+];
+
 /// Audio file extensions accepted on import.
 const importAudioExtensions = [
   'mp3',

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:file_picker/file_picker.dart';
 
 import '../data/project_store.dart';
@@ -9,14 +11,31 @@ enum PickKind { visual, video, photo, audio }
 
 /// Picks files with the system picker. Returns their paths, or an empty
 /// list if the user cancels.
+///
+/// On Android every kind opens the document browser, which shows all
+/// folders (Downloads, SD card, cloud drives) and needs no storage
+/// permission. The image and video types would open the Photo Picker
+/// instead, which lists only the gallery. iOS keeps the Photos library for
+/// pictures and videos.
 Future<List<String>> pickMedia(PickKind kind, {bool multiple = true}) async {
-  final type = switch (kind) {
-    PickKind.visual => FileType.media,
-    PickKind.video => FileType.video,
-    PickKind.photo => FileType.image,
-    PickKind.audio => FileType.custom,
-  };
-  final extensions = kind == PickKind.audio ? importAudioExtensions : null;
+  final FileType type;
+  final List<String>? extensions;
+  if (kind == PickKind.audio || Platform.isAndroid) {
+    type = FileType.custom;
+    extensions = switch (kind) {
+      PickKind.visual => [...importVideoExtensions, ...importImageExtensions],
+      PickKind.video => importVideoExtensions,
+      PickKind.photo => importImageExtensions,
+      PickKind.audio => importAudioExtensions,
+    };
+  } else {
+    type = switch (kind) {
+      PickKind.visual => FileType.media,
+      PickKind.video => FileType.video,
+      PickKind.photo || PickKind.audio => FileType.image,
+    };
+    extensions = null;
+  }
   final files = multiple
       ? await FilePicker.pickFiles(type: type, allowedExtensions: extensions)
       : [?await FilePicker.pickFile(type: type, allowedExtensions: extensions)];
@@ -79,14 +98,5 @@ Future<Clip> importAsClip(
 /// photos by their extension.
 bool _isStill(String path) {
   final p = path.toLowerCase();
-  return [
-    '.jpg',
-    '.jpeg',
-    '.png',
-    '.webp',
-    '.heic',
-    '.heif',
-    '.gif',
-    '.bmp',
-  ].any(p.endsWith);
+  return importImageExtensions.any((e) => p.endsWith('.$e'));
 }

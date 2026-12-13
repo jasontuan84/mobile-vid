@@ -46,7 +46,7 @@
   },
   "linkOpenFailed": "Could not open the link",
   "newProject": "New Project",
-  "newProjectSubtitle": "Start from your videos & photos",
+  "newProjectSubtitle": "Start with a blank project",
   "projectsCount": "Projects · {count}",
   "@projectsCount": {
     "placeholders": {
@@ -175,6 +175,8 @@
   "extracting": "Extracting audio…",
   "noAudioInVideo": "This video has no sound",
   "splitUnavailable": "Move the playhead inside the clip to split it",
+  "deleteClipTitle": "Delete this clip?",
+  "deleteClipBody": "The clip is removed from the timeline. You can undo this.",
   "clipDeleted": "Clip deleted",
   "aspectRatio": "Aspect ratio",
   "whenMediaDoesntMatch": "When media doesn't match",

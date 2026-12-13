@@ -509,22 +509,40 @@ class _TimelineState extends State<Timeline>
         child: const IgnorePointer(child: ColoredBox(color: Colors.white)),
       ),
       Positioned(
-        left: _center - 7,
+        left: _center - 6,
         top: 0,
-        width: 14,
-        height: 10,
+        width: 12,
+        height: 9,
         child: const IgnorePointer(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(7)),
-            ),
-          ),
+          child: CustomPaint(painter: _PlayheadCapPainter()),
         ),
       ),
     ]);
     return Stack(clipBehavior: ui.Clip.hardEdge, children: children);
   }
+}
+
+/// A small downward triangle on top of the playhead line.
+class _PlayheadCapPainter extends CustomPainter {
+  const _PlayheadCapPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width / 2, size.height)
+      ..close();
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = Colors.white
+        ..isAntiAlias = true,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_PlayheadCapPainter oldDelegate) => false;
 }
 
 class _TrackHeader extends StatelessWidget {

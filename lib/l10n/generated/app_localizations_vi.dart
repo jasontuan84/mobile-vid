@@ -93,7 +93,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get newProject => 'Dự án mới';
 
   @override
-  String get newProjectSubtitle => 'Bắt đầu từ video và ảnh của bạn';
+  String get newProjectSubtitle => 'Bắt đầu với một dự án trống';
 
   @override
   String projectsCount(int count) {
@@ -367,6 +367,13 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get splitUnavailable => 'Đưa thanh dóng vào trong clip để tách';
+
+  @override
+  String get deleteClipTitle => 'Xoá clip này?';
+
+  @override
+  String get deleteClipBody =>
+      'Clip sẽ bị gỡ khỏi timeline. Bạn có thể hoàn tác sau.';
 
   @override
   String get clipDeleted => 'Đã xoá clip';

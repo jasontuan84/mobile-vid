@@ -57,7 +57,11 @@ class ProjectStore {
         out.add(
           ProjectSummary(
             project: project,
-            thumbnail: await thumb.exists() ? thumb : null,
+            // A cover left over from clips that were since deleted is
+            // not shown.
+            thumbnail: _hasVisual(project) && await thumb.exists()
+                ? thumb
+                : null,
           ),
         );
       } on Object {
@@ -131,3 +135,9 @@ class ProjectStore {
     }
   }
 }
+
+bool _hasVisual(Project p) => p.tracks.any(
+  (t) =>
+      (t.kind == ClipKind.video || t.kind == ClipKind.image) &&
+      t.clips.any((c) => c.media != null),
+);

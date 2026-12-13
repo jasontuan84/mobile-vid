@@ -279,14 +279,45 @@ class _EditorBody extends StatelessWidget {
     }
   }
 
-  void _delete(BuildContext context) {
+  Future<void> _delete(BuildContext context) async {
     final l10n = AppLocalizations.of(context);
+    engine.pause();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        final scheme = Theme.of(context).colorScheme;
+        return AlertDialog(
+          icon: const Icon(Icons.delete_outline),
+          title: Text(l10n.deleteClipTitle),
+          content: Text(l10n.deleteClipBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: scheme.error,
+                foregroundColor: scheme.onError,
+              ),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l10n.delete),
+            ),
+          ],
+        );
+      },
+    );
+    if (ok != true || !context.mounted) return;
     editor.deleteSelected();
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           content: Text(l10n.clipDeleted),
+          // A snackbar with an action stays open by default; close it on
+          // its own so it does not cover the toolbar.
+          persist: false,
+          duration: const Duration(seconds: 4),
           action: SnackBarAction(label: l10n.undo, onPressed: editor.undo),
         ),
       );

@@ -203,6 +203,9 @@ class EditorController extends ChangeNotifier {
   /// a video channel when [kind] is video or photo, music to audio.
   Future<int> importAt(List<String> paths, int atUs) async {
     var p = _project;
+    // A blank project takes the shape of the first photo or video added.
+    var adoptAspect =
+        p.allClips.isEmpty && p.aspect == AspectPreset.portrait9x16;
     var at = atUs;
     var failed = 0;
     String? lastId;
@@ -214,6 +217,12 @@ class EditorController extends ChangeNotifier {
           path,
           startUs: at,
         );
+        if (adoptAspect && clip.mediaWidth != null) {
+          p = p.copyWith(
+            aspect: AspectPreset.closestTo(clip.mediaWidth!, clip.mediaHeight!),
+          );
+          adoptAspect = false;
+        }
         final added = addClip(p, clip, newTrackId: newId());
         p = added.project;
         lastId = clip.id;
@@ -367,7 +376,18 @@ class EditorController extends ChangeNotifier {
           null,
           (a, c) => a == null || c.startUs < a.startUs ? c : a,
         );
-    if (first == null) return;
+    if (first == null) {
+      // Nothing left to show: drop the old cover so Home shows the
+      // placeholder instead of a clip that is no longer in the project.
+      _thumbKey = null;
+      final thumb = services.store.thumbnailFile(_project.id);
+      try {
+        if (await thumb.exists()) await thumb.delete();
+      } on Object {
+        // A stale cover is only cosmetic.
+      }
+      return;
+    }
     final key = '${first.media}@${first.sourceInUs}';
     if (key == _thumbKey) return;
     _thumbKey = key;
