@@ -976,11 +976,10 @@ class _Toolbar extends StatelessWidget {
         _Tool(Icons.delete_outline, l10n.delete, onDelete, color: Brand.coral),
       ];
     }
-    // Icon and label are about 43 dp tall; this leaves 7 to 8 dp above and
-    // below, still a comfortable 58 dp target, and gives the rest to the
-    // timeline.
+    // Icon and label are about 36 dp tall; this leaves 7 dp above and
+    // below, still a 50 dp target, and gives the rest to the timeline.
     return Container(
-      height: 58,
+      height: 50,
       decoration: const BoxDecoration(
         color: Brand.surface,
         border: Border(top: BorderSide(color: Brand.outline)),
@@ -1041,7 +1040,7 @@ class _Tool extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    width: 68,
+    width: 62,
     child: InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
@@ -1050,15 +1049,15 @@ class _Tool extends StatelessWidget {
         children: [
           RotatedBox(
             quarterTurns: quarterTurns,
-            child: Icon(icon, color: color ?? Brand.text),
+            child: Icon(icon, size: 20, color: color ?? Brand.text),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 3),
           Text(
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 11.5,
+              fontSize: 10.5,
               fontWeight: FontWeight.w500,
               color: color ?? Brand.text,
             ),
