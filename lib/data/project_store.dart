@@ -29,11 +29,19 @@ class ProjectSummary {
 /// <root>/<id>/thumb.jpg
 /// <root>/<id>/media/...      imported files, extracted audio, text images
 /// <root>/<id>/cache/...      thumbnails and waveforms of media
+/// <root>/index.json          each project's last edit, for the home list
 /// ```
+///
+/// The home list reads [ids], which come from the index alone, and then
+/// loads only the projects it shows, a page at a time with [summaries].
 class ProjectStore {
   ProjectStore(this.root);
 
   final Directory root;
+
+  /// Last edit of each project, by id. Kept in memory once read.
+  Map<String, DateTime>? _index;
+  File get _indexFile => File('${root.path}/index.json');
 
   Directory dir(String id) => Directory('${root.path}/$id');
   Directory mediaDir(String id) => Directory('${dir(id).path}/media');
@@ -45,12 +53,40 @@ class ProjectStore {
   String mediaPath(String projectId, String media) =>
       '${mediaDir(projectId).path}/$media';
 
-  Future<List<ProjectSummary>> list() async {
+  /// Every project's id, last edited first. Reads only the index, plus
+  /// the project files it does not know yet (made by an older version or
+  /// copied in), and forgets projects whose folder is gone.
+  Future<List<String>> ids() async {
+    final index = await _readIndex();
     if (!await root.exists()) return [];
-    final out = <ProjectSummary>[];
+    final found = <String>{};
+    var changed = false;
     await for (final entry in root.list()) {
       if (entry is! Directory) continue;
       final id = entry.uri.pathSegments.where((s) => s.isNotEmpty).last;
+      if (index.containsKey(id)) {
+        found.add(id);
+        continue;
+      }
+      try {
+        index[id] = (await load(id)).updatedAt;
+        found.add(id);
+        changed = true;
+      } on Object {
+        // A folder without a readable project.json is skipped.
+      }
+    }
+    final before = index.length;
+    index.removeWhere((id, _) => !found.contains(id));
+    if (changed || index.length != before) await _writeIndex();
+    return index.keys.toList()..sort((a, b) => index[b]!.compareTo(index[a]!));
+  }
+
+  /// The projects with these [ids], in that order. One that cannot be read
+  /// is left out.
+  Future<List<ProjectSummary>> summaries(Iterable<String> ids) async {
+    final out = <ProjectSummary>[];
+    for (final id in ids) {
       try {
         final project = await load(id);
         final thumb = thumbnailFile(id);
@@ -65,11 +101,54 @@ class ProjectStore {
           ),
         );
       } on Object {
-        // A folder without a readable project.json is skipped.
+        // Deleted or broken since the ids were read.
       }
     }
-    out.sort((a, b) => b.project.updatedAt.compareTo(a.project.updatedAt));
     return out;
+  }
+
+  Future<Map<String, DateTime>> _readIndex() async {
+    if (_index != null) return _index!;
+    final index = <String, DateTime>{};
+    try {
+      final json =
+          jsonDecode(await _indexFile.readAsString()) as Map<String, Object?>;
+      for (final e in json.entries) {
+        final t = DateTime.tryParse(e.value as String? ?? '');
+        if (t != null) index[e.key] = t;
+      }
+    } on Object {
+      // Missing or broken: rebuilt from the project files by [ids].
+    }
+    return _index = index;
+  }
+
+  /// Index writes run one after another, so two never share the temp file.
+  Future<void> _writing = Future.value();
+
+  Future<void> _writeIndex() =>
+      _writing = _writing.then((_) => _doWriteIndex(), onError: (_) {});
+
+  Future<void> _doWriteIndex() async {
+    final index = _index;
+    if (index == null) return;
+    await root.create(recursive: true);
+    final tmp = File('${_indexFile.path}.tmp');
+    await tmp.writeAsString(
+      jsonEncode({
+        for (final e in index.entries) e.key: e.value.toIso8601String(),
+      }),
+      flush: true,
+    );
+    await tmp.rename(_indexFile.path);
+  }
+
+  /// Records a project's last edit, writing the index only on a change.
+  Future<void> _touch(Project p) async {
+    final index = await _readIndex();
+    if (index[p.id] == p.updatedAt) return;
+    index[p.id] = p.updatedAt;
+    await _writeIndex();
   }
 
   Future<Project> load(String id) async {
@@ -84,6 +163,7 @@ class ProjectStore {
     final tmp = File('${file.path}.tmp');
     await tmp.writeAsString(jsonEncode(project.toJson()), flush: true);
     await tmp.rename(file.path);
+    await _touch(project);
   }
 
   Future<Project> create(String name) async {
@@ -121,6 +201,8 @@ class ProjectStore {
   Future<void> delete(String id) async {
     final d = dir(id);
     if (await d.exists()) await d.delete(recursive: true);
+    final index = await _readIndex();
+    if (index.remove(id) != null) await _writeIndex();
   }
 
   static Future<void> _copyDir(Directory from, Directory to) async {

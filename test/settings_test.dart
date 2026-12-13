@@ -25,10 +25,15 @@ Future<SettingsController> pumpApp(
   await tester.pumpWidget(
     MobileVidApp(settingsController: controller, services: services),
   );
-  // The home page lists projects from disk; let that real I/O finish.
-  await tester.runAsync(
-    () => Future<void>.delayed(const Duration(milliseconds: 200)),
-  );
+  // The home page lists projects from disk in a few steps; let each step's
+  // real I/O finish until its spinner is gone.
+  for (var i = 0; i < 20; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump();
+    if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
+  }
   await tester.pumpAndSettle();
   return controller;
 }

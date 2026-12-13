@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -19,28 +20,61 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
+/// Projects load a page at a time as the list scrolls.
+const _pageSize = 20;
+
 class _HomePageState extends State<HomePage> {
-  Future<List<ProjectSummary>>? _projects;
+  /// Every project id, last edited first; null while reading them.
+  List<String>? _ids;
+  final _loaded = <ProjectSummary>[];
+  var _loadingMore = false;
+
+  /// Bumped on reload, so a page still loading for the old list is dropped.
+  var _generation = 0;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _projects ??= _load();
+    if (_ids == null && _generation == 0) _reload();
   }
 
-  Future<List<ProjectSummary>> _load() async {
-    final list = await ServicesScope.of(context).store.list();
-    // Thumbnails are rewritten in place; drop stale copies from the cache.
-    for (final p in list) {
-      if (p.thumbnail != null) await FileImage(p.thumbnail!).evict();
-    }
-    return list;
-  }
-
-  void _reload() {
+  Future<void> _reload() async {
+    final gen = ++_generation;
+    final store = ServicesScope.of(context).store;
+    final ids = await store.ids();
+    final first = await _page(store, ids.take(_pageSize));
+    if (!mounted || gen != _generation) return;
     setState(() {
-      _projects = _load();
+      _ids = ids;
+      _loaded
+        ..clear()
+        ..addAll(first);
     });
+  }
+
+  /// Loads the next page once the list scrolls near its end.
+  Future<void> _loadMore() async {
+    final ids = _ids;
+    if (_loadingMore || ids == null || _loaded.length >= ids.length) return;
+    _loadingMore = true;
+    final gen = _generation;
+    final store = ServicesScope.of(context).store;
+    final next = await _page(store, ids.skip(_loaded.length).take(_pageSize));
+    _loadingMore = false;
+    if (!mounted || gen != _generation) return;
+    setState(() => _loaded.addAll(next));
+  }
+
+  Future<List<ProjectSummary>> _page(
+    ProjectStore store,
+    Iterable<String> ids,
+  ) async {
+    final page = await store.summaries(ids);
+    // Covers are rewritten in place; drop stale copies from the cache.
+    for (final p in page) {
+      if (p.thumbnail != null) await coverImage(p.thumbnail!).evict();
+    }
+    return page;
   }
 
   Future<void> _open(Project project) async {
@@ -64,10 +98,11 @@ class _HomePageState extends State<HomePage> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return Scaffold(
-      body: FutureBuilder<List<ProjectSummary>>(
-        future: _projects,
-        builder: (context, snapshot) {
-          final projects = snapshot.data ?? const <ProjectSummary>[];
+      body: Builder(
+        builder: (context) {
+          final ids = _ids;
+          final projects = _loaded;
+          final more = ids != null && projects.length < ids.length;
           return CustomScrollView(
             slivers: [
               SliverAppBar(
@@ -94,7 +129,7 @@ class _HomePageState extends State<HomePage> {
                   child: _NewProjectButton(onPressed: _newProject),
                 ),
               ),
-              if (snapshot.connectionState != ConnectionState.done)
+              if (ids == null)
                 const SliverFillRemaining(
                   child: Center(child: CircularProgressIndicator()),
                 )
@@ -105,7 +140,7 @@ class _HomePageState extends State<HomePage> {
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                     child: Text(
-                      l10n.projectsCount(projects.length),
+                      l10n.projectsCount(ids.length),
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -123,19 +158,39 @@ class _HomePageState extends State<HomePage> {
                           childAspectRatio: 0.78,
                         ),
                     itemCount: projects.length,
-                    itemBuilder: (context, i) => _ProjectCard(
-                      summary: projects[i],
-                      onTap: () => _open(projects[i].project),
-                      onLongPress: () async {
-                        final changed = await showProjectActions(
-                          context,
-                          projects[i].project,
+                    itemBuilder: (context, i) {
+                      if (more && i >= projects.length - 6) {
+                        // After this frame: it calls setState.
+                        WidgetsBinding.instance.addPostFrameCallback(
+                          (_) => _loadMore(),
                         );
-                        if (changed) _reload();
-                      },
-                    ),
+                      }
+                      return _ProjectCard(
+                        summary: projects[i],
+                        onTap: () => _open(projects[i].project),
+                        onLongPress: () async {
+                          final changed = await showProjectActions(
+                            context,
+                            projects[i].project,
+                          );
+                          if (changed) _reload();
+                        },
+                      );
+                    },
                   ),
                 ),
+                if (more)
+                  const SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.only(bottom: 16),
+                      child: Center(
+                        child: SizedBox.square(
+                          dimension: 24,
+                          child: CircularProgressIndicator(strokeWidth: 2.5),
+                        ),
+                      ),
+                    ),
+                  ),
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
@@ -261,7 +316,7 @@ class _ProjectCard extends StatelessWidget {
                               color: theme.colorScheme.onSurfaceVariant,
                             )
                           : Image(
-                              image: FileImage(summary.thumbnail!),
+                              image: coverImage(summary.thumbnail!),
                               fit: BoxFit.cover,
                             ),
                     ),
@@ -446,3 +501,7 @@ Future<T?> runWithProgress<T>(
     navigator.pop();
   }
 }
+
+/// A project cover, decoded at card size rather than full size.
+ImageProvider coverImage(File file) =>
+    ResizeImage(FileImage(file), width: 480, policy: ResizeImagePolicy.fit);
