@@ -316,7 +316,6 @@
   "searchProjects": "Search by name or tag",
   "noMatches": "No projects match",
   "clearSearch": "Clear search",
-  "allProjects": "All",
   "toolExport": "Export",
   "exportClip": "Export clip",
   "exportAsVideo": "Video",
@@ -326,5 +325,15 @@
   "applyEditsOff": "The original file, whole",
   "exportPngTransparent": "PNG with a transparent background",
   "audioSaveHint": "The gallery takes no sound: pick a folder to save it in.",
-  "savedFile": "Saved"
+  "savedFile": "Saved",
+  "filterProjects": "Filter",
+  "clearFilters": "Clear all",
+  "showProjects": "{count, plural, =0{No projects} =1{Show 1 project} other{Show {count} projects}}",
+  "@showProjects": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

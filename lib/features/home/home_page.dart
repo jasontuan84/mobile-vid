@@ -68,6 +68,12 @@ class _HomePageState extends State<HomePage> {
     _reload();
   }
 
+  final _scaffold = GlobalKey<ScaffoldState>();
+
+  bool get _filtering => _search.text.trim().isNotEmpty || _tag != null;
+
+  void _openFilters() => _scaffold.currentState?.openEndDrawer();
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -143,6 +149,16 @@ class _HomePageState extends State<HomePage> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return Scaffold(
+      key: _scaffold,
+      endDrawer: _FilterDrawer(
+        search: _search,
+        onSearch: _onSearch,
+        tags: _tags,
+        tag: _tag,
+        onTag: _pickTag,
+        found: _ids?.length ?? 0,
+        onClear: _clearSearch,
+      ),
       body: Builder(
         builder: (context) {
           final ids = _ids;
@@ -157,6 +173,16 @@ class _HomePageState extends State<HomePage> {
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
                 actions: [
+                  if (_total > 0)
+                    IconButton(
+                      tooltip: l10n.filterProjects,
+                      onPressed: _openFilters,
+                      icon: Badge(
+                        isLabelVisible: _filtering,
+                        smallSize: 8,
+                        child: const Icon(Icons.filter_list),
+                      ),
+                    ),
                   IconButton(
                     tooltip: l10n.settings,
                     icon: const Icon(Icons.settings_outlined),
@@ -183,68 +209,43 @@ class _HomePageState extends State<HomePage> {
               else ...[
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: TextField(
-                      controller: _search,
-                      onChanged: _onSearch,
-                      textInputAction: TextInputAction.search,
-                      decoration: InputDecoration(
-                        isDense: true,
-                        hintText: l10n.searchProjects,
-                        prefixIcon: const Icon(Icons.search),
-                        suffixIcon: _search.text.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: l10n.clearSearch,
-                                icon: const Icon(Icons.close),
-                                onPressed: () {
-                                  _search.clear();
-                                  _reload();
-                                },
-                              ),
-                        filled: true,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(28),
-                          borderSide: BorderSide.none,
+                    padding: const EdgeInsets.fromLTRB(20, 0, 16, 8),
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(right: 4),
+                          child: Text(
+                            l10n.projectsCount(ids.length),
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
-                      ),
+                        // What filters the list, each removable.
+                        if (_search.text.trim().isNotEmpty)
+                          InputChip(
+                            label: Text('“${_search.text.trim()}”'),
+                            visualDensity: VisualDensity.compact,
+                            onPressed: _openFilters,
+                            onDeleted: () {
+                              _search.clear();
+                              _reload();
+                            },
+                          ),
+                        if (_tag != null)
+                          InputChip(
+                            label: Text('#$_tag'),
+                            visualDensity: VisualDensity.compact,
+                            onPressed: _openFilters,
+                            onDeleted: () => _pickTag(null),
+                          ),
+                      ],
                     ),
                   ),
                 ),
-                if (_tags.isNotEmpty)
-                  SliverToBoxAdapter(
-                    child: SizedBox(
-                      height: 40,
-                      child: ListView(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        children: [
-                          for (final t in [null, ..._tags])
-                            Padding(
-                              padding: const EdgeInsets.only(right: 6),
-                              child: ChoiceChip(
-                                label: Text(
-                                  t == null ? l10n.allProjects : '#${t.tag}',
-                                ),
-                                selected: t == null
-                                    ? _tag == null
-                                    : _tag != null && sameTag(_tag!, t.tag),
-                                showCheckmark: false,
-                                visualDensity: VisualDensity.compact,
-                                onSelected: (_) => _pickTag(
-                                  t == null ||
-                                          (_tag != null &&
-                                              sameTag(_tag!, t.tag))
-                                      ? null
-                                      : t.tag,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                const SliverToBoxAdapter(child: SizedBox(height: 12)),
                 if (ids.isEmpty)
                   SliverToBoxAdapter(
                     child: Padding(
@@ -272,17 +273,6 @@ class _HomePageState extends State<HomePage> {
                     ),
                   )
                 else ...[
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                      child: Text(
-                        l10n.projectsCount(ids.length),
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                     sliver: SliverGrid.builder(
@@ -643,3 +633,120 @@ Future<T?> runWithProgress<T>(
 /// A project cover, decoded at card size rather than full size.
 ImageProvider coverImage(File file) =>
     ResizeImage(FileImage(file), width: 480, policy: ResizeImagePolicy.fit);
+
+/// Search and tag filter, slid in from the right so the list keeps the
+/// screen. Filters apply as they change; the button closes the panel.
+class _FilterDrawer extends StatelessWidget {
+  const _FilterDrawer({
+    required this.search,
+    required this.onSearch,
+    required this.tags,
+    required this.tag,
+    required this.onTag,
+    required this.found,
+    required this.onClear,
+  });
+
+  final TextEditingController search;
+  final ValueChanged<String> onSearch;
+  final List<({String tag, int count})> tags;
+  final String? tag;
+  final ValueChanged<String?> onTag;
+  final int found;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final filtering = search.text.trim().isNotEmpty || tag != null;
+    final section = theme.textTheme.titleSmall?.copyWith(
+      fontWeight: FontWeight.w700,
+    );
+    return Drawer(
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 8, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.filterProjects,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  if (filtering)
+                    TextButton(
+                      onPressed: onClear,
+                      child: Text(l10n.clearFilters),
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                children: [
+                  TextField(
+                    controller: search,
+                    onChanged: onSearch,
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
+                      isDense: true,
+                      hintText: l10n.searchProjects,
+                      prefixIcon: const Icon(Icons.search),
+                      suffixIcon: search.text.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: l10n.clearSearch,
+                              icon: const Icon(Icons.close),
+                              onPressed: () {
+                                search.clear();
+                                onSearch('');
+                              },
+                            ),
+                      filled: true,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(28),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+                  if (tags.isNotEmpty) ...[
+                    const SizedBox(height: 20),
+                    Text(l10n.tags, style: section),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final t in tags)
+                          FilterChip(
+                            label: Text('#${t.tag} · ${t.count}'),
+                            selected: tag != null && sameTag(tag!, t.tag),
+                            onSelected: (on) => onTag(on ? t.tag : null),
+                          ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: FilledButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(l10n.showProjects(found)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

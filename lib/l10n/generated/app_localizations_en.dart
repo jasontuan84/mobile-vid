@@ -654,9 +654,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clearSearch => 'Clear search';
 
   @override
-  String get allProjects => 'All';
-
-  @override
   String get toolExport => 'Export';
 
   @override
@@ -687,4 +684,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get savedFile => 'Saved';
+
+  @override
+  String get filterProjects => 'Filter';
+
+  @override
+  String get clearFilters => 'Clear all';
+
+  @override
+  String showProjects(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show $count projects',
+      one: 'Show 1 project',
+      zero: 'No projects',
+    );
+    return '$_temp0';
+  }
 }

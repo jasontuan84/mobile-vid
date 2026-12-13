@@ -629,9 +629,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get clearSearch => 'Xoá tìm kiếm';
 
   @override
-  String get allProjects => 'Tất cả';
-
-  @override
   String get toolExport => 'Xuất';
 
   @override
@@ -662,4 +659,21 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get savedFile => 'Đã lưu';
+
+  @override
+  String get filterProjects => 'Lọc';
+
+  @override
+  String get clearFilters => 'Xoá lọc';
+
+  @override
+  String showProjects(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Xem $count project',
+      zero: 'Không có project',
+    );
+    return '$_temp0';
+  }
 }

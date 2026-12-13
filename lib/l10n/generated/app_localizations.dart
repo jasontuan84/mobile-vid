@@ -1244,12 +1244,6 @@ abstract class AppLocalizations {
   /// **'Clear search'**
   String get clearSearch;
 
-  /// No description provided for @allProjects.
-  ///
-  /// In en, this message translates to:
-  /// **'All'**
-  String get allProjects;
-
   /// No description provided for @toolExport.
   ///
   /// In en, this message translates to:
@@ -1309,6 +1303,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved'**
   String get savedFile;
+
+  /// No description provided for @filterProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get filterProjects;
+
+  /// No description provided for @clearFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get clearFilters;
+
+  /// No description provided for @showProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No projects} =1{Show 1 project} other{Show {count} projects}}'**
+  String showProjects(int count);
 }
 
 class _AppLocalizationsDelegate
