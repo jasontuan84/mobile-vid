@@ -7,6 +7,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'clip_transform.dart';
 import 'color_effect.dart';
 import 'presets.dart';
 
@@ -143,6 +144,7 @@ class Clip {
     this.text,
     this.textStyle = const TextStyleSpec(),
     this.transitionOut,
+    this.transform = ClipTransform.identity,
   });
 
   final String id;
@@ -185,6 +187,9 @@ class Clip {
   /// exactly where this one ends.
   final TransitionSpec? transitionOut;
 
+  /// Position, size and turn in the frame, for photo and video clips.
+  final ClipTransform transform;
+
   int get endUs => startUs + durationUs;
 
   /// Source time consumed by this clip.
@@ -223,6 +228,7 @@ class Clip {
     TextStyleSpec? textStyle,
     TransitionSpec? transitionOut,
     bool clearTransition = false,
+    ClipTransform? transform,
   }) => Clip(
     id: id ?? this.id,
     kind: kind,
@@ -246,6 +252,7 @@ class Clip {
     transitionOut: clearTransition
         ? null
         : (transitionOut ?? this.transitionOut),
+    transform: transform ?? this.transform,
   );
 
   Map<String, Object?> toJson() => {
@@ -269,6 +276,7 @@ class Clip {
     'text': text,
     'textStyle': textStyle.toJson(),
     'transitionOut': transitionOut?.toJson(),
+    if (!transform.isIdentity) 'transform': transform.toJson(),
   };
 
   static Clip fromJson(Map<String, Object?> json) => Clip(
@@ -298,6 +306,9 @@ class Clip {
         : TransitionSpec.fromJson(
             json['transitionOut']! as Map<String, Object?>,
           ),
+    transform: json['transform'] == null
+        ? ClipTransform.identity
+        : ClipTransform.fromJson(json['transform']! as Map<String, Object?>),
   );
 }
 

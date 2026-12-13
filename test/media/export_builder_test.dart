@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobilevid/domain/clip_transform.dart';
 import 'package:mobilevid/domain/color_effect.dart';
 import 'package:mobilevid/domain/presets.dart';
 import 'package:mobilevid/domain/project.dart';
@@ -297,6 +298,119 @@ void main() {
           expect(a['sample_rate'], '48000');
           final duration = double.parse(info['format']['duration'] as String);
           expect(duration, closeTo(7, 0.15));
+        },
+        timeout: const Timeout(Duration(minutes: 2)),
+      );
+    }
+
+    for (final fit in FitMode.values) {
+      test(
+        'places a moved, turned and flipped photo where the preview does'
+        ' · ${fit.name}',
+        () async {
+          // 200x100: red left half, green right half.
+          final photo = '${dir.path}/halves.png';
+          final make = await Process.run(ffmpeg!, [
+            '-y', '-loglevel', 'error', //
+            '-f', 'lavfi', '-i', 'color=c=red:s=100x100',
+            '-f', 'lavfi', '-i', 'color=c=lime:s=100x100',
+            '-filter_complex', '[0][1]hstack', '-frames:v', '1', photo,
+          ]);
+          expect(make.exitCode, 0, reason: make.stderr.toString());
+
+          // Home box in 720x1280 is 720x360; at half size and a quarter
+          // turn the photo stands 180 wide and 360 tall around (180, 320).
+          // Turned clockwise, its left half would be on top; flipped first,
+          // the green half is.
+          const t = ClipTransform(
+            x: 0.25,
+            y: 0.25,
+            scaleX: 0.5,
+            scaleY: 0.5,
+            rotation: 90,
+            flipX: true,
+          );
+          final project = Project(
+            id: 'p',
+            name: 'Transform',
+            createdAt: DateTime.utc(2026),
+            updatedAt: DateTime.utc(2026),
+            fitMode: fit,
+            tracks: [
+              const Track(
+                id: 'top',
+                kind: ClipKind.image,
+                clips: [
+                  Clip(
+                    id: 'photo',
+                    kind: ClipKind.image,
+                    startUs: 0,
+                    durationUs: 2 * s,
+                    media: 'halves.png',
+                    mediaWidth: 200,
+                    mediaHeight: 100,
+                    transform: t,
+                  ),
+                ],
+              ),
+              const Track(
+                id: 'bottom',
+                kind: ClipKind.video,
+                clips: [
+                  Clip(
+                    id: 'v',
+                    kind: ClipKind.video,
+                    startUs: 0,
+                    durationUs: 2 * s,
+                    media: 'land.mp4',
+                    sourceDurationUs: 6 * s,
+                    mediaWidth: 640,
+                    mediaHeight: 360,
+                    hasAudio: true,
+                    transform: ClipTransform(x: 0.5, y: 0.8, rotation: 10),
+                  ),
+                ],
+              ),
+            ],
+          );
+          final out = '${dir.path}/transform_${fit.name}.mp4';
+          final plan = buildExport(
+            project,
+            ExportOptions(
+              resolution: ExportResolution.p720,
+              videoEncoder: 'h264_videotoolbox',
+              outputPath: out,
+            ),
+            mediaPath: (m) => '${dir.path}/$m',
+            textImages: const {},
+          );
+          final run = await Process.run(ffmpeg, [
+            '-loglevel',
+            'error',
+            ...plan.args,
+          ]);
+          expect(run.exitCode, 0, reason: run.stderr.toString());
+
+          final frame = await Process.run(ffmpeg, [
+            '-loglevel', 'error', '-ss', '1', '-i', out, //
+            '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-',
+          ], stdoutEncoding: null);
+          final px = frame.stdout as List<int>;
+          expect(px.length, 720 * 1280 * 3);
+          List<int> at(int x, int y) {
+            final i = (y * 720 + x) * 3;
+            return px.sublist(i, i + 3);
+          }
+
+          bool isGreen(List<int> c) => c[1] > 180 && c[0] < 90;
+          bool isRed(List<int> c) => c[0] > 180 && c[1] < 90;
+          expect(isGreen(at(180, 220)), isTrue, reason: '${at(180, 220)}');
+          expect(isRed(at(180, 420)), isTrue, reason: '${at(180, 420)}');
+          // Outside the turned box: neither.
+          for (final p in [(300, 320), (180, 520), (60, 320)]) {
+            final c = at(p.$1, p.$2);
+            expect(isRed(c) || isGreen(c), isFalse, reason: '$p $c');
+          }
         },
         timeout: const Timeout(Duration(minutes: 2)),
       );

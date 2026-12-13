@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../../domain/clip_transform.dart';
 import '../../../domain/color_effect.dart';
 import '../../../domain/presets.dart';
 import '../../../domain/project.dart';
@@ -19,17 +20,58 @@ class Preview extends StatelessWidget {
     required this.editor,
     required this.engine,
     this.compareOriginal = false,
-  });
+  }) : ghostOf = null;
+
+  /// Only clip [ghostOf], faint and not cut at the frame edge, to show
+  /// what lies outside the frame while it is being transformed.
+  const Preview.ghost({
+    super.key,
+    required this.editor,
+    required this.engine,
+    required String this.ghostOf,
+  }) : compareOriginal = false;
 
   final EditorController editor;
   final PreviewEngine engine;
 
   /// Draws clips without color effects, for "hold to compare".
   final bool compareOriginal;
+  final String? ghostOf;
 
   @override
   Widget build(BuildContext context) {
     final project = editor.project;
+    final ghost = ghostOf;
+    if (ghost != null) {
+      return Center(
+        child: AspectRatio(
+          aspectRatio: project.aspect.ratio,
+          child: LayoutBuilder(
+            builder: (context, box) => ListenableBuilder(
+              listenable: Listenable.merge([engine, engine.position]),
+              builder: (context, _) {
+                final found = project.find(ghost);
+                if (found == null ||
+                    !found.clip.containsUs(engine.position.value)) {
+                  return const SizedBox.shrink();
+                }
+                final isBase = identical(found.track, baseTrackOf(project));
+                return Opacity(
+                  opacity: 0.3,
+                  child: _media(
+                    project,
+                    found.clip,
+                    box.biggest,
+                    isBase,
+                    withBackdrop: false,
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+    }
     return Center(
       child: AspectRatio(
         aspectRatio: project.aspect.ratio,
@@ -55,11 +97,27 @@ class Preview extends StatelessWidget {
     );
   }
 
+  /// Width over height of a photo or video clip, as the preview and
+  /// export size it.
+  static double aspectOf(Clip c, PreviewEngine engine) {
+    if (c.mediaWidth != null) {
+      return mediaAspectOf(c.mediaWidth, c.mediaHeight);
+    }
+    final ctrl = c.kind == ClipKind.video ? engine.videoOf(c.id) : null;
+    final a = ctrl?.value.aspectRatio ?? 0;
+    return a > 0 ? a : 1;
+  }
+
+  /// The lowest visible picture channel, which fills the frame.
+  static Track? baseTrackOf(Project project) => project.tracks.reversed
+      .where((tr) => tr.kind.isVisual && !tr.hidden && tr.kind != ClipKind.text)
+      .firstOrNull;
+
   List<Widget> _layers(Project project, int t, Size frame) {
     final visual = project.tracks.reversed
         .where((tr) => tr.kind.isVisual && !tr.hidden)
         .toList();
-    final base = visual.where((tr) => tr.kind != ClipKind.text).firstOrNull;
+    final base = baseTrackOf(project);
     final out = <Widget>[];
     for (final track in visual) {
       final isBase = identical(track, base);
@@ -101,27 +159,7 @@ class Preview extends StatelessWidget {
     if (c.kind == ClipKind.text) {
       return CustomPaint(painter: TextClipPainter(c), size: frame);
     }
-    final Widget media;
-    if (c.kind == ClipKind.video) {
-      final ctrl = engine.videoOf(c.id);
-      media = ctrl == null
-          ? const SizedBox.shrink()
-          : SizedBox(
-              width: ctrl.value.size.width,
-              height: ctrl.value.size.height,
-              child: VideoPlayer(ctrl),
-            );
-    } else {
-      media = Image.file(
-        File(editor.mediaPath(c.media!)),
-        cacheWidth: 1080,
-        gaplessPlayback: true,
-        errorBuilder: (_, _, _) => const SizedBox.shrink(),
-      );
-    }
-    Widget placed = isBase
-        ? _placeBase(project.fitMode, media, c)
-        : FittedBox(fit: BoxFit.contain, child: media);
+    Widget placed = _media(project, c, frame, isBase);
     if (!compareOriginal && c.effect != ColorEffect.none) {
       placed = ColorFiltered(
         colorFilter: ColorFilter.matrix(
@@ -133,14 +171,45 @@ class Preview extends StatelessWidget {
     return SizedBox.fromSize(size: frame, child: placed);
   }
 
-  Widget _placeBase(FitMode mode, Widget media, Clip c) => switch (mode) {
-    FitMode.fit => FittedBox(fit: BoxFit.contain, child: media),
-    FitMode.fill => FittedBox(
-      fit: BoxFit.cover,
-      clipBehavior: ui.Clip.hardEdge,
+  /// A photo or video clip placed in the frame by its transform. The
+  /// bottom channel in blur mode also gets the blurred picture behind,
+  /// unless [withBackdrop] is off.
+  Widget _media(
+    Project project,
+    Clip c,
+    Size frame,
+    bool isBase, {
+    bool withBackdrop = true,
+  }) {
+    final Widget media;
+    final aspect = aspectOf(c, engine);
+    if (c.kind == ClipKind.video) {
+      final ctrl = engine.videoOf(c.id);
+      if (ctrl == null) return const SizedBox.shrink();
+      media = SizedBox(
+        width: ctrl.value.size.width,
+        height: ctrl.value.size.height,
+        child: VideoPlayer(ctrl),
+      );
+    } else {
+      media = Image.file(
+        File(editor.mediaPath(c.media!)),
+        cacheWidth: 1080,
+        gaplessPlayback: true,
+        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+      );
+    }
+    final cover = isBase && project.fitMode == FitMode.fill;
+    final picture = TransformedMedia(
+      transform: c.transform,
+      home: homeSize(aspect, frame.width, frame.height, cover: cover),
+      frame: frame,
       child: media,
-    ),
-    FitMode.blur => Stack(
+    );
+    if (!isBase || project.fitMode != FitMode.blur || !withBackdrop) {
+      return picture;
+    }
+    return Stack(
       fit: StackFit.expand,
       children: [
         ImageFiltered(
@@ -151,10 +220,52 @@ class Preview extends StatelessWidget {
             child: media,
           ),
         ),
-        FittedBox(fit: BoxFit.contain, child: media),
+        picture,
       ],
-    ),
-  };
+    );
+  }
+}
+
+/// [child] stretched over its box and placed by [transform]: flipped, then
+/// turned clockwise around the box center. Same as the export.
+class TransformedMedia extends StatelessWidget {
+  const TransformedMedia({
+    super.key,
+    required this.transform,
+    required this.home,
+    required this.frame,
+    required this.child,
+  });
+
+  final ClipTransform transform;
+  final BoxSize home;
+  final Size frame;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = transform;
+    final w = home.w * t.scaleX, h = home.h * t.scaleY;
+    return Stack(
+      clipBehavior: ui.Clip.none,
+      children: [
+        Positioned(
+          left: t.x * frame.width - w / 2,
+          top: t.y * frame.height - h / 2,
+          width: w,
+          height: h,
+          child: Transform(
+            alignment: Alignment.center,
+            transform: Matrix4.rotationZ(t.radians)
+              ..multiply(
+                Matrix4.diagonal3Values(t.flipX ? -1 : 1, t.flipY ? -1 : 1, 1),
+              ),
+            child: FittedBox(fit: BoxFit.fill, child: child),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 /// One transition between two pictures at [progress] 0–1. Each matches

@@ -29,6 +29,9 @@ class EditorController extends ChangeNotifier {
   Project get project => _project;
   String? selectedClipId;
 
+  /// The photo or video clip being transformed on the preview, if any.
+  String? transformClipId;
+
   /// Where a drag snapped, for drawing the guide line.
   int? snapGuideUs;
 
@@ -57,6 +60,7 @@ class EditorController extends ChangeNotifier {
     if (selectedClipId != null && _project.find(selectedClipId!) == null) {
       selectedClipId = null;
     }
+    if (transformClipId != selectedClipId) transformClipId = null;
     notifyListeners();
     _scheduleSave();
   }
@@ -102,6 +106,20 @@ class EditorController extends ChangeNotifier {
   void select(String? clipId) {
     if (selectedClipId == clipId) return;
     selectedClipId = clipId;
+    transformClipId = null;
+    notifyListeners();
+  }
+
+  /// Shows handles on the preview for the selected photo or video clip.
+  void startTransform(String clipId) {
+    selectedClipId = clipId;
+    transformClipId = clipId;
+    notifyListeners();
+  }
+
+  void endTransform() {
+    if (transformClipId == null) return;
+    transformClipId = null;
     notifyListeners();
   }
 

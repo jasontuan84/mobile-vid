@@ -1045,6 +1045,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Move down'**
   String get moveChannelDown;
+
+  /// No description provided for @toolTransform.
+  ///
+  /// In en, this message translates to:
+  /// **'Transform'**
+  String get toolTransform;
+
+  /// No description provided for @transformReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get transformReset;
+
+  /// No description provided for @transformRotate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate 90°'**
+  String get transformRotate;
+
+  /// No description provided for @flipHorizontal.
+  ///
+  /// In en, this message translates to:
+  /// **'Flip H'**
+  String get flipHorizontal;
+
+  /// No description provided for @flipVertical.
+  ///
+  /// In en, this message translates to:
+  /// **'Flip V'**
+  String get flipVertical;
 }
 
 class _AppLocalizationsDelegate

@@ -12,6 +12,7 @@ library;
 
 import 'dart:math' as math;
 
+import '../domain/clip_transform.dart';
 import '../domain/color_effect.dart';
 import '../domain/presets.dart';
 import '../domain/project.dart';
@@ -289,6 +290,8 @@ class _GraphBuilder {
     if (c.kind == ClipKind.text) {
       steps.addAll(['scale=$w:$h', 'format=yuva420p']);
       placed = add('[$input:v]${steps.join(',')}');
+    } else if (!c.transform.isIdentity) {
+      placed = _transformedClip(c, '[$input:v]${steps.join(',')}', isBase);
     } else if (!isBase) {
       steps.addAll([
         'scale=$w:$h:force_original_aspect_ratio=decrease',
@@ -341,6 +344,56 @@ class _GraphBuilder {
   }
 
   static int _even(double v) => math.max(2, (v / 2).round() * 2);
+
+  /// A full frame stream of one color, endless; overlay cuts it short.
+  String _canvas(String color) =>
+      add('color=c=$color:s=${w}x$h:r=${project.fps},format=rgba');
+
+  /// A moved, stretched, turned or flipped clip on a full frame: clear on
+  /// upper channels, black or the blurred picture on the bottom one.
+  String _transformedClip(Clip c, String source, bool isBase) {
+    final aspect = mediaAspectOf(c.mediaWidth, c.mediaHeight);
+    final cover = isBase && project.fitMode == FitMode.fill;
+    final home = homeSize(aspect, w.toDouble(), h.toDouble(), cover: cover);
+    if (!isBase || project.fitMode != FitMode.blur) {
+      final color = isBase ? 'black' : 'black@0';
+      return _placeTransformed(source, home, c.transform, _canvas(color));
+    }
+    final split = 'l${_n++}', fgIn = 'l${_n++}';
+    _parts.add('$source,split=2[$split][$fgIn]');
+    final sw = _even(w / 8), sh = _even(h / 8);
+    final bg = add(
+      '[$split]scale=$sw:$sh:force_original_aspect_ratio=increase'
+      ',crop=$sw:$sh,gblur=sigma=8,scale=$w:$h,format=rgba',
+    );
+    return _placeTransformed('[$fgIn]null', home, c.transform, bg);
+  }
+
+  /// Scales [source] to its box, flips and turns it, then lays it on
+  /// [canvas] with the box center where the transform puts it. Matches the
+  /// preview: flip first, then turn clockwise around the center.
+  String _placeTransformed(
+    String source,
+    BoxSize home,
+    ClipTransform t,
+    String canvas,
+  ) {
+    final a = t.radians.toStringAsFixed(6);
+    final steps = [
+      'format=rgba',
+      'scale=${math.max(2, (home.w * t.scaleX).round())}'
+          ':${math.max(2, (home.h * t.scaleY).round())}',
+      if (t.flipX) 'hflip',
+      if (t.flipY) 'vflip',
+      if (t.rotation != 0) 'rotate=$a:ow=rotw($a):oh=roth($a):c=none',
+    ];
+    final picture = add('$source,${steps.join(',')}');
+    final cx = (t.x * w).toStringAsFixed(2), cy = (t.y * h).toStringAsFixed(2);
+    return add(
+      '[$canvas][$picture]overlay=x=$cx-overlay_w/2:y=$cy-overlay_h/2'
+      ':shortest=1:format=auto',
+    );
+  }
 
   /// The clip's color effect as colorchannelmixer (the matrix) followed by
   /// lutrgb (the offsets), which is exactly what ColorFilter.matrix does.

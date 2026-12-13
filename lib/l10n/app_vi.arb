@@ -157,5 +157,10 @@
   "importFrames": "Thêm {count} ảnh",
   "loadingFrames": "Đang đọc khung hình…",
   "moveChannelUp": "Lên trên",
-  "moveChannelDown": "Xuống dưới"
+  "moveChannelDown": "Xuống dưới",
+  "toolTransform": "Biến đổi",
+  "transformReset": "Đặt lại",
+  "transformRotate": "Xoay 90°",
+  "flipHorizontal": "Lật ngang",
+  "flipVertical": "Lật dọc"
 }

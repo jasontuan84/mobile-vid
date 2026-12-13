@@ -1,11 +1,14 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/services.dart';
 import '../../core/theme/brand.dart';
+import '../../domain/clip_transform.dart';
 import '../../domain/project.dart';
 import '../../domain/timeline_ops.dart';
+import '../../domain/transform_ops.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../media/importer.dart';
 import '../../media/media_service.dart' show NotStereoException;
@@ -20,6 +23,7 @@ import 'widgets/format.dart';
 import 'widgets/preview.dart';
 import 'widgets/sheets.dart';
 import 'widgets/timeline.dart';
+import 'widgets/transform_overlay.dart';
 
 class EditorPage extends StatefulWidget {
   const EditorPage({super.key, required this.projectId});
@@ -267,6 +271,27 @@ class _EditorBody extends StatelessWidget {
     return null;
   }
 
+  /// Shows handles on the preview for the selected photo or video clip,
+  /// with the playhead inside it so the picture is in view.
+  void _transform() {
+    final c = editor.selection?.clip;
+    if (c == null) return;
+    engine.pause();
+    final t = engine.position.value;
+    if (!c.containsUs(t)) engine.seek(c.startUs);
+    editor.startTransform(c.id);
+  }
+
+  /// Toolbar actions in transform mode.
+  void _setTransform(ClipTransform Function(Clip c, BoxSize home) change) {
+    final id = editor.transformClipId;
+    final found = id == null ? null : editor.project.find(id);
+    if (found == null) return;
+    final ratio = editor.project.aspect.ratio;
+    final home = homeOf(editor.project, found.clip, Size(ratio, 1), engine);
+    editor.update(id!, (c) => c.copyWith(transform: change(c, home)));
+  }
+
   Future<void> _transition(BuildContext context, String leftClipId) async {
     editor.select(null);
     await showEditorSheet<void>(
@@ -380,120 +405,173 @@ class _EditorBody extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return ListenableBuilder(
       listenable: editor,
-      builder: (context, _) => Column(
-        children: [
-          SizedBox(
-            height: 56,
-            child: Row(
-              children: [
-                IconButton(
-                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                  icon: const Icon(Icons.arrow_back),
-                  onPressed: () => Navigator.of(context).maybePop(),
-                ),
-                Expanded(
-                  child: InkWell(
-                    onTap: () => _rename(context),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: Text(
-                        editor.project.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
+      builder: (context, _) => PopScope(
+        // Back leaves transform mode before it leaves the editor.
+        canPop: editor.transformClipId == null,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) editor.endTransform();
+        },
+        child: Column(
+          children: [
+            SizedBox(
+              height: 56,
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: MaterialLocalizations.of(context)
+                        .backButtonTooltip,
+                    icon: const Icon(Icons.arrow_back),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
+                  Expanded(
+                    child: InkWell(
+                      onTap: () => _rename(context),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Text(
+                          editor.project.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                IconButton(
-                  tooltip: l10n.undo,
-                  onPressed: editor.canUndo ? editor.undo : null,
-                  icon: const Icon(Icons.undo),
-                ),
-                IconButton(
-                  tooltip: l10n.redo,
-                  onPressed: editor.canRedo ? editor.redo : null,
-                  icon: const Icon(Icons.redo),
-                ),
-                IconButton(
-                  tooltip: l10n.projectSettings,
-                  onPressed: () => _openSettings(context),
-                  icon: const Icon(Icons.tune),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(right: 8, left: 4),
-                  child: FilledButton(
-                    onPressed: () => _export(context),
-                    child: Text(l10n.export),
+                  IconButton(
+                    tooltip: l10n.undo,
+                    onPressed: editor.canUndo ? editor.undo : null,
+                    icon: const Icon(Icons.undo),
                   ),
-                ),
-              ],
+                  IconButton(
+                    tooltip: l10n.redo,
+                    onPressed: editor.canRedo ? editor.redo : null,
+                    icon: const Icon(Icons.redo),
+                  ),
+                  IconButton(
+                    tooltip: l10n.projectSettings,
+                    onPressed: () => _openSettings(context),
+                    icon: const Icon(Icons.tune),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8, left: 4),
+                    child: FilledButton(
+                      onPressed: () => _export(context),
+                      child: Text(l10n.export),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          Expanded(
-            flex: 9,
-            child: ColoredBox(
-              color: const Color(0xFF05060D),
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: _PreviewArea(
-                  editor: editor,
-                  engine: engine,
-                  compare: compare,
+            Expanded(
+              flex: 9,
+              child: ColoredBox(
+                color: const Color(0xFF05060D),
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: _PreviewArea(
+                    editor: editor,
+                    engine: engine,
+                    compare: compare,
+                  ),
                 ),
               ),
             ),
-          ),
-          _Transport(editor: editor, engine: engine),
-          Expanded(
-            flex: 8,
-            child: Timeline(
+            _Transport(editor: editor, engine: engine),
+            Expanded(
+              flex: 8,
+              child: Timeline(
+                editor: editor,
+                engine: engine,
+                onTransitionTap: (id) => _transition(context, id),
+                onTrackMenu: (t) => showTrackMenu(context, editor, t),
+                onAddChannel: () async {
+                  final kind = await pickChannelKind(context);
+                  if (kind != null) editor.addChannel(kind);
+                },
+              ),
+            ),
+            _Toolbar(
               editor: editor,
-              engine: engine,
-              onTransitionTap: (id) => _transition(context, id),
-              onTrackMenu: (t) => showTrackMenu(context, editor, t),
-              onAddChannel: () async {
-                final kind = await pickChannelKind(context);
-                if (kind != null) editor.addChannel(kind);
+              onMedia: () => _addMedia(context),
+              onText: () async {
+                editor.addText(l10n.defaultText, engine.position.value);
+                await _editText(context);
+              },
+              onEffects: () => _effects(context),
+              onRatio: () => _openSettings(context),
+              onSplit: () => _split(context),
+              onVolume: () => showEditorSheet<void>(
+                context,
+                editor,
+                (_) =>
+                    VolumeSheet(editor: editor, clipId: editor.selectedClipId!),
+              ),
+              onSpeed: () => showEditorSheet<void>(
+                context,
+                editor,
+                (_) =>
+                    SpeedSheet(editor: editor, clipId: editor.selectedClipId!),
+              ),
+              onExtract: () => _extract(context),
+              onSeparate: () => _separate(context),
+              onEditText: () => _editText(context),
+              onDelete: () => _delete(context),
+              onTransform: _transform,
+              onTransformTool: (tool) {
+                final ratio = editor.project.aspect.ratio;
+                switch (tool) {
+                  case _TransformTool.done:
+                    editor.endTransform();
+                  case _TransformTool.reset:
+                    _setTransform((_, _) => ClipTransform.identity);
+                  case _TransformTool.fit:
+                    _setTransform(
+                      (c, _) => ClipTransform(
+                        flipX: c.transform.flipX,
+                        flipY: c.transform.flipY,
+                      ),
+                    );
+                  case _TransformTool.fill:
+                    _setTransform((c, home) {
+                      final k = fillScale(home, ratio, 1);
+                      return ClipTransform(
+                        scaleX: k,
+                        scaleY: k,
+                        flipX: c.transform.flipX,
+                        flipY: c.transform.flipY,
+                      );
+                    });
+                  case _TransformTool.rotate:
+                    _setTransform((c, _) {
+                      final turned =
+                          ((c.transform.rotation / 90).round() + 1) * 90;
+                      return c.transform.copyWith(
+                        rotation: snapRotation(turned.toDouble()).$1,
+                      );
+                    });
+                  case _TransformTool.flipX:
+                    _setTransform(
+                      (c, _) => c.transform.copyWith(flipX: !c.transform.flipX),
+                    );
+                  case _TransformTool.flipY:
+                    _setTransform(
+                      (c, _) => c.transform.copyWith(flipY: !c.transform.flipY),
+                    );
+                }
               },
             ),
-          ),
-          _Toolbar(
-            editor: editor,
-            onMedia: () => _addMedia(context),
-            onText: () async {
-              editor.addText(l10n.defaultText, engine.position.value);
-              await _editText(context);
-            },
-            onEffects: () => _effects(context),
-            onRatio: () => _openSettings(context),
-            onSplit: () => _split(context),
-            onVolume: () => showEditorSheet<void>(
-              context,
-              editor,
-              (_) =>
-                  VolumeSheet(editor: editor, clipId: editor.selectedClipId!),
-            ),
-            onSpeed: () => showEditorSheet<void>(
-              context,
-              editor,
-              (_) => SpeedSheet(editor: editor, clipId: editor.selectedClipId!),
-            ),
-            onExtract: () => _extract(context),
-            onSeparate: () => _separate(context),
-            onEditText: () => _editText(context),
-            onDelete: () => _delete(context),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
-/// The preview with tap to play and drag to move the selected text.
+/// The preview with tap to play and drag to move the selected text. In
+/// transform mode the frame steps in from the edges and gets handles.
 class _PreviewArea extends StatelessWidget {
   const _PreviewArea({
     required this.editor,
@@ -508,40 +586,90 @@ class _PreviewArea extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sel = editor.selection;
-    final dragText = sel != null && sel.clip.kind == ClipKind.text;
-    return LayoutBuilder(
-      builder: (context, box) {
-        final ratio = editor.project.aspect.ratio;
-        final frame = box.maxWidth / box.maxHeight > ratio
-            ? Size(box.maxHeight * ratio, box.maxHeight)
-            : Size(box.maxWidth, box.maxWidth / ratio);
-        return GestureDetector(
-          onTap: engine.toggle,
-          onPanStart: dragText ? (_) => editor.beginGesture() : null,
-          onPanUpdate: dragText
-              ? (d) => editor.updateGesture(
-                  updateClip(editor.project, sel.clip.id, (c) {
-                    final s = c.textStyle;
-                    return c.copyWith(
-                      textStyle: s.copyWith(
-                        x: (s.x + d.delta.dx / frame.width).clamp(0.0, 1.0),
-                        y: (s.y + d.delta.dy / frame.height).clamp(0.0, 1.0),
-                      ),
-                    );
-                  }),
-                )
-              : null,
-          onPanEnd: dragText ? (_) => editor.endGesture() : null,
-          child: ValueListenableBuilder<bool>(
+    final transforming = editor.transformClipId;
+    final dragText =
+        transforming == null && sel != null && sel.clip.kind == ClipKind.text;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: transforming == null ? 0 : transformInset),
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+      builder: (context, inset, _) => LayoutBuilder(
+        builder: (context, box) {
+          final ratio = editor.project.aspect.ratio;
+          final room = Size(
+            math.max(1, box.maxWidth - inset * 2),
+            math.max(1, box.maxHeight - inset * 2),
+          );
+          final frameSize = room.width / room.height > ratio
+              ? Size(room.height * ratio, room.height)
+              : Size(room.width, room.width / ratio);
+          final frame = Alignment.center.inscribe(
+            frameSize,
+            Offset.zero & box.biggest,
+          );
+          final preview = ValueListenableBuilder<bool>(
             valueListenable: compare,
             builder: (context, original, _) => Preview(
               editor: editor,
               engine: engine,
               compareOriginal: original,
             ),
-          ),
-        );
-      },
+          );
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              Padding(
+                padding: EdgeInsets.all(inset),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (transforming != null)
+                      Preview.ghost(
+                        editor: editor,
+                        engine: engine,
+                        ghostOf: transforming,
+                      ),
+                    GestureDetector(
+                      onTap: engine.toggle,
+                      onPanStart: dragText
+                          ? (_) => editor.beginGesture()
+                          : null,
+                      onPanUpdate: dragText
+                          ? (d) => editor.updateGesture(
+                              updateClip(editor.project, sel.clip.id, (c) {
+                                final s = c.textStyle;
+                                return c.copyWith(
+                                  textStyle: s.copyWith(
+                                    x: (s.x + d.delta.dx / frame.width).clamp(
+                                      0.0,
+                                      1.0,
+                                    ),
+                                    y: (s.y + d.delta.dy / frame.height).clamp(
+                                      0.0,
+                                      1.0,
+                                    ),
+                                  ),
+                                );
+                              }),
+                            )
+                          : null,
+                      onPanEnd: dragText ? (_) => editor.endGesture() : null,
+                      child: preview,
+                    ),
+                  ],
+                ),
+              ),
+              if (transforming != null)
+                TransformOverlay(
+                  editor: editor,
+                  engine: engine,
+                  clipId: transforming,
+                  frame: frame,
+                ),
+            ],
+          );
+        },
+      ),
     );
   }
 }
@@ -630,6 +758,8 @@ class _Toolbar extends StatelessWidget {
     required this.onSeparate,
     required this.onEditText,
     required this.onDelete,
+    required this.onTransform,
+    required this.onTransformTool,
   });
 
   final EditorController editor;
@@ -644,13 +774,53 @@ class _Toolbar extends StatelessWidget {
   final VoidCallback onSeparate;
   final VoidCallback onEditText;
   final VoidCallback onDelete;
+  final VoidCallback onTransform;
+  final ValueChanged<_TransformTool> onTransformTool;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final sel = editor.selection;
     final List<Widget> tools;
-    if (sel == null) {
+    if (editor.transformClipId != null && sel != null) {
+      final t = sel.clip.transform;
+      Widget tool(
+        IconData icon,
+        String label,
+        _TransformTool which, {
+        Color? color,
+        bool on = false,
+      }) => _Tool(
+        icon,
+        label,
+        () => onTransformTool(which),
+        color: color ?? (on ? Brand.coral : null),
+      );
+      tools = [
+        tool(Icons.check, l10n.done, _TransformTool.done, color: Brand.teal),
+        tool(Icons.restart_alt, l10n.transformReset, _TransformTool.reset),
+        tool(Icons.fit_screen_outlined, l10n.fitFit, _TransformTool.fit),
+        tool(Icons.crop_free, l10n.fitFill, _TransformTool.fill),
+        tool(
+          Icons.rotate_90_degrees_cw_outlined,
+          l10n.transformRotate,
+          _TransformTool.rotate,
+        ),
+        tool(
+          Icons.flip,
+          l10n.flipHorizontal,
+          _TransformTool.flipX,
+          on: t.flipX,
+        ),
+        _Tool(
+          Icons.flip,
+          l10n.flipVertical,
+          () => onTransformTool(_TransformTool.flipY),
+          color: t.flipY ? Brand.coral : null,
+          quarterTurns: 1,
+        ),
+      ];
+    } else if (sel == null) {
       tools = [
         _Tool(Icons.add_box_outlined, l10n.toolMedia, onMedia),
         _Tool(Icons.title, l10n.toolText, onText),
@@ -668,6 +838,8 @@ class _Toolbar extends StatelessWidget {
         if (c.kind.hasSound)
           _Tool(Icons.volume_up_outlined, l10n.toolVolume, onVolume),
         if (c.kind.hasSourceLength) _Tool(Icons.speed, l10n.toolSpeed, onSpeed),
+        if (c.kind == ClipKind.video || c.kind == ClipKind.image)
+          _Tool(Icons.open_with, l10n.toolTransform, onTransform),
         if (c.kind == ClipKind.video || c.kind == ClipKind.image)
           _Tool(Icons.auto_awesome_outlined, l10n.toolEffects, onEffects),
         if (c.kind == ClipKind.video && c.hasAudio)
@@ -700,13 +872,22 @@ class _Toolbar extends StatelessWidget {
   }
 }
 
+enum _TransformTool { done, reset, fit, fill, rotate, flipX, flipY }
+
 class _Tool extends StatelessWidget {
-  const _Tool(this.icon, this.label, this.onTap, {this.color});
+  const _Tool(
+    this.icon,
+    this.label,
+    this.onTap, {
+    this.color,
+    this.quarterTurns = 0,
+  });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
   final Color? color;
+  final int quarterTurns;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -717,7 +898,10 @@ class _Tool extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, color: color ?? Brand.text),
+          RotatedBox(
+            quarterTurns: quarterTurns,
+            child: Icon(icon, color: color ?? Brand.text),
+          ),
           const SizedBox(height: 6),
           Text(
             label,

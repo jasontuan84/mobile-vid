@@ -240,5 +240,10 @@
     }
   },
   "moveChannelUp": "Move up",
-  "moveChannelDown": "Move down"
+  "moveChannelDown": "Move down",
+  "toolTransform": "Transform",
+  "transformReset": "Reset",
+  "transformRotate": "Rotate 90°",
+  "flipHorizontal": "Flip H",
+  "flipVertical": "Flip V"
 }

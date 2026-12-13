@@ -514,4 +514,19 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get moveChannelDown => 'Xuống dưới';
+
+  @override
+  String get toolTransform => 'Biến đổi';
+
+  @override
+  String get transformReset => 'Đặt lại';
+
+  @override
+  String get transformRotate => 'Xoay 90°';
+
+  @override
+  String get flipHorizontal => 'Lật ngang';
+
+  @override
+  String get flipVertical => 'Lật dọc';
 }

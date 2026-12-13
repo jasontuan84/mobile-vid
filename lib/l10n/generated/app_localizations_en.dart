@@ -522,4 +522,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moveChannelDown => 'Move down';
+
+  @override
+  String get toolTransform => 'Transform';
+
+  @override
+  String get transformReset => 'Reset';
+
+  @override
+  String get transformRotate => 'Rotate 90°';
+
+  @override
+  String get flipHorizontal => 'Flip H';
+
+  @override
+  String get flipVertical => 'Flip V';
 }
