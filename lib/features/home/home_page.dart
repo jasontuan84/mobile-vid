@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -7,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/services.dart';
 import '../../data/project_store.dart';
 import '../../domain/project.dart';
+import '../../domain/tags.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../editor/editor_page.dart';
 import '../editor/widgets/format.dart';
@@ -32,6 +34,40 @@ class _HomePageState extends State<HomePage> {
   /// Bumped on reload, so a page still loading for the old list is dropped.
   var _generation = 0;
 
+  /// All projects, whatever the search.
+  var _total = 0;
+
+  /// Search words and the tag filter.
+  final _search = TextEditingController();
+  Timer? _debounce;
+  String? _tag;
+  var _tags = const <({String tag, int count})>[];
+
+  @override
+  void dispose() {
+    _search.dispose();
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  void _onSearch(String _) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 200), _reload);
+    setState(() {}); // The clear button.
+  }
+
+  void _clearSearch() {
+    _debounce?.cancel();
+    _search.clear();
+    _tag = null;
+    _reload();
+  }
+
+  void _pickTag(String? tag) {
+    _tag = tag;
+    _reload();
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -41,10 +77,19 @@ class _HomePageState extends State<HomePage> {
   Future<void> _reload() async {
     final gen = ++_generation;
     final store = ServicesScope.of(context).store;
-    final ids = await store.ids();
+    final total = (await store.ids()).length;
+    final tags = await store.allTags();
+    // A tag no project carries any more stops filtering.
+    final tag = _tag != null && tags.any((t) => sameTag(t.tag, _tag!))
+        ? _tag
+        : null;
+    final ids = await store.ids(query: _search.text, tag: tag);
     final first = await _page(store, ids.take(_pageSize));
     if (!mounted || gen != _generation) return;
     setState(() {
+      _total = total;
+      _tags = tags;
+      _tag = tag;
       _ids = ids;
       _loaded
         ..clear()
@@ -133,76 +178,168 @@ class _HomePageState extends State<HomePage> {
                 const SliverFillRemaining(
                   child: Center(child: CircularProgressIndicator()),
                 )
-              else if (projects.isEmpty)
+              else if (_total == 0)
                 SliverFillRemaining(hasScrollBody: false, child: _EmptyState())
               else ...[
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                    child: Text(
-                      l10n.projectsCount(ids.length),
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: TextField(
+                      controller: _search,
+                      onChanged: _onSearch,
+                      textInputAction: TextInputAction.search,
+                      decoration: InputDecoration(
+                        isDense: true,
+                        hintText: l10n.searchProjects,
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: _search.text.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: l10n.clearSearch,
+                                icon: const Icon(Icons.close),
+                                onPressed: () {
+                                  _search.clear();
+                                  _reload();
+                                },
+                              ),
+                        filled: true,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(28),
+                          borderSide: BorderSide.none,
+                        ),
                       ),
                     ),
                   ),
                 ),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  sliver: SliverGrid.builder(
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          mainAxisSpacing: 16,
-                          crossAxisSpacing: 12,
-                          childAspectRatio: 0.78,
-                        ),
-                    itemCount: projects.length,
-                    itemBuilder: (context, i) {
-                      if (more && i >= projects.length - 6) {
-                        // After this frame: it calls setState.
-                        WidgetsBinding.instance.addPostFrameCallback(
-                          (_) => _loadMore(),
-                        );
-                      }
-                      return _ProjectCard(
-                        summary: projects[i],
-                        onTap: () => _open(projects[i].project),
-                        onLongPress: () async {
-                          final changed = await showProjectActions(
-                            context,
-                            projects[i].project,
-                          );
-                          if (changed) _reload();
-                        },
-                      );
-                    },
+                if (_tags.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: SizedBox(
+                      height: 40,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        children: [
+                          for (final t in [null, ..._tags])
+                            Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: ChoiceChip(
+                                label: Text(
+                                  t == null ? l10n.allProjects : '#${t.tag}',
+                                ),
+                                selected: t == null
+                                    ? _tag == null
+                                    : _tag != null && sameTag(_tag!, t.tag),
+                                showCheckmark: false,
+                                visualDensity: VisualDensity.compact,
+                                onSelected: (_) => _pickTag(
+                                  t == null ||
+                                          (_tag != null &&
+                                              sameTag(_tag!, t.tag))
+                                      ? null
+                                      : t.tag,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-                if (more)
-                  const SliverToBoxAdapter(
+                const SliverToBoxAdapter(child: SizedBox(height: 12)),
+                if (ids.isEmpty)
+                  SliverToBoxAdapter(
                     child: Padding(
-                      padding: EdgeInsets.only(bottom: 16),
-                      child: Center(
-                        child: SizedBox.square(
-                          dimension: 24,
-                          child: CircularProgressIndicator(strokeWidth: 2.5),
+                      padding: const EdgeInsets.fromLTRB(20, 32, 20, 32),
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.search_off,
+                            size: 40,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            l10n.noMatches,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: _clearSearch,
+                            child: Text(l10n.clearSearch),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else ...[
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                      child: Text(
+                        l10n.projectsCount(ids.length),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
                   ),
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
-                    child: Text(
-                      l10n.projectHint,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    sliver: SliverGrid.builder(
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            mainAxisSpacing: 16,
+                            crossAxisSpacing: 12,
+                            childAspectRatio: 0.78,
+                          ),
+                      itemCount: projects.length,
+                      itemBuilder: (context, i) {
+                        if (more && i >= projects.length - 6) {
+                          // After this frame: it calls setState.
+                          WidgetsBinding.instance.addPostFrameCallback(
+                            (_) => _loadMore(),
+                          );
+                        }
+                        return _ProjectCard(
+                          summary: projects[i],
+                          onTap: () => _open(projects[i].project),
+                          onLongPress: () async {
+                            final changed = await showProjectActions(
+                              context,
+                              projects[i].project,
+                            );
+                            if (changed) _reload();
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                  if (more)
+                    const SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.only(bottom: 16),
+                        child: Center(
+                          child: SizedBox.square(
+                            dimension: 24,
+                            child: CircularProgressIndicator(strokeWidth: 2.5),
+                          ),
+                        ),
+                      ),
+                    ),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+                      child: Text(
+                        l10n.projectHint,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ],
             ],
           );

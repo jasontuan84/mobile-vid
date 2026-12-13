@@ -621,4 +621,38 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get tags => 'Tags';
+
+  @override
+  String get addTag => 'Add tag';
+
+  @override
+  String get tagHint => 'Type a tag, then Enter';
+
+  @override
+  String get usedTags => 'Used in other projects';
+
+  @override
+  String tagsFull(int count) {
+    return 'Up to $count tags';
+  }
+
+  @override
+  String removeTag(String tag) {
+    return 'Remove #$tag';
+  }
+
+  @override
+  String get searchProjects => 'Search by name or tag';
+
+  @override
+  String get noMatches => 'No projects match';
+
+  @override
+  String get clearSearch => 'Clear search';
+
+  @override
+  String get allProjects => 'All';
 }

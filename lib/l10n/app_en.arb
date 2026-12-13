@@ -292,5 +292,29 @@
         "type": "int"
       }
     }
-  }
+  },
+  "tags": "Tags",
+  "addTag": "Add tag",
+  "tagHint": "Type a tag, then Enter",
+  "usedTags": "Used in other projects",
+  "tagsFull": "Up to {count} tags",
+  "@tagsFull": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "removeTag": "Remove #{tag}",
+  "@removeTag": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "searchProjects": "Search by name or tag",
+  "noMatches": "No projects match",
+  "clearSearch": "Clear search",
+  "allProjects": "All"
 }

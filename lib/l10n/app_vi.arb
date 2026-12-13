@@ -181,5 +181,15 @@
   "zoomTick": "1 vạch = {span}",
   "spanFrames": "{count} khung hình",
   "spanSeconds": "{count} giây",
-  "spanMinutes": "{count} phút"
+  "spanMinutes": "{count} phút",
+  "tags": "Tag",
+  "addTag": "Thêm tag",
+  "tagHint": "Gõ tag rồi nhấn Enter",
+  "usedTags": "Đã dùng ở project khác",
+  "tagsFull": "Tối đa {count} tag",
+  "removeTag": "Bỏ #{tag}",
+  "searchProjects": "Tìm theo tên hoặc tag",
+  "noMatches": "Không có project nào khớp",
+  "clearSearch": "Xoá tìm kiếm",
+  "allProjects": "Tất cả"
 }

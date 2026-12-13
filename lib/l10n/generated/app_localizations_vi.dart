@@ -596,4 +596,38 @@ class AppLocalizationsVi extends AppLocalizations {
   String spanMinutes(int count) {
     return '$count phút';
   }
+
+  @override
+  String get tags => 'Tag';
+
+  @override
+  String get addTag => 'Thêm tag';
+
+  @override
+  String get tagHint => 'Gõ tag rồi nhấn Enter';
+
+  @override
+  String get usedTags => 'Đã dùng ở project khác';
+
+  @override
+  String tagsFull(int count) {
+    return 'Tối đa $count tag';
+  }
+
+  @override
+  String removeTag(String tag) {
+    return 'Bỏ #$tag';
+  }
+
+  @override
+  String get searchProjects => 'Tìm theo tên hoặc tag';
+
+  @override
+  String get noMatches => 'Không có project nào khớp';
+
+  @override
+  String get clearSearch => 'Xoá tìm kiếm';
+
+  @override
+  String get allProjects => 'Tất cả';
 }

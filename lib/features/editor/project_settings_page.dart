@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/services.dart';
 import '../../core/theme/brand.dart';
 import '../../domain/presets.dart';
+import '../../domain/tags.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../home/project_actions.dart' show askProjectName;
 import 'editor_controller.dart';
 
-/// Name, aspect ratio, fit mode, audio bitrate and frame rate. Changes
+/// Name, tags, aspect ratio, fit mode, audio bitrate and frame rate. Changes
 /// apply at once and can be undone from the editor.
 class ProjectSettingsPage extends StatelessWidget {
   const ProjectSettingsPage({super.key, required this.editor});
@@ -37,6 +39,35 @@ class ProjectSettingsPage extends StatelessWidget {
                       editor.updateSettings((p) => p.copyWith(name: name));
                     }
                   },
+                ),
+                _Section(l10n.tags),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final t in p.tags)
+                        InputChip(
+                          label: Text('#$t'),
+                          onDeleted: () => editor.updateSettings(
+                            (p) => p.copyWith(
+                              tags: [
+                                for (final x in p.tags)
+                                  if (x != t) x,
+                              ],
+                            ),
+                          ),
+                          deleteButtonTooltipMessage: l10n.removeTag(t),
+                        ),
+                      if (p.tags.length < maxTags)
+                        ActionChip(
+                          avatar: const Icon(Icons.add, size: 18),
+                          label: Text(l10n.addTag),
+                          onPressed: () => _addTags(context),
+                        ),
+                    ],
+                  ),
                 ),
                 _Section(l10n.aspectRatio),
                 Padding(
@@ -128,6 +159,165 @@ class ProjectSettingsPage extends StatelessWidget {
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+extension on ProjectSettingsPage {
+  /// A sheet to type tags one after another, with the tags of other
+  /// projects to pick from.
+  Future<void> _addTags(BuildContext context) async {
+    final used = await ServicesScope.of(context).store.allTags();
+    if (!context.mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => Theme(
+        data: Brand.editorTheme(),
+        child: _AddTagsSheet(
+          editor: editor,
+          suggestions: [for (final u in used) u.tag],
+        ),
+      ),
+    );
+  }
+}
+
+class _AddTagsSheet extends StatefulWidget {
+  const _AddTagsSheet({required this.editor, required this.suggestions});
+
+  final EditorController editor;
+  final List<String> suggestions;
+
+  @override
+  State<_AddTagsSheet> createState() => _AddTagsSheetState();
+}
+
+class _AddTagsSheetState extends State<_AddTagsSheet> {
+  final _text = TextEditingController();
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _add(String raw) {
+    final editor = widget.editor;
+    final next = addTag(editor.project.tags, raw);
+    if (!identical(next, editor.project.tags)) {
+      editor.updateSettings((p) => p.copyWith(tags: next));
+    }
+    _text.clear();
+    setState(() {});
+    // Ready for the next one.
+    _focus.requestFocus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final tags = widget.editor.project.tags;
+    final typed = foldText(_text.text.trim());
+    final full = tags.length >= maxTags;
+    final picks = [
+      for (final s in widget.suggestions)
+        if (!tags.any((t) => sameTag(t, s)) &&
+            (typed.isEmpty || foldText(s).contains(typed)))
+          s,
+    ].take(12).toList();
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        16,
+        0,
+        16,
+        16 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.addTag, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _text,
+            focusNode: _focus,
+            autofocus: true,
+            enabled: !full,
+            maxLength: maxTagLength,
+            textInputAction: TextInputAction.done,
+            decoration: InputDecoration(
+              prefixText: '#',
+              hintText: full ? l10n.tagsFull(maxTags) : l10n.tagHint,
+              counterText: '',
+              border: const OutlineInputBorder(),
+              suffixIcon: IconButton(
+                tooltip: l10n.addTag,
+                icon: const Icon(Icons.keyboard_return),
+                onPressed: full ? null : () => _add(_text.text),
+              ),
+            ),
+            onChanged: (_) => setState(() {}),
+            onSubmitted: _add,
+          ),
+          if (tags.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final t in tags)
+                  Chip(
+                    label: Text('#$t'),
+                    visualDensity: VisualDensity.compact,
+                    onDeleted: () {
+                      widget.editor.updateSettings(
+                        (p) => p.copyWith(
+                          tags: [
+                            for (final x in p.tags)
+                              if (x != t) x,
+                          ],
+                        ),
+                      );
+                      setState(() {});
+                    },
+                  ),
+              ],
+            ),
+          ],
+          if (picks.isNotEmpty && !full) ...[
+            const SizedBox(height: 16),
+            Text(
+              l10n.usedTags,
+              style: const TextStyle(fontSize: 12, color: Brand.textMuted),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final s in picks)
+                  ActionChip(
+                    label: Text('#$s'),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => _add(s),
+                  ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(l10n.done),
+            ),
+          ),
+        ],
       ),
     );
   }

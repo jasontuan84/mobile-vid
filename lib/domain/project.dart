@@ -391,6 +391,7 @@ class Project {
     this.fitMode = FitMode.blur,
     this.audioBitrateKbps = 192,
     this.fps = 30,
+    this.tags = const [],
     this.tracks = const [],
   });
 
@@ -404,6 +405,9 @@ class Project {
   final FitMode fitMode;
   final int audioBitrateKbps;
   final int fps;
+
+  /// Labels for finding the project on the home screen, in the order added.
+  final List<String> tags;
 
   /// Top to bottom as shown in the timeline. The first visual track is
   /// drawn on top.
@@ -437,6 +441,7 @@ class Project {
     FitMode? fitMode,
     int? audioBitrateKbps,
     int? fps,
+    List<String>? tags,
     List<Track>? tracks,
   }) => Project(
     id: id,
@@ -447,6 +452,7 @@ class Project {
     fitMode: fitMode ?? this.fitMode,
     audioBitrateKbps: audioBitrateKbps ?? this.audioBitrateKbps,
     fps: fps ?? this.fps,
+    tags: tags ?? this.tags,
     tracks: tracks ?? this.tracks,
   );
 
@@ -460,6 +466,7 @@ class Project {
     'fitMode': fitMode.name,
     'audioBitrateKbps': audioBitrateKbps,
     'fps': fps,
+    if (tags.isNotEmpty) 'tags': tags,
     'tracks': [for (final t in tracks) t.toJson()],
   };
 
@@ -472,6 +479,9 @@ class Project {
     fitMode: FitMode.values.byName(json['fitMode'] as String? ?? 'blur'),
     audioBitrateKbps: json['audioBitrateKbps'] as int? ?? 192,
     fps: json['fps'] as int? ?? 30,
+    tags: [
+      for (final t in json['tags'] as List<Object?>? ?? const []) t! as String,
+    ],
     tracks: [
       for (final t in json['tracks']! as List<Object?>)
         Track.fromJson(t! as Map<String, Object?>),

@@ -63,4 +63,27 @@ void main() {
     await store.delete(a);
     expect(await store.ids(), [copy.id, b]);
   });
+
+  test('search and tag filter read the index, and count tags', () async {
+    final a = await make('Chuyến đi Đà Lạt', DateTime(2026, 1, 1));
+    final b = await make('Sinh nhật', DateTime(2026, 2, 1));
+    final c = await make('Họp lớp', DateTime(2026, 3, 1));
+    await store.save((await store.load(a)).copyWith(tags: ['Du lịch']));
+    await store.save(
+      (await store.load(b)).copyWith(tags: ['Gia đình', 'du lich']),
+    );
+    expect(await store.ids(query: 'da lat'), [a]);
+    expect(await store.ids(query: 'du lich'), [b, a]);
+    expect(await store.ids(tag: 'Gia đình'), [b]);
+    expect(await store.ids(query: 'hop', tag: 'Du lịch'), isEmpty);
+    expect(await store.ids(), [c, b, a]);
+    // A fresh store gets names and tags from the index file.
+    await File('${dir.path}/$a/project.json').writeAsString('{');
+    final fresh = ProjectStore(dir);
+    expect(await fresh.ids(query: 'lat'), [a]);
+    expect(await fresh.allTags(), [
+      (tag: 'Du lịch', count: 2),
+      (tag: 'Gia đình', count: 1),
+    ]);
+  });
 }

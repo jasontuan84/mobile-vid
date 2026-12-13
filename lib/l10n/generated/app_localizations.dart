@@ -1189,6 +1189,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 minute} other{{count} minutes}}'**
   String spanMinutes(int count);
+
+  /// No description provided for @tags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get tags;
+
+  /// No description provided for @addTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Add tag'**
+  String get addTag;
+
+  /// No description provided for @tagHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a tag, then Enter'**
+  String get tagHint;
+
+  /// No description provided for @usedTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Used in other projects'**
+  String get usedTags;
+
+  /// No description provided for @tagsFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {count} tags'**
+  String tagsFull(int count);
+
+  /// No description provided for @removeTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove #{tag}'**
+  String removeTag(String tag);
+
+  /// No description provided for @searchProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name or tag'**
+  String get searchProjects;
+
+  /// No description provided for @noMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No projects match'**
+  String get noMatches;
+
+  /// No description provided for @clearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get clearSearch;
+
+  /// No description provided for @allProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get allProjects;
 }
 
 class _AppLocalizationsDelegate
