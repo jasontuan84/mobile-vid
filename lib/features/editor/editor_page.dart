@@ -467,14 +467,23 @@ class _EditorBody extends StatelessWidget {
             ),
             Expanded(
               flex: 9,
-              child: ColoredBox(
-                color: const Color(0xFF05060D),
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: _PreviewArea(
-                    editor: editor,
-                    engine: engine,
-                    compare: compare,
+              // The faint picture outside the frame and the transform
+              // handles stay inside the preview, off the play controls.
+              child: ClipRect(
+                child: ColoredBox(
+                  color: const Color(0xFF05060D),
+                  // Faint diagonal hatching around the frame; the frame's
+                  // black covers it, so the edited area stands out.
+                  child: CustomPaint(
+                    painter: const _HatchPainter(),
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: _PreviewArea(
+                        editor: editor,
+                        engine: engine,
+                        compare: compare,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -657,6 +666,17 @@ class _PreviewArea extends StatelessWidget {
                       child: preview,
                     ),
                   ],
+                ),
+              ),
+              // Outline just outside the frame, in the hatching's color.
+              Positioned.fromRect(
+                rect: frame.inflate(1),
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border.all(color: _hatchColor),
+                    ),
+                  ),
                 ),
               ),
               if (transforming != null)
@@ -870,6 +890,34 @@ class _Toolbar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Hatching around the preview frame, and the frame's outline.
+final _hatchColor = Colors.white.withValues(alpha: 0.06);
+
+/// Thin diagonal lines, 45 degrees, evenly spaced.
+class _HatchPainter extends CustomPainter {
+  const _HatchPainter();
+
+  static const _gap = 12.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = _hatchColor
+      ..strokeWidth = 1;
+    // Lines x - y = c, from the bottom left corner to the top right one.
+    for (var c = -size.height; c < size.width; c += _gap) {
+      canvas.drawLine(
+        Offset(c, 0),
+        Offset(c + size.height, size.height),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_HatchPainter oldDelegate) => false;
 }
 
 enum _TransformTool { done, reset, fit, fill, rotate, flipX, flipY }

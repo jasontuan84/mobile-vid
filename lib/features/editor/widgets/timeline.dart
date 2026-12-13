@@ -121,6 +121,8 @@ class _TimelineState extends State<Timeline>
   double _contentHeight(Project p) => _rowTops(p).last + 44;
 
   ({Track track, Clip clip})? _hitClip(Offset pos) {
+    // The ruler covers rows scrolled up under it.
+    if (pos.dy < _rulerHeight) return null;
     final p = editor.project;
     final tops = _rowTops(p);
     final t = _time(pos.dx);
@@ -138,7 +140,7 @@ class _TimelineState extends State<Timeline>
   /// The trim handle of the selected clip under [pos], if any.
   _Mode? _hitHandle(Offset pos) {
     final sel = editor.selection;
-    if (sel == null) return null;
+    if (sel == null || pos.dy < _rulerHeight) return null;
     final p = editor.project;
     final i = p.tracks.indexWhere((t) => t.id == sel.track.id);
     final top = _rowTops(p)[i] - _vScroll;
@@ -153,6 +155,7 @@ class _TimelineState extends State<Timeline>
 
   /// The junction under [pos] that takes a transition: its left clip.
   String? _hitTransitionNode(Offset pos) {
+    if (pos.dy < _rulerHeight) return null;
     final p = editor.project;
     final tops = _rowTops(p);
     for (var i = 0; i < p.tracks.length; i++) {
@@ -371,60 +374,56 @@ class _TimelineState extends State<Timeline>
 
   Widget _headers(Project p, List<double> tops) {
     final l10n = AppLocalizations.of(context);
-    return ClipRect(
-      child: Stack(
-        children: [
-          const Positioned.fill(child: ColoredBox(color: Brand.surface)),
-          ..._separators(tops),
-          for (var i = 0; i < p.tracks.length; i++)
-            // Each label spans the gaps around its row, up to the
-            // separator lines, so its edge cells meet them.
+    return ColoredBox(
+      color: Brand.surface,
+      child: ClipRect(
+        clipper: const _BelowRuler(),
+        child: Stack(
+          children: [
+            ..._separators(tops),
+            for (var i = 0; i < p.tracks.length; i++)
+              // Each label spans the gaps around its row, up to the
+              // separator lines, so its edge cells meet them.
+              Positioned(
+                top: tops[i] - _vScroll - _rowGap / 2 + 0.5,
+                left: 0,
+                right: 0,
+                height: rowHeight(p.tracks[i].kind) + _rowGap - 1,
+                child: _TrackHeader(
+                  track: p.tracks[i],
+                  onToggleHidden: () =>
+                      editor.toggleTrackHidden(p.tracks[i].id),
+                  onToggleMuted: () => editor.toggleTrackMuted(p.tracks[i].id),
+                  onMenu: () => widget.onTrackMenu(p.tracks[i]),
+                  onMoveUp: i == 0
+                      ? null
+                      : () => editor.moveChannel(p.tracks[i].id, i - 1),
+                  onMoveDown: i == p.tracks.length - 1
+                      ? null
+                      : () => editor.moveChannel(p.tracks[i].id, i + 1),
+                ),
+              ),
             Positioned(
-              top: tops[i] - _vScroll - _rowGap / 2 + 0.5,
-              left: 0,
-              right: 0,
-              height: rowHeight(p.tracks[i].kind) + _rowGap - 1,
-              child: _TrackHeader(
-                track: p.tracks[i],
-                onToggleHidden: () => editor.toggleTrackHidden(p.tracks[i].id),
-                onToggleMuted: () => editor.toggleTrackMuted(p.tracks[i].id),
-                onMenu: () => widget.onTrackMenu(p.tracks[i]),
-                onMoveUp: i == 0
-                    ? null
-                    : () => editor.moveChannel(p.tracks[i].id, i - 1),
-                onMoveDown: i == p.tracks.length - 1
-                    ? null
-                    : () => editor.moveChannel(p.tracks[i].id, i + 1),
+              top: tops.last - _vScroll,
+              left: 6,
+              right: 6,
+              height: 36,
+              child: _HeaderButton(
+                tooltip: l10n.addChannel,
+                icon: Icons.add,
+                onPressed: widget.onAddChannel,
               ),
             ),
-          Positioned(
-            top: tops.last - _vScroll,
-            left: 6,
-            right: 6,
-            height: 36,
-            child: _HeaderButton(
-              tooltip: l10n.addChannel,
-              icon: Icons.add,
-              onPressed: widget.onAddChannel,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   Widget _content(Project p, List<double> tops, Size size) {
     final l10n = AppLocalizations.of(context);
-    final children = <Widget>[
-      Positioned(
-        left: 0,
-        right: 0,
-        top: 0,
-        height: _rulerHeight,
-        child: CustomPaint(painter: _RulerPainter(_playhead, _pps, _center)),
-      ),
-      ..._separators(tops),
-    ];
+    // Rows scroll under the ruler, so they are cut off at its bottom edge.
+    final children = <Widget>[..._separators(tops)];
     final visibleFrom = _time(-40), visibleTo = _time(size.width + 40);
     for (var i = 0; i < p.tracks.length; i++) {
       final track = p.tracks[i];
@@ -498,26 +497,57 @@ class _TimelineState extends State<Timeline>
         ),
       );
     }
-    children.addAll([
-      Positioned(
-        left: _center - 1,
-        top: 0,
-        bottom: 0,
-        width: 2,
-        child: const IgnorePointer(child: ColoredBox(color: Colors.white)),
-      ),
-      Positioned(
-        left: _center - 6,
-        top: 0,
-        width: 12,
-        height: 9,
-        child: const IgnorePointer(
-          child: CustomPaint(painter: _PlayheadCapPainter()),
+    return Stack(
+      clipBehavior: ui.Clip.hardEdge,
+      children: [
+        Positioned.fill(
+          child: ClipRect(
+            clipper: const _BelowRuler(),
+            child: Stack(clipBehavior: ui.Clip.hardEdge, children: children),
+          ),
         ),
-      ),
-    ]);
-    return Stack(clipBehavior: ui.Clip.hardEdge, children: children);
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          height: _rulerHeight,
+          child: CustomPaint(painter: _RulerPainter(_playhead, _pps, _center)),
+        ),
+        ..._playheadMarks(),
+      ],
+    );
   }
+
+  List<Widget> _playheadMarks() => [
+    Positioned(
+      left: _center - 1,
+      top: 0,
+      bottom: 0,
+      width: 2,
+      child: const IgnorePointer(child: ColoredBox(color: Colors.white)),
+    ),
+    Positioned(
+      left: _center - 6,
+      top: 0,
+      width: 12,
+      height: 9,
+      child: const IgnorePointer(
+        child: CustomPaint(painter: _PlayheadCapPainter()),
+      ),
+    ),
+  ];
+}
+
+/// Everything below the ruler.
+class _BelowRuler extends CustomClipper<Rect> {
+  const _BelowRuler();
+
+  @override
+  Rect getClip(Size size) =>
+      Rect.fromLTRB(0, _rulerHeight, size.width, size.height);
+
+  @override
+  bool shouldReclip(_BelowRuler oldClipper) => false;
 }
 
 /// A small downward triangle on top of the playhead line.
