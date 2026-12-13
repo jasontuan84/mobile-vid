@@ -159,9 +159,18 @@ class _LabeledSlider extends StatelessWidget {
 // Effects ------------------------------------------------------------------
 
 class EffectsSheet extends StatefulWidget {
-  const EffectsSheet({super.key, required this.editor, required this.compare});
+  const EffectsSheet({
+    super.key,
+    required this.editor,
+    required this.clipId,
+    required this.compare,
+  });
 
   final EditorController editor;
+
+  /// The one clip the effect applies to. Splitting a clip gives each part
+  /// its own effect, so a part can be styled on its own.
+  final String clipId;
   final ValueNotifier<bool> compare;
 
   @override
@@ -169,32 +178,19 @@ class EffectsSheet extends StatefulWidget {
 }
 
 class _EffectsSheetState extends State<EffectsSheet> {
-  late final String? _clipId =
-      widget.editor.selection?.clip.kind.isVisual == true
-      ? widget.editor.selectedClipId
-      : null;
-  late bool _allClips = _clipId == null;
-  late final Clip? _sample = _clipId != null
-      ? widget.editor.project.find(_clipId)!.clip
-      : widget.editor.project.allClips
-            .where((c) => c.kind == ClipKind.video || c.kind == ClipKind.image)
-            .firstOrNull;
-  late ColorEffect _effect = _sample?.effect ?? ColorEffect.none;
-  late double _intensity = _sample?.effectIntensity ?? 1;
+  late final Clip _sample = widget.editor.project.find(widget.clipId)!.clip;
+  late ColorEffect _effect = _sample.effect;
+  late double _intensity = _sample.effectIntensity;
 
   void _apply() {
     final editor = widget.editor;
-    var p = editor.gestureBase;
-    for (final c in p.allClips) {
-      if (c.kind != ClipKind.video && c.kind != ClipKind.image) continue;
-      if (!_allClips && c.id != _clipId) continue;
-      p = updateClip(
-        p,
-        c.id,
+    editor.updateGesture(
+      updateClip(
+        editor.gestureBase,
+        widget.clipId,
         (c) => c.copyWith(effect: _effect, effectIntensity: _intensity),
-      );
-    }
-    editor.updateGesture(p);
+      ),
+    );
   }
 
   @override
@@ -204,23 +200,7 @@ class _EffectsSheetState extends State<EffectsSheet> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SheetHeader(
-          title: l10n.effects,
-          trailing: _clipId == null
-              ? null
-              : SegmentedButton<bool>(
-                  showSelectedIcon: false,
-                  segments: [
-                    ButtonSegment(value: false, label: Text(l10n.thisClip)),
-                    ButtonSegment(value: true, label: Text(l10n.allClips)),
-                  ],
-                  selected: {_allClips},
-                  onSelectionChanged: (s) {
-                    setState(() => _allClips = s.first);
-                    _apply();
-                  },
-                ),
-        ),
+        SheetHeader(title: l10n.effects),
         SizedBox(
           height: 112,
           child: ListView.separated(
@@ -257,18 +237,16 @@ class _EffectsSheetState extends State<EffectsSheet> {
                         borderRadius: BorderRadius.circular(13),
                         child: ColorFiltered(
                           colorFilter: ColorFilter.matrix(e.matrix.values),
-                          child: sample == null
-                              ? const ColoredBox(color: Brand.navy)
-                              : FutureBuilder<File?>(
-                                  future: widget.editor.thumbnailOf(sample),
-                                  builder: (context, snap) => snap.data == null
-                                      ? const ColoredBox(color: Brand.navy)
-                                      : Image.file(
-                                          snap.data!,
-                                          fit: BoxFit.cover,
-                                          cacheWidth: 200,
-                                        ),
-                                ),
+                          child: FutureBuilder<File?>(
+                            future: widget.editor.thumbnailOf(sample),
+                            builder: (context, snap) => snap.data == null
+                                ? const ColoredBox(color: Brand.navy)
+                                : Image.file(
+                                    snap.data!,
+                                    fit: BoxFit.cover,
+                                    cacheWidth: 200,
+                                  ),
+                          ),
                         ),
                       ),
                     ),

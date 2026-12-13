@@ -310,10 +310,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get effects => 'Effects';
 
   @override
-  String get thisClip => 'This clip';
-
-  @override
-  String get allClips => 'All clips';
+  String get effectsNeedClip =>
+      'Select a photo or video clip to add an effect.';
 
   @override
   String get intensity => 'Intensity';

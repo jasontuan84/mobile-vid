@@ -236,12 +236,35 @@ class _EditorBody extends StatelessWidget {
 
   Future<void> _effects(BuildContext context) async {
     engine.pause();
+    final id = _effectTarget();
+    if (id == null) {
+      _snack(context, AppLocalizations.of(context).effectsNeedClip);
+      return;
+    }
+    editor.select(id);
     await showEditorSheet<void>(
       context,
       editor,
-      (_) => EffectsSheet(editor: editor, compare: compare),
+      (_) => EffectsSheet(editor: editor, clipId: id, compare: compare),
     );
     compare.value = false;
+  }
+
+  /// The selected photo or video clip, or else the one on top under the
+  /// playhead.
+  String? _effectTarget() {
+    bool styleable(Clip c) =>
+        c.kind == ClipKind.video || c.kind == ClipKind.image;
+    final selected = editor.selection?.clip;
+    if (selected != null && styleable(selected)) return selected.id;
+    final t = engine.position.value;
+    for (final track in editor.project.tracks) {
+      if (track.hidden) continue;
+      for (final c in track.clips) {
+        if (styleable(c) && c.containsUs(t)) return c.id;
+      }
+    }
+    return null;
   }
 
   Future<void> _transition(BuildContext context, String leftClipId) async {

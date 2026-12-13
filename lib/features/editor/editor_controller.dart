@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/services.dart';
 import '../../data/project_store.dart';
-import '../../domain/color_effect.dart';
 import '../../domain/presets.dart';
 import '../../domain/project.dart';
 import '../../domain/timeline_ops.dart';
@@ -78,12 +77,16 @@ class EditorController extends ChangeNotifier {
     final base = _gestureBase;
     snapGuideUs = null;
     if (base == null) return;
+    _gestureBase = null;
     if (identical(base, _project)) {
-      _gestureBase = null;
       notifyListeners();
       return;
     }
-    commit(_project);
+    // The live project already holds the result; record where the gesture
+    // began so it undoes as one step, then save. commit() would skip it as
+    // unchanged.
+    _history.record(base);
+    _set(_project);
   }
 
   void undo() {
@@ -148,20 +151,6 @@ class EditorController extends ChangeNotifier {
 
   void setClipSpeed(String clipId, double speed) =>
       commit(setSpeed(_project, clipId, speed));
-
-  void setEffect(ColorEffect effect, double intensity, {String? onlyClipId}) {
-    var p = _project;
-    for (final c in _project.allClips) {
-      if (onlyClipId != null && c.id != onlyClipId) continue;
-      if (c.kind != ClipKind.video && c.kind != ClipKind.image) continue;
-      p = updateClip(
-        p,
-        c.id,
-        (c) => c.copyWith(effect: effect, effectIntensity: intensity),
-      );
-    }
-    commit(p);
-  }
 
   void setTransitionAfter(String leftClipId, TransitionSpec? spec) =>
       commit(setTransition(_project, leftClipId, spec));

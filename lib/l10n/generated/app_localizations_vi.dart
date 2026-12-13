@@ -309,10 +309,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get effects => 'Hiệu ứng';
 
   @override
-  String get thisClip => 'Clip này';
-
-  @override
-  String get allClips => 'Tất cả clip';
+  String get effectsNeedClip =>
+      'Hãy chọn một clip ảnh hoặc video để thêm hiệu ứng.';
 
   @override
   String get intensity => 'Cường độ';

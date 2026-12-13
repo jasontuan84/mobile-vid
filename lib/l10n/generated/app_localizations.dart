@@ -656,17 +656,11 @@ abstract class AppLocalizations {
   /// **'Effects'**
   String get effects;
 
-  /// No description provided for @thisClip.
+  /// No description provided for @effectsNeedClip.
   ///
   /// In en, this message translates to:
-  /// **'This clip'**
-  String get thisClip;
-
-  /// No description provided for @allClips.
-  ///
-  /// In en, this message translates to:
-  /// **'All clips'**
-  String get allClips;
+  /// **'Select a photo or video clip to add an effect.'**
+  String get effectsNeedClip;
 
   /// No description provided for @intensity.
   ///
