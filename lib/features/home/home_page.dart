@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/services.dart';
@@ -394,8 +395,9 @@ class _EmptyState extends StatelessWidget {
 Future<T?> runWithProgress<T>(
   BuildContext context,
   String message,
-  Future<T> Function() task,
-) async {
+  Future<T> Function() task, {
+  ValueListenable<double>? progress,
+}) async {
   final navigator = Navigator.of(context);
   showDialog<void>(
     context: context,
@@ -403,17 +405,35 @@ Future<T?> runWithProgress<T>(
     builder: (_) => PopScope(
       canPop: false,
       child: AlertDialog(
-        content: Row(
-          children: [
-            const SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(),
-            ),
-            const SizedBox(width: 20),
-            Expanded(child: Text(message)),
-          ],
-        ),
+        content: progress == null
+            ? Row(
+                children: [
+                  const SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(),
+                  ),
+                  const SizedBox(width: 20),
+                  Expanded(child: Text(message)),
+                ],
+              )
+            : ValueListenableBuilder<double>(
+                valueListenable: progress,
+                builder: (context, p, _) => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: Text(message)),
+                        Text('${(p * 100).round()}%'),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    LinearProgressIndicator(value: p),
+                  ],
+                ),
+              ),
       ),
     ),
   );

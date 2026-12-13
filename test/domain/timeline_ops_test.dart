@@ -286,6 +286,41 @@ void main() {
       expect(x.clip.sourceInUs, 2 * s);
       expect(x.clip.durationUs, 4 * s);
     });
+
+    test('separating stems mutes the clip and adds two aligned channels', () {
+      final p = projectWith([
+        Track(id: 'v', kind: ClipKind.video, clips: [video('a', 3, 4, inS: 2)]),
+      ]);
+      final out = separateStems(
+        p,
+        'a',
+        keep: StemChoice.both,
+        vocalsMedia: 'v.m4a',
+        musicMedia: 'm.m4a',
+        newId: newId,
+      )!;
+      expect(out.project.find('a')!.clip.muted, isTrue);
+      final audio = out.project.tracks.where((t) => t.kind == ClipKind.audio);
+      expect(audio, hasLength(2));
+      final media = {for (final t in audio) t.clips.single.media};
+      expect(media, {'v.m4a', 'm.m4a'});
+      for (final t in audio) {
+        expect(t.clips.single.startUs, 3 * s);
+        expect(t.clips.single.sourceInUs, 2 * s);
+      }
+      final vocalsOnly = separateStems(
+        p,
+        'a',
+        keep: StemChoice.vocals,
+        vocalsMedia: 'v.m4a',
+        musicMedia: 'm.m4a',
+        newId: newId,
+      )!;
+      expect(
+        vocalsOnly.project.allClips.where((c) => c.kind == ClipKind.audio),
+        hasLength(1),
+      );
+    });
   });
 
   test('undo and redo walk the snapshots', () {

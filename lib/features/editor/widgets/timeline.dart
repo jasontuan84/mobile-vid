@@ -106,6 +106,18 @@ class _TimelineState extends State<Timeline>
     return tops;
   }
 
+  /// Thin lines between channels, centered in the gaps between rows.
+  List<Widget> _separators(List<double> tops) => [
+    for (var i = 1; i < tops.length; i++)
+      Positioned(
+        left: 0,
+        right: 0,
+        top: tops[i] - _vScroll - _rowGap / 2 - 0.5,
+        height: 1,
+        child: const IgnorePointer(child: ColoredBox(color: Brand.outline)),
+      ),
+  ];
+
   double _contentHeight(Project p) => _rowTops(p).last + 44;
 
   ({Track track, Clip clip})? _hitClip(Offset pos) {
@@ -363,6 +375,7 @@ class _TimelineState extends State<Timeline>
       child: Stack(
         children: [
           const Positioned.fill(child: ColoredBox(color: Brand.surface)),
+          ..._separators(tops),
           for (var i = 0; i < p.tracks.length; i++)
             Positioned(
               top: tops[i] - _vScroll,
@@ -412,6 +425,7 @@ class _TimelineState extends State<Timeline>
         height: _rulerHeight,
         child: CustomPaint(painter: _RulerPainter(_playhead, _pps, _center)),
       ),
+      ..._separators(tops),
     ];
     final visibleFrom = _time(-40), visibleTo = _time(size.width + 40);
     for (var i = 0; i < p.tracks.length; i++) {

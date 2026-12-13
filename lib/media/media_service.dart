@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:ffmpeg_kit_flutter_new_full/ffmpeg_kit.dart';
@@ -8,6 +10,7 @@ import 'package:ffmpeg_kit_flutter_new_full/return_code.dart';
 import '../data/project_store.dart';
 import '../domain/presets.dart';
 import '../domain/project.dart';
+import 'center_separator.dart';
 
 /// What FFprobe reports about a media file.
 class MediaInfo {
@@ -17,6 +20,7 @@ class MediaInfo {
     required this.height,
     required this.hasVideo,
     required this.hasAudio,
+    this.audioChannels,
   });
 
   final int? durationUs;
@@ -26,7 +30,13 @@ class MediaInfo {
   final int? height;
   final bool hasVideo;
   final bool hasAudio;
+
+  /// Channels of the first audio stream.
+  final int? audioChannels;
 }
+
+/// Thrown when vocals cannot be told apart because the sound is mono.
+class NotStereoException implements Exception {}
 
 class MediaException implements Exception {
   MediaException(this.message);
@@ -62,10 +72,14 @@ class MediaService {
     final duration = double.tryParse(info.getDuration() ?? '');
     int? width, height;
     var hasVideo = false, hasAudio = false;
+    int? channels;
     for (final stream in info.getStreams()) {
       final props = stream.getAllProperties() ?? const {};
       final type = props['codec_type'];
-      if (type == 'audio') hasAudio = true;
+      if (type == 'audio' && !hasAudio) {
+        hasAudio = true;
+        channels = props['channels'] as int?;
+      }
       // Cover art in audio files shows up as an attached-picture stream.
       final attached = (props['disposition'] as Map?)?['attached_pic'] == 1;
       if (type == 'video' && !attached && width == null) {
@@ -83,6 +97,7 @@ class MediaService {
       height: height,
       hasVideo: hasVideo,
       hasAudio: hasAudio,
+      audioChannels: channels,
     );
   }
 
@@ -150,6 +165,116 @@ class MediaService {
       store.mediaPath(projectId, name),
     ]);
     return name;
+  }
+
+  /// Writes the frame of the video at [path] shown at [atUs] as a JPEG.
+  /// Full size unless [width] is given.
+  Future<void> grabFrame(
+    String path,
+    int atUs,
+    String outPath, {
+    int? width,
+    int quality = 2,
+  }) => _run([
+    '-y',
+    '-ss',
+    _seconds(atUs),
+    '-i',
+    path,
+    '-frames:v',
+    '1',
+    if (width != null) ...['-vf', 'scale=$width:-2'],
+    '-q:v',
+    '$quality',
+    outPath,
+  ]);
+
+  /// Splits the sound of [media] into a vocal and a music stem, each a new
+  /// AAC file in the project's media folder, as long as the original.
+  /// Throws [NotStereoException] for mono sound.
+  Future<({String vocals, String music})> separateStems(
+    String projectId,
+    String media, {
+    void Function(double progress)? onProgress,
+  }) async {
+    final source = store.mediaPath(projectId, media);
+    final info = await probe(source);
+    if (!info.hasAudio) throw MediaException('No sound in $media');
+    if ((info.audioChannels ?? 1) < 2) throw NotStereoException();
+
+    final work = Directory('${store.cacheDir(projectId).path}/stems');
+    await work.create(recursive: true);
+    final raw = '${work.path}/in.f32';
+    final rawVocals = '${work.path}/vocals.f32';
+    final rawMusic = '${work.path}/music.f32';
+    try {
+      onProgress?.call(0);
+      await _run([
+        '-y', '-i', source, '-vn', '-ac', '2', '-ar', '44100', //
+        '-f', 'f32le', raw,
+      ]);
+      onProgress?.call(0.15);
+      await _inIsolate(
+        raw,
+        rawVocals,
+        rawMusic,
+        (p) => onProgress?.call(0.15 + p * 0.7),
+      );
+      final vocals = '${newId()}.m4a', music = '${newId()}.m4a';
+      for (final (input, name) in [(rawVocals, vocals), (rawMusic, music)]) {
+        await _run([
+          '-y', '-f', 'f32le', '-ar', '44100', '-ac', '2', '-i', input, //
+          '-c:a', 'aac', '-b:a', '256k', store.mediaPath(projectId, name),
+        ]);
+      }
+      onProgress?.call(1);
+      return (vocals: vocals, music: music);
+    } finally {
+      await work.delete(recursive: true);
+    }
+  }
+
+  static Future<void> _inIsolate(
+    String input,
+    String vocals,
+    String music,
+    void Function(double) onProgress,
+  ) async {
+    final messages = ReceivePort();
+    final done = Completer<void>();
+    final sub = messages.listen((m) {
+      if (m is double) {
+        onProgress(m);
+      } else if (m == null) {
+        if (!done.isCompleted) done.complete();
+      } else if (m is List && !done.isCompleted) {
+        done.completeError(MediaException('Separation failed: ${m.first}'));
+      }
+    });
+    try {
+      await Isolate.spawn(
+        _separateEntry,
+        (messages.sendPort, input, vocals, music),
+        onError: messages.sendPort,
+        onExit: messages.sendPort,
+      );
+      await done.future;
+    } finally {
+      await sub.cancel();
+      messages.close();
+    }
+  }
+
+  static Future<void> _separateEntry(
+    (SendPort, String, String, String) args,
+  ) async {
+    final (send, input, vocals, music) = args;
+    await separateRawFiles(
+      input: input,
+      vocalsOut: vocals,
+      musicOut: music,
+      onProgress: send.send,
+    );
   }
 
   /// A small JPEG of the frame at [atUs], cached per media file and time.

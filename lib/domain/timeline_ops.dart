@@ -461,6 +461,50 @@ Project setSpeed(Project p, String clipId, double speed) {
   return (project: project, clipId: newClipId);
 }
 
+/// Which stems of a separated clip to keep.
+enum StemChoice { vocals, music, both }
+
+/// Puts the separated stems of a clip with sound ([vocalsMedia] and
+/// [musicMedia], each the same length as the clip's source) on audio
+/// channels in step with it, and mutes the clip. Returns the first new
+/// clip's id.
+({Project project, String clipId})? separateStems(
+  Project p,
+  String clipId, {
+  required StemChoice keep,
+  required String vocalsMedia,
+  required String musicMedia,
+  required String Function() newId,
+}) {
+  final hit = p.find(clipId);
+  if (hit == null || !hit.clip.kind.hasSound) return null;
+  if (hit.clip.kind == ClipKind.video && !hit.clip.hasAudio) return null;
+  final src = hit.clip;
+  Clip stem(String media) => Clip(
+    id: newId(),
+    kind: ClipKind.audio,
+    startUs: src.startUs,
+    durationUs: src.durationUs,
+    media: media,
+    sourceDurationUs: src.sourceDurationUs,
+    sourceInUs: src.sourceInUs,
+    speed: src.speed,
+    volume: src.volume,
+    fadeInUs: src.fadeInUs,
+    fadeOutUs: src.fadeOutUs,
+  );
+  final stems = [
+    if (keep != StemChoice.music) stem(vocalsMedia),
+    if (keep != StemChoice.vocals) stem(musicMedia),
+  ];
+  var project = updateClip(p, clipId, (c) => c.copyWith(muted: true));
+  for (final c in stems) {
+    // Overlapping in time, the stems land on separate audio channels.
+    project = addClip(project, c, newTrackId: newId()).project;
+  }
+  return (project: project, clipId: stems.first.id);
+}
+
 /// A snapped value and, when it snapped, where to draw the guide line.
 class SnapResult {
   const SnapResult(this.valueUs, [this.guideUs]);

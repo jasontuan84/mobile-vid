@@ -211,5 +211,31 @@
   "exportEmpty": "Add a clip before exporting",
   "tryAgain": "Try again",
   "emptyTimeline": "Tap Media to add videos, photos or music.",
-  "missingMedia": "Media file missing"
+  "missingMedia": "Media file missing",
+  "toolSeparate": "Separate",
+  "separateTitle": "Separate vocals & music",
+  "separateHint": "Works best on stereo songs with the singer mixed in the center. The original clip is muted, not removed.",
+  "stemVocals": "Vocals only",
+  "stemVocalsHint": "Keep the voice, drop the band",
+  "stemMusic": "Music only",
+  "stemMusicHint": "Karaoke: drop the lead vocal",
+  "stemBoth": "Both",
+  "stemBothHint": "Vocals and music on two channels",
+  "separating": "Separating vocals…",
+  "notStereo": "This sound is mono, so the vocals can't be told apart from the music.",
+  "separateFailed": "Couldn't separate this sound",
+  "addFrames": "Frames",
+  "addFramesHint": "Photos from a video's frames",
+  "pickFrames": "Pick frames",
+  "addThisFrame": "Add this frame",
+  "framesHint": "Tap frames to select them. Scrub the preview to pick an exact moment.",
+  "importFrames": "Add {count, plural, =1{1 photo} other{{count} photos}}",
+  "loadingFrames": "Reading frames…",
+  "@importFrames": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

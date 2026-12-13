@@ -756,7 +756,7 @@ class _TextSheetState extends State<TextSheet> {
 
 // Add media -----------------------------------------------------------------------
 
-enum AddAction { video, photo, audio, text, extract }
+enum AddAction { video, photo, frames, audio, text, extract }
 
 class AddMediaSheet extends StatelessWidget {
   const AddMediaSheet({super.key});
@@ -847,6 +847,13 @@ class AddMediaSheet extends StatelessWidget {
               Brand.yellow,
               l10n.addPhoto,
               l10n.addPhotoHint,
+            ),
+            tile(
+              AddAction.frames,
+              Icons.burst_mode_outlined,
+              Brand.yellow,
+              l10n.addFrames,
+              l10n.addFramesHint,
             ),
             tile(
               AddAction.audio,
@@ -996,6 +1003,64 @@ Future<void> showTrackMenu(
               editor.deleteChannel(track.id);
               Navigator.pop(context);
             },
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Asks which stems to keep when separating vocals from music.
+Future<StemChoice?> pickStems(BuildContext context) {
+  final l10n = AppLocalizations.of(context);
+  Widget option(StemChoice c, IconData icon, String title, String hint) =>
+      ListTile(
+        leading: Icon(icon, color: Brand.teal),
+        title: Text(title),
+        subtitle: Text(hint),
+        onTap: () => Navigator.pop(context, c),
+      );
+  return showModalBottomSheet<StemChoice>(
+    context: context,
+    showDragHandle: true,
+    backgroundColor: Brand.surface,
+    builder: (context) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+            child: Text(
+              l10n.separateTitle,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: Text(
+              l10n.separateHint,
+              style: const TextStyle(fontSize: 12, color: Brand.textMuted),
+            ),
+          ),
+          option(
+            StemChoice.vocals,
+            Icons.mic_none,
+            l10n.stemVocals,
+            l10n.stemVocalsHint,
+          ),
+          option(
+            StemChoice.music,
+            Icons.piano_outlined,
+            l10n.stemMusic,
+            l10n.stemMusicHint,
+          ),
+          option(
+            StemChoice.both,
+            Icons.call_split,
+            l10n.stemBoth,
+            l10n.stemBothHint,
           ),
           const SizedBox(height: 8),
         ],

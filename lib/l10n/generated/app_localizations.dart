@@ -913,6 +913,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Media file missing'**
   String get missingMedia;
+
+  /// No description provided for @toolSeparate.
+  ///
+  /// In en, this message translates to:
+  /// **'Separate'**
+  String get toolSeparate;
+
+  /// No description provided for @separateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Separate vocals & music'**
+  String get separateTitle;
+
+  /// No description provided for @separateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Works best on stereo songs with the singer mixed in the center. The original clip is muted, not removed.'**
+  String get separateHint;
+
+  /// No description provided for @stemVocals.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocals only'**
+  String get stemVocals;
+
+  /// No description provided for @stemVocalsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the voice, drop the band'**
+  String get stemVocalsHint;
+
+  /// No description provided for @stemMusic.
+  ///
+  /// In en, this message translates to:
+  /// **'Music only'**
+  String get stemMusic;
+
+  /// No description provided for @stemMusicHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Karaoke: drop the lead vocal'**
+  String get stemMusicHint;
+
+  /// No description provided for @stemBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Both'**
+  String get stemBoth;
+
+  /// No description provided for @stemBothHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocals and music on two channels'**
+  String get stemBothHint;
+
+  /// No description provided for @separating.
+  ///
+  /// In en, this message translates to:
+  /// **'Separating vocals…'**
+  String get separating;
+
+  /// No description provided for @notStereo.
+  ///
+  /// In en, this message translates to:
+  /// **'This sound is mono, so the vocals can\'t be told apart from the music.'**
+  String get notStereo;
+
+  /// No description provided for @separateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t separate this sound'**
+  String get separateFailed;
+
+  /// No description provided for @addFrames.
+  ///
+  /// In en, this message translates to:
+  /// **'Frames'**
+  String get addFrames;
+
+  /// No description provided for @addFramesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos from a video\'s frames'**
+  String get addFramesHint;
+
+  /// No description provided for @pickFrames.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick frames'**
+  String get pickFrames;
+
+  /// No description provided for @addThisFrame.
+  ///
+  /// In en, this message translates to:
+  /// **'Add this frame'**
+  String get addThisFrame;
+
+  /// No description provided for @framesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap frames to select them. Scrub the preview to pick an exact moment.'**
+  String get framesHint;
+
+  /// No description provided for @importFrames.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {count, plural, =1{1 photo} other{{count} photos}}'**
+  String importFrames(int count);
+
+  /// No description provided for @loadingFrames.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading frames…'**
+  String get loadingFrames;
 }
 
 class _AppLocalizationsDelegate

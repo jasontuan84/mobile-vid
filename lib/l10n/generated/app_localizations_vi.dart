@@ -441,4 +441,66 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get missingMedia => 'Thiếu tệp media';
+
+  @override
+  String get toolSeparate => 'Tách giọng';
+
+  @override
+  String get separateTitle => 'Tách giọng hát và nhạc';
+
+  @override
+  String get separateHint =>
+      'Hiệu quả nhất với bài hát stereo có giọng hát ở giữa. Clip gốc được tắt tiếng, không bị xoá.';
+
+  @override
+  String get stemVocals => 'Chỉ giọng hát';
+
+  @override
+  String get stemVocalsHint => 'Giữ giọng, bỏ nhạc đệm';
+
+  @override
+  String get stemMusic => 'Chỉ nhạc';
+
+  @override
+  String get stemMusicHint => 'Karaoke: bỏ giọng hát chính';
+
+  @override
+  String get stemBoth => 'Cả hai';
+
+  @override
+  String get stemBothHint => 'Giọng hát và nhạc trên 2 kênh';
+
+  @override
+  String get separating => 'Đang tách giọng…';
+
+  @override
+  String get notStereo =>
+      'Âm thanh này là mono nên không thể tách giọng khỏi nhạc.';
+
+  @override
+  String get separateFailed => 'Không tách được âm thanh này';
+
+  @override
+  String get addFrames => 'Khung hình';
+
+  @override
+  String get addFramesHint => 'Ảnh từ các khung hình của video';
+
+  @override
+  String get pickFrames => 'Chọn khung hình';
+
+  @override
+  String get addThisFrame => 'Thêm khung này';
+
+  @override
+  String get framesHint =>
+      'Chạm vào khung hình để chọn. Kéo thanh xem trước để chọn đúng khoảnh khắc.';
+
+  @override
+  String importFrames(int count) {
+    return 'Thêm $count ảnh';
+  }
+
+  @override
+  String get loadingFrames => 'Đang đọc khung hình…';
 }

@@ -276,6 +276,42 @@ class EditorController extends ChangeNotifier {
     return true;
   }
 
+  /// Splits the sound of a clip into vocal and music stems and adds the
+  /// ones in [keep] on audio channels. Throws [NotStereoException] for
+  /// mono sound.
+  Future<void> separate(
+    String clipId,
+    StemChoice keep, {
+    void Function(double progress)? onProgress,
+  }) async {
+    final media = _project.find(clipId)?.clip.media;
+    if (media == null) return;
+    final stems = await services.media.separateStems(
+      _project.id,
+      media,
+      onProgress: onProgress,
+    );
+    // Drop the stem nobody asked for.
+    final unused = switch (keep) {
+      StemChoice.vocals => stems.music,
+      StemChoice.music => stems.vocals,
+      StemChoice.both => null,
+    };
+    if (unused != null) await File(mediaPath(unused)).delete();
+    if (_disposed) return;
+    final r = separateStems(
+      _project,
+      clipId,
+      keep: keep,
+      vocalsMedia: stems.vocals,
+      musicMedia: stems.music,
+      newId: newId,
+    );
+    if (r == null) return;
+    commit(r.project);
+    select(r.clipId);
+  }
+
   // Media caches --------------------------------------------------------
 
   final _thumbs = <String, Future<File?>>{};

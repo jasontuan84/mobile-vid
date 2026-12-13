@@ -443,4 +443,72 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get missingMedia => 'Media file missing';
+
+  @override
+  String get toolSeparate => 'Separate';
+
+  @override
+  String get separateTitle => 'Separate vocals & music';
+
+  @override
+  String get separateHint =>
+      'Works best on stereo songs with the singer mixed in the center. The original clip is muted, not removed.';
+
+  @override
+  String get stemVocals => 'Vocals only';
+
+  @override
+  String get stemVocalsHint => 'Keep the voice, drop the band';
+
+  @override
+  String get stemMusic => 'Music only';
+
+  @override
+  String get stemMusicHint => 'Karaoke: drop the lead vocal';
+
+  @override
+  String get stemBoth => 'Both';
+
+  @override
+  String get stemBothHint => 'Vocals and music on two channels';
+
+  @override
+  String get separating => 'Separating vocals…';
+
+  @override
+  String get notStereo =>
+      'This sound is mono, so the vocals can\'t be told apart from the music.';
+
+  @override
+  String get separateFailed => 'Couldn\'t separate this sound';
+
+  @override
+  String get addFrames => 'Frames';
+
+  @override
+  String get addFramesHint => 'Photos from a video\'s frames';
+
+  @override
+  String get pickFrames => 'Pick frames';
+
+  @override
+  String get addThisFrame => 'Add this frame';
+
+  @override
+  String get framesHint =>
+      'Tap frames to select them. Scrub the preview to pick an exact moment.';
+
+  @override
+  String importFrames(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos',
+      one: '1 photo',
+    );
+    return 'Add $_temp0';
+  }
+
+  @override
+  String get loadingFrames => 'Reading frames…';
 }

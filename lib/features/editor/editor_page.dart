@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/services.dart';
@@ -6,10 +8,12 @@ import '../../domain/project.dart';
 import '../../domain/timeline_ops.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../media/importer.dart';
+import '../../media/media_service.dart' show NotStereoException;
 import '../home/home_page.dart' show runWithProgress;
 import '../home/project_actions.dart' show askProjectName;
 import 'editor_controller.dart';
 import 'export_page.dart';
+import 'frame_picker_page.dart';
 import 'preview_engine.dart';
 import 'project_settings_page.dart';
 import 'widgets/format.dart';
@@ -133,6 +137,9 @@ class _EditorBody extends StatelessWidget {
         );
         if (ok != true && context.mounted) _snack(context, l10n.noAudioInVideo);
         return;
+      case AddAction.frames:
+        await _addFrames(context, at);
+        return;
       case AddAction.video:
       case AddAction.photo:
       case AddAction.audio:
@@ -151,6 +158,70 @@ class _EditorBody extends StatelessWidget {
           _snack(context, l10n.importFailed);
         }
     }
+  }
+
+  /// Pick a video, choose frames from it and add them as photos.
+  Future<void> _addFrames(BuildContext context, int at) async {
+    final l10n = AppLocalizations.of(context);
+    final paths = await pickMedia(PickKind.video, multiple: false);
+    if (paths.isEmpty || !context.mounted) return;
+    final work = Directory(
+      '${editor.services.store.cacheDir(editor.project.id).path}/frames',
+    );
+    try {
+      final times = await Navigator.of(context).push<List<int>>(
+        MaterialPageRoute(
+          builder: (_) =>
+              FramePickerPage(videoPath: paths.first, workDir: work),
+        ),
+      );
+      if (times == null || times.isEmpty || !context.mounted) return;
+      final failed = await runWithProgress(context, l10n.importing, () async {
+        final stills = <String>[];
+        for (final t in times) {
+          final out = '${work.path}/frame_$t.jpg';
+          await editor.services.media.grabFrame(paths.first, t, out);
+          stills.add(out);
+        }
+        return editor.importAt(stills, at);
+      });
+      if ((failed ?? 1) > 0 && context.mounted) {
+        _snack(context, l10n.importFailed);
+      }
+    } finally {
+      if (await work.exists()) await work.delete(recursive: true);
+    }
+  }
+
+  Future<void> _separate(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
+    final id = editor.selectedClipId;
+    if (id == null) return;
+    engine.pause();
+    final keep = await pickStems(context);
+    if (keep == null || !context.mounted) return;
+    final progress = ValueNotifier(0.0);
+    final result = await runWithProgress<String?>(
+      context,
+      l10n.separating,
+      () async {
+        try {
+          await editor.separate(
+            id,
+            keep,
+            onProgress: (p) => progress.value = p,
+          );
+          return null;
+        } on NotStereoException {
+          return l10n.notStereo;
+        } on Object {
+          return l10n.separateFailed;
+        }
+      },
+      progress: progress,
+    );
+    progress.dispose();
+    if (result != null && context.mounted) _snack(context, result);
   }
 
   Future<void> _editText(BuildContext context) async {
@@ -358,6 +429,7 @@ class _EditorBody extends StatelessWidget {
               (_) => SpeedSheet(editor: editor, clipId: editor.selectedClipId!),
             ),
             onExtract: () => _extract(context),
+            onSeparate: () => _separate(context),
             onEditText: () => _editText(context),
             onDelete: () => _delete(context),
           ),
@@ -501,6 +573,7 @@ class _Toolbar extends StatelessWidget {
     required this.onVolume,
     required this.onSpeed,
     required this.onExtract,
+    required this.onSeparate,
     required this.onEditText,
     required this.onDelete,
   });
@@ -514,6 +587,7 @@ class _Toolbar extends StatelessWidget {
   final VoidCallback onVolume;
   final VoidCallback onSpeed;
   final VoidCallback onExtract;
+  final VoidCallback onSeparate;
   final VoidCallback onEditText;
   final VoidCallback onDelete;
 
@@ -544,6 +618,9 @@ class _Toolbar extends StatelessWidget {
           _Tool(Icons.auto_awesome_outlined, l10n.toolEffects, onEffects),
         if (c.kind == ClipKind.video && c.hasAudio)
           _Tool(Icons.graphic_eq, l10n.toolExtract, onExtract),
+        if (c.kind == ClipKind.audio ||
+            (c.kind == ClipKind.video && c.hasAudio))
+          _Tool(Icons.call_split, l10n.toolSeparate, onSeparate),
         if (c.kind == ClipKind.video && c.hasAudio)
           _Tool(
             c.muted ? Icons.volume_up_outlined : Icons.volume_off_outlined,
