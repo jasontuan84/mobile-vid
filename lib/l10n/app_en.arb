@@ -372,5 +372,58 @@
   "coverFirstFrame": "Cover as first frame",
   "coverFirstFrameHint": "Platforms that use the first frame show your cover",
   "coverEmbed": "Store cover in the file",
-  "coverEmbedHint": "Shown by file managers and some players"
+  "coverEmbedHint": "Shown by file managers and some players",
+  "browseFiles": "Browse files",
+  "browserTitle": "Media files",
+  "browserAll": "All",
+  "browserImages": "Images",
+  "browserVideos": "Videos",
+  "browserAudio": "Audio",
+  "browserChooseFolder": "Choose folder",
+  "browserStorageRoot": "Internal storage",
+  "browserEmpty": "No photos, videos or sounds in this folder",
+  "browserEmptyHint": "Open a subfolder above, or choose another folder.",
+  "browserEmptyFilter": "Nothing of this kind in this folder",
+  "browserUnreadable": "This folder can't be read",
+  "browserAccessTitle": "Let MobileVID see your media",
+  "browserAccessHint": "To list the photos, videos and sounds in your folders, MobileVID needs access to them. Nothing leaves your phone.",
+  "browserAllowAccess": "Allow access",
+  "browserOpenSettings": "Open settings",
+  "browserAccessBlocked": "Access was turned off. Allow Photos, videos and Music in the app's settings.",
+  "browserFileCount": "{count, plural, =0{No files} =1{1 file} other{{count} files}}",
+  "@browserFileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "splitVocalMusic": "Split vocal & music",
+  "splitVocalMusicHint": "Two files: the voice and the band",
+  "extractAudio": "Extract audio",
+  "extractAudioHint": "The sound of this video as M4A",
+  "extractKeyframes": "Extract frames",
+  "extractKeyframesHint": "Pick stills and save them as photos",
+  "saveFrames": "Save {count, plural, =1{1 photo} other{{count} photos}}",
+  "@saveFrames": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "savingFrames": "Saving photos…",
+  "savedToMusic": "Saved to Music/MobileVID",
+  "savedStemsToMusic": "Vocals and music saved to Music/MobileVID",
+  "savedPhotosToGallery": "{count, plural, =1{1 photo saved} other{{count} photos saved}} to the MobileVID album",
+  "@savedPhotosToGallery": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "extractFailed": "Couldn't extract the audio",
+  "noSoundInVideo": "This video has no sound",
+  "previewUnavailable": "Can't play this file"
 }

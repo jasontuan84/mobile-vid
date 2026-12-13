@@ -10,6 +10,7 @@ import '../../data/project_store.dart';
 import '../../domain/project.dart';
 import '../../domain/tags.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../browser/browser_page.dart';
 import '../editor/editor_page.dart';
 import '../editor/widgets/format.dart';
 import '../settings/settings_page.dart';
@@ -184,6 +185,16 @@ class _HomePageState extends State<HomePage> {
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
                 actions: [
+                  if (Platform.isAndroid)
+                    IconButton(
+                      tooltip: l10n.browseFiles,
+                      icon: const Icon(Icons.folder_open_outlined),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const BrowserPage(),
+                        ),
+                      ),
+                    ),
                   if (_total > 0)
                     IconButton(
                       tooltip: l10n.filterProjects,

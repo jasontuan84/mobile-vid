@@ -153,19 +153,16 @@ class MediaService {
   /// folder and returns its file name.
   Future<String> extractAudio(String projectId, String videoMedia) async {
     final name = '${newId()}.m4a';
-    await _run([
-      '-y',
-      '-i',
+    await extractAudioTo(
       store.mediaPath(projectId, videoMedia),
-      '-vn',
-      '-c:a',
-      'aac',
-      '-b:a',
-      '256k',
       store.mediaPath(projectId, name),
-    ]);
+    );
     return name;
   }
+
+  /// Writes the sound of the file at [source] to [out] as AAC.
+  Future<void> extractAudioTo(String source, String out) =>
+      _run(['-y', '-i', source, '-vn', '-c:a', 'aac', '-b:a', '256k', out]);
 
   /// Writes the frame of the video at [path] shown at [atUs] as a JPEG.
   /// Full size unless [width] is given.
@@ -197,16 +194,36 @@ class MediaService {
     String media, {
     void Function(double progress)? onProgress,
   }) async {
-    final source = store.mediaPath(projectId, media);
+    final vocals = '${newId()}.m4a', music = '${newId()}.m4a';
+    await separateFile(
+      store.mediaPath(projectId, media),
+      workDir: Directory('${store.cacheDir(projectId).path}/stems'),
+      vocalsOut: store.mediaPath(projectId, vocals),
+      musicOut: store.mediaPath(projectId, music),
+      onProgress: onProgress,
+    );
+    return (vocals: vocals, music: music);
+  }
+
+  /// Splits the sound of the file at [source] into a vocal and a music
+  /// stem, written as AAC to [vocalsOut] and [musicOut]. [workDir] holds
+  /// the raw sound meanwhile and is deleted after. Throws
+  /// [NotStereoException] for mono sound.
+  Future<void> separateFile(
+    String source, {
+    required Directory workDir,
+    required String vocalsOut,
+    required String musicOut,
+    void Function(double progress)? onProgress,
+  }) async {
     final info = await probe(source);
-    if (!info.hasAudio) throw MediaException('No sound in $media');
+    if (!info.hasAudio) throw MediaException('No sound in $source');
     if ((info.audioChannels ?? 1) < 2) throw NotStereoException();
 
-    final work = Directory('${store.cacheDir(projectId).path}/stems');
-    await work.create(recursive: true);
-    final raw = '${work.path}/in.f32';
-    final rawVocals = '${work.path}/vocals.f32';
-    final rawMusic = '${work.path}/music.f32';
+    await workDir.create(recursive: true);
+    final raw = '${workDir.path}/in.f32';
+    final rawVocals = '${workDir.path}/vocals.f32';
+    final rawMusic = '${workDir.path}/music.f32';
     try {
       onProgress?.call(0);
       await _run([
@@ -220,17 +237,18 @@ class MediaService {
         rawMusic,
         (p) => onProgress?.call(0.15 + p * 0.7),
       );
-      final vocals = '${newId()}.m4a', music = '${newId()}.m4a';
-      for (final (input, name) in [(rawVocals, vocals), (rawMusic, music)]) {
+      for (final (input, out) in [
+        (rawVocals, vocalsOut),
+        (rawMusic, musicOut),
+      ]) {
         await _run([
           '-y', '-f', 'f32le', '-ar', '44100', '-ac', '2', '-i', input, //
-          '-c:a', 'aac', '-b:a', '256k', store.mediaPath(projectId, name),
+          '-c:a', 'aac', '-b:a', '256k', out,
         ]);
       }
       onProgress?.call(1);
-      return (vocals: vocals, music: music);
     } finally {
-      await work.delete(recursive: true);
+      await workDir.delete(recursive: true);
     }
   }
 
@@ -302,20 +320,30 @@ class MediaService {
 
   /// Peak levels (0–1) of an audio or video file, [peaksPerSecond] per
   /// second, cached next to the media.
-  Future<Float32List> waveform(String projectId, String media) async {
-    final cache = store.cacheDir(projectId);
-    await cache.create(recursive: true);
-    final peaksFile = File('${cache.path}/$media.peaks');
+  Future<Float32List> waveform(String projectId, String media) => waveformOf(
+    store.mediaPath(projectId, media),
+    cacheDir: store.cacheDir(projectId),
+    key: media,
+  );
+
+  /// [waveform] of any file at [source], cached in [cacheDir] under [key].
+  Future<Float32List> waveformOf(
+    String source, {
+    required Directory cacheDir,
+    required String key,
+  }) async {
+    await cacheDir.create(recursive: true);
+    final peaksFile = File('${cacheDir.path}/$key.peaks');
     if (await peaksFile.exists()) {
       return _bytesToPeaks(await peaksFile.readAsBytes());
     }
     // 50 peaks/s from 8 kHz mono: 160 samples per peak.
     const rate = 8000, perPeak = rate ~/ peaksPerSecond;
-    final pcm = File('${cache.path}/$media.pcm');
+    final pcm = File('${cacheDir.path}/$key.pcm');
     await _run([
       '-y',
       '-i',
-      store.mediaPath(projectId, media),
+      source,
       '-vn',
       '-ac',
       '1',

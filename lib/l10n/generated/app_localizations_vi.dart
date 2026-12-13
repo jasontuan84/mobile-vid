@@ -772,4 +772,115 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get coverEmbedHint =>
       'Trình quản lý file và một số trình phát sẽ hiện ảnh này';
+
+  @override
+  String get browseFiles => 'Duyệt file';
+
+  @override
+  String get browserTitle => 'File media';
+
+  @override
+  String get browserAll => 'Tất cả';
+
+  @override
+  String get browserImages => 'Ảnh';
+
+  @override
+  String get browserVideos => 'Video';
+
+  @override
+  String get browserAudio => 'Âm thanh';
+
+  @override
+  String get browserChooseFolder => 'Chọn thư mục';
+
+  @override
+  String get browserStorageRoot => 'Bộ nhớ trong';
+
+  @override
+  String get browserEmpty => 'Thư mục này không có ảnh, video hay âm thanh';
+
+  @override
+  String get browserEmptyHint =>
+      'Mở một thư mục con ở trên, hoặc chọn thư mục khác.';
+
+  @override
+  String get browserEmptyFilter => 'Thư mục này không có file loại này';
+
+  @override
+  String get browserUnreadable => 'Không đọc được thư mục này';
+
+  @override
+  String get browserAccessTitle => 'Cho MobileVID xem media của bạn';
+
+  @override
+  String get browserAccessHint =>
+      'Để liệt kê ảnh, video và âm thanh trong các thư mục, MobileVID cần quyền truy cập. Không có gì rời khỏi điện thoại của bạn.';
+
+  @override
+  String get browserAllowAccess => 'Cho phép truy cập';
+
+  @override
+  String get browserOpenSettings => 'Mở cài đặt';
+
+  @override
+  String get browserAccessBlocked =>
+      'Quyền truy cập đang tắt. Hãy cho phép Ảnh, video và Nhạc trong cài đặt của ứng dụng.';
+
+  @override
+  String browserFileCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count file',
+      zero: 'Không có file',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitVocalMusic => 'Tách vocal & nhạc';
+
+  @override
+  String get splitVocalMusicHint => 'Hai file: giọng hát và phần nhạc';
+
+  @override
+  String get extractAudio => 'Tách âm thanh';
+
+  @override
+  String get extractAudioHint => 'Âm thanh của video này, định dạng M4A';
+
+  @override
+  String get extractKeyframes => 'Trích khung hình';
+
+  @override
+  String get extractKeyframesHint => 'Chọn khung hình và lưu thành ảnh';
+
+  @override
+  String saveFrames(int count) {
+    return 'Lưu $count ảnh';
+  }
+
+  @override
+  String get savingFrames => 'Đang lưu ảnh…';
+
+  @override
+  String get savedToMusic => 'Đã lưu vào Music/MobileVID';
+
+  @override
+  String get savedStemsToMusic => 'Đã lưu vocal và nhạc vào Music/MobileVID';
+
+  @override
+  String savedPhotosToGallery(int count) {
+    return 'Đã lưu $count ảnh vào album MobileVID';
+  }
+
+  @override
+  String get extractFailed => 'Không tách được âm thanh';
+
+  @override
+  String get noSoundInVideo => 'Video này không có âm thanh';
+
+  @override
+  String get previewUnavailable => 'Không phát được file này';
 }

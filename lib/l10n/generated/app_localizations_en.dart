@@ -796,4 +796,128 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coverEmbedHint => 'Shown by file managers and some players';
+
+  @override
+  String get browseFiles => 'Browse files';
+
+  @override
+  String get browserTitle => 'Media files';
+
+  @override
+  String get browserAll => 'All';
+
+  @override
+  String get browserImages => 'Images';
+
+  @override
+  String get browserVideos => 'Videos';
+
+  @override
+  String get browserAudio => 'Audio';
+
+  @override
+  String get browserChooseFolder => 'Choose folder';
+
+  @override
+  String get browserStorageRoot => 'Internal storage';
+
+  @override
+  String get browserEmpty => 'No photos, videos or sounds in this folder';
+
+  @override
+  String get browserEmptyHint =>
+      'Open a subfolder above, or choose another folder.';
+
+  @override
+  String get browserEmptyFilter => 'Nothing of this kind in this folder';
+
+  @override
+  String get browserUnreadable => 'This folder can\'t be read';
+
+  @override
+  String get browserAccessTitle => 'Let MobileVID see your media';
+
+  @override
+  String get browserAccessHint =>
+      'To list the photos, videos and sounds in your folders, MobileVID needs access to them. Nothing leaves your phone.';
+
+  @override
+  String get browserAllowAccess => 'Allow access';
+
+  @override
+  String get browserOpenSettings => 'Open settings';
+
+  @override
+  String get browserAccessBlocked =>
+      'Access was turned off. Allow Photos, videos and Music in the app\'s settings.';
+
+  @override
+  String browserFileCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files',
+      one: '1 file',
+      zero: 'No files',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitVocalMusic => 'Split vocal & music';
+
+  @override
+  String get splitVocalMusicHint => 'Two files: the voice and the band';
+
+  @override
+  String get extractAudio => 'Extract audio';
+
+  @override
+  String get extractAudioHint => 'The sound of this video as M4A';
+
+  @override
+  String get extractKeyframes => 'Extract frames';
+
+  @override
+  String get extractKeyframesHint => 'Pick stills and save them as photos';
+
+  @override
+  String saveFrames(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos',
+      one: '1 photo',
+    );
+    return 'Save $_temp0';
+  }
+
+  @override
+  String get savingFrames => 'Saving photos…';
+
+  @override
+  String get savedToMusic => 'Saved to Music/MobileVID';
+
+  @override
+  String get savedStemsToMusic => 'Vocals and music saved to Music/MobileVID';
+
+  @override
+  String savedPhotosToGallery(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos saved',
+      one: '1 photo saved',
+    );
+    return '$_temp0 to the MobileVID album';
+  }
+
+  @override
+  String get extractFailed => 'Couldn\'t extract the audio';
+
+  @override
+  String get noSoundInVideo => 'This video has no sound';
+
+  @override
+  String get previewUnavailable => 'Can\'t play this file';
 }

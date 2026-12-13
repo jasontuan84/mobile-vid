@@ -17,9 +17,14 @@ class FramePickerPage extends StatefulWidget {
     super.key,
     required this.videoPath,
     required this.workDir,
+    this.actionLabel,
   });
 
   final String videoPath;
+
+  /// The confirm button's text for [count] selected frames. Defaults to
+  /// adding them as photos.
+  final String Function(AppLocalizations l10n, int count)? actionLabel;
 
   /// Where the small preview frames are written.
   final Directory workDir;
@@ -144,7 +149,10 @@ class _FramePickerPageState extends State<FramePickerPage> {
                 onPressed: _selected.isEmpty
                     ? null
                     : () => Navigator.pop(context, [..._selected]..sort()),
-                child: Text(l10n.importFrames(_selected.length)),
+                child: Text(
+                  widget.actionLabel?.call(l10n, _selected.length) ??
+                      l10n.importFrames(_selected.length),
+                ),
               ),
             ),
           ],

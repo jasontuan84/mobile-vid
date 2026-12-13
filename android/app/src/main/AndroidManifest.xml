@@ -3,7 +3,16 @@
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="29" />
+    <!-- The file browser: reading photos, videos and sounds in shared
+         folders such as Download. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
     <application
+        android:requestLegacyExternalStorage="true"
         android:label="MobileVID"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

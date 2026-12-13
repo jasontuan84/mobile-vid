@@ -1501,6 +1501,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Shown by file managers and some players'**
   String get coverEmbedHint;
+
+  /// No description provided for @browseFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse files'**
+  String get browseFiles;
+
+  /// No description provided for @browserTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Media files'**
+  String get browserTitle;
+
+  /// No description provided for @browserAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get browserAll;
+
+  /// No description provided for @browserImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Images'**
+  String get browserImages;
+
+  /// No description provided for @browserVideos.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos'**
+  String get browserVideos;
+
+  /// No description provided for @browserAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get browserAudio;
+
+  /// No description provided for @browserChooseFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose folder'**
+  String get browserChooseFolder;
+
+  /// No description provided for @browserStorageRoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Internal storage'**
+  String get browserStorageRoot;
+
+  /// No description provided for @browserEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No photos, videos or sounds in this folder'**
+  String get browserEmpty;
+
+  /// No description provided for @browserEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a subfolder above, or choose another folder.'**
+  String get browserEmptyHint;
+
+  /// No description provided for @browserEmptyFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing of this kind in this folder'**
+  String get browserEmptyFilter;
+
+  /// No description provided for @browserUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder can\'t be read'**
+  String get browserUnreadable;
+
+  /// No description provided for @browserAccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let MobileVID see your media'**
+  String get browserAccessTitle;
+
+  /// No description provided for @browserAccessHint.
+  ///
+  /// In en, this message translates to:
+  /// **'To list the photos, videos and sounds in your folders, MobileVID needs access to them. Nothing leaves your phone.'**
+  String get browserAccessHint;
+
+  /// No description provided for @browserAllowAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow access'**
+  String get browserAllowAccess;
+
+  /// No description provided for @browserOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get browserOpenSettings;
+
+  /// No description provided for @browserAccessBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Access was turned off. Allow Photos, videos and Music in the app\'s settings.'**
+  String get browserAccessBlocked;
+
+  /// No description provided for @browserFileCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No files} =1{1 file} other{{count} files}}'**
+  String browserFileCount(int count);
+
+  /// No description provided for @splitVocalMusic.
+  ///
+  /// In en, this message translates to:
+  /// **'Split vocal & music'**
+  String get splitVocalMusic;
+
+  /// No description provided for @splitVocalMusicHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Two files: the voice and the band'**
+  String get splitVocalMusicHint;
+
+  /// No description provided for @extractAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract audio'**
+  String get extractAudio;
+
+  /// No description provided for @extractAudioHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The sound of this video as M4A'**
+  String get extractAudioHint;
+
+  /// No description provided for @extractKeyframes.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract frames'**
+  String get extractKeyframes;
+
+  /// No description provided for @extractKeyframesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick stills and save them as photos'**
+  String get extractKeyframesHint;
+
+  /// No description provided for @saveFrames.
+  ///
+  /// In en, this message translates to:
+  /// **'Save {count, plural, =1{1 photo} other{{count} photos}}'**
+  String saveFrames(int count);
+
+  /// No description provided for @savingFrames.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving photos…'**
+  String get savingFrames;
+
+  /// No description provided for @savedToMusic.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to Music/MobileVID'**
+  String get savedToMusic;
+
+  /// No description provided for @savedStemsToMusic.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocals and music saved to Music/MobileVID'**
+  String get savedStemsToMusic;
+
+  /// No description provided for @savedPhotosToGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 photo saved} other{{count} photos saved}} to the MobileVID album'**
+  String savedPhotosToGallery(int count);
+
+  /// No description provided for @extractFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t extract the audio'**
+  String get extractFailed;
+
+  /// No description provided for @noSoundInVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'This video has no sound'**
+  String get noSoundInVideo;
+
+  /// No description provided for @previewUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t play this file'**
+  String get previewUnavailable;
 }
 
 class _AppLocalizationsDelegate
