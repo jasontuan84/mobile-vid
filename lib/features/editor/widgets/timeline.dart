@@ -18,7 +18,12 @@ import '../preview_engine.dart';
 import '../timeline_zoom.dart';
 import 'format.dart';
 
-const _headerWidth = 108.0;
+// Channel label: a 4 dp color strip, two 32 dp cells (eye or speaker, and
+// speaker or kind icon) and the 24 dp up/down column. Each button keeps a
+// touch area of at least 32 dp wide by the row height (36 dp and up).
+const _cellWidth = 32.0;
+const _moveWidth = 24.0;
+const _headerWidth = 4 + _cellWidth * 2 + _moveWidth;
 const _rulerHeight = 32.0;
 const _rowGap = 6.0;
 const _handleWidth = 14.0;
@@ -826,7 +831,7 @@ class _TrackHeader extends StatelessWidget {
       required String tooltip,
       required VoidCallback onTap,
     }) => SizedBox(
-      width: 36,
+      width: _cellWidth,
       height: 36,
       // No tooltip: it would take the long press that opens the channel
       // menu. The label still reaches screen readers.
@@ -880,26 +885,25 @@ class _TrackHeader extends StatelessWidget {
       child: Row(
         children: [
           Container(width: 4, color: kindAccent(k)),
-          const SizedBox(width: 4),
           if (k == ClipKind.video) ...[eye, speaker],
           if (k == ClipKind.audio) ...[
             speaker,
             SizedBox(
-              width: 36,
+              width: _cellWidth,
               child: Icon(k.icon, size: 16, color: kindAccent(k)),
             ),
           ],
           if (k == ClipKind.image || k == ClipKind.text) ...[
             eye,
             SizedBox(
-              width: 36,
+              width: _cellWidth,
               child: Icon(k.icon, size: 16, color: kindAccent(k)),
             ),
           ],
           const Spacer(),
           // Up and down on the right, stacked to fit the shortest row.
           SizedBox(
-            width: 26,
+            width: _moveWidth,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
