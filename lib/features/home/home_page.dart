@@ -266,11 +266,30 @@ class _ProjectCard extends StatelessWidget {
                             ),
                     ),
                   ),
-                  Positioned(left: 8, top: 8, child: _Badge(p.aspect.label)),
+                  // Aspect and length, side by side at the bottom left.
                   Positioned(
-                    right: 8,
-                    bottom: 8,
-                    child: _Badge(formatClock(p.durationUs)),
+                    left: 6,
+                    bottom: 6,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 3,
+                      children: [
+                        _Badge(
+                          icon: p.aspect.ratio < 1
+                              ? Icons.crop_portrait
+                              : p.aspect.ratio > 1
+                              ? Icons.crop_landscape
+                              : Icons.crop_square,
+                          text: p.aspect.label,
+                          semantic: l10n.aspectRatio,
+                        ),
+                        _Badge(
+                          icon: Icons.schedule,
+                          text: formatClock(p.durationUs),
+                          semantic: l10n.duration,
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -297,25 +316,45 @@ class _ProjectCard extends StatelessWidget {
   }
 }
 
+/// A small chip over the cover: an icon and a short value.
 class _Badge extends StatelessWidget {
-  const _Badge(this.text);
+  const _Badge({
+    required this.icon,
+    required this.text,
+    required this.semantic,
+  });
 
+  final IconData icon;
   final String text;
+  final String semantic;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-    decoration: BoxDecoration(
-      color: const Color(0xCC0F1222),
-      borderRadius: BorderRadius.circular(8),
-    ),
-    child: Text(
-      text,
-      style: const TextStyle(
-        color: Colors.white,
-        fontSize: 12,
-        fontWeight: FontWeight.w600,
-        fontFeatures: [FontFeature.tabularFigures()],
+  Widget build(BuildContext context) => Semantics(
+    label: '$semantic $text',
+    excludeSemantics: true,
+    child: Container(
+      height: 16,
+      padding: const EdgeInsets.only(left: 4, right: 5),
+      decoration: BoxDecoration(
+        color: const Color(0xCC0F1222),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 2,
+        children: [
+          Icon(icon, size: 10, color: Colors.white70),
+          Text(
+            text,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 9.5,
+              height: 1,
+              fontWeight: FontWeight.w600,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
       ),
     ),
   );
