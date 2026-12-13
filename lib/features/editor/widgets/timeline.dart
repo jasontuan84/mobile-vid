@@ -28,6 +28,9 @@ const _rulerHeight = 32.0;
 const _rowGap = 6.0;
 const _handleWidth = 14.0;
 
+/// Height of the add channel button under the last channel.
+const _addHeight = 40.0;
+
 /// Snap distance on screen, whatever the zoom.
 const _snapPixels = 12.0;
 
@@ -215,7 +218,12 @@ class _TimelineState extends State<Timeline> with TickerProviderStateMixin {
       ),
   ];
 
-  double _contentHeight(Project p) => _rowTops(p).last + 44;
+  /// The rows and, under them, the add channel button, which ends the
+  /// content flush with the bottom when scrolled all the way.
+  double _contentHeight(Project p) => _addTop(_rowTops(p)) + _addHeight;
+
+  /// Top of the add channel button: just under the last separator.
+  double _addTop(List<double> tops) => tops.last - _rowGap / 2 + 0.5;
 
   ({Track track, Clip clip})? _hitClip(Offset pos) {
     // The ruler covers rows scrolled up under it.
@@ -525,11 +533,13 @@ class _TimelineState extends State<Timeline> with TickerProviderStateMixin {
                             : () => editor.moveChannel(p.tracks[i].id, i + 1),
                       ),
                     ),
+                  // Fills the label column under the last separator, like
+                  // a channel label does.
                   Positioned(
-                    top: tops.last - _vScroll,
-                    left: 6,
-                    right: 6,
-                    height: 36,
+                    top: _addTop(tops) - _vScroll,
+                    left: 0,
+                    right: 0,
+                    height: _addHeight,
                     child: _HeaderButton(
                       tooltip: l10n.addChannel,
                       icon: Icons.add,
@@ -787,16 +797,25 @@ class _HeaderButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Tooltip(
     message: tooltip,
-    child: OutlinedButton(
-      onPressed: onPressed,
-      style: OutlinedButton.styleFrom(
-        padding: EdgeInsets.zero,
-        minimumSize: const Size.fromHeight(36),
-        foregroundColor: Brand.textMuted,
-        side: const BorderSide(color: Brand.outlineStrong),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+    // Square and edge to edge, with a line under it like the separators.
+    child: Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onPressed,
+        child: Ink(
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(color: Brand.outlineStrong)),
+          ),
+          child: Center(
+            child: Icon(
+              icon,
+              size: 20,
+              semanticLabel: tooltip,
+              color: Brand.textMuted,
+            ),
+          ),
+        ),
       ),
-      child: Icon(icon, size: 20),
     ),
   );
 }
