@@ -156,7 +156,7 @@ class ExportService {
           // without writing a single frame; treat that as a failure so the
           // next encoder is tried.
           final logs = await session.getAllLogsAsString() ?? '';
-          if (expectVideo && RegExp(r'video:0\s*[kK]i?B').hasMatch(logs)) {
+          if (expectVideo && wroteNoVideo(logs)) {
             done.completeError(MediaException('Encoder wrote no video'));
           } else {
             done.complete();
@@ -204,3 +204,12 @@ class ExportService {
 }
 
 class ExportCancelled implements Exception {}
+
+/// Whether FFmpeg's log says the video encoder wrote nothing. The frame
+/// count tells, not the size: a stored cover picture counts as video too.
+@visibleForTesting
+bool wroteNoVideo(String logs) {
+  final frames = RegExp(r'frame=\s*(\d+)').allMatches(logs).lastOrNull;
+  if (frames != null) return frames.group(1) == '0';
+  return RegExp(r'video:0\s*[kK]i?B').hasMatch(logs);
+}
