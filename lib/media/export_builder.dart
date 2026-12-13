@@ -18,6 +18,7 @@ import '../domain/color_effect.dart';
 import '../domain/presets.dart';
 import '../domain/project.dart';
 import '../domain/timeline_ops.dart';
+import '../domain/visual_effect.dart';
 
 class ExportPlan {
   const ExportPlan({required this.args, required this.durationUs});
@@ -264,6 +265,9 @@ class _Composite {
                 png,
               ]);
             }
+          case ClipKind.effect:
+            // Drawn by filters alone.
+            break;
         }
       }
     }
@@ -276,8 +280,17 @@ class _Composite {
     final visual = project.tracks.reversed
         .where((t) => t.kind.isVisual && !t.hidden && t.clips.isNotEmpty)
         .toList();
-    final baseTrack = visual.where((t) => t.kind != ClipKind.text).firstOrNull;
+    final baseTrack = visual
+        .where((t) => t.kind != ClipKind.text && t.kind.drawsPicture)
+        .firstOrNull;
     for (final track in visual) {
+      if (track.kind == ClipKind.effect) {
+        // Over everything drawn so far, that is every channel below.
+        for (final c in track.clips) {
+          current = b.visualEffect(current, c);
+        }
+        continue;
+      }
       final isBase = identical(track, baseTrack);
       for (final group in _transitionGroups(track)) {
         final chain = b.chainGroup(group, inputOf, isBase: isBase);
@@ -510,11 +523,17 @@ class _GraphBuilder {
     );
   }
 
-  /// The clip's color effect as colorchannelmixer (the matrix) followed by
-  /// lutrgb (the offsets), which is exactly what ColorFilter.matrix does.
+  /// The clip's color effect as FFmpeg filters.
   static String? _effect(Clip c) {
     if (c.effect == ColorEffect.none || c.effectIntensity <= 0) return null;
-    final m = c.effect.matrixAt(c.effectIntensity).values;
+    return _matrixFilters(c.effect.matrixAt(c.effectIntensity));
+  }
+
+  /// [matrix] as colorchannelmixer (the matrix) followed by lutrgb (the
+  /// offsets), which is exactly what ColorFilter.matrix does. With
+  /// [enable], each filter carries that timeline option.
+  static String _matrixFilters(ColorMatrix matrix, {String enable = ''}) {
+    final m = matrix.values;
     String f(double v) => v.toStringAsFixed(4);
     final mixer = [
       for (final row in [0, 5, 10])
@@ -526,11 +545,46 @@ class _GraphBuilder {
       for (final row in [0, 5, 10]) m[row + 4] + m[row + 3] * 255,
     ];
     return [
-      'colorchannelmixer=${[for (var i = 0; i < 9; i++) '${names[i]}=${mixer[i]}'].join(':')}',
+      'colorchannelmixer=${[for (var i = 0; i < 9; i++) '${names[i]}=${mixer[i]}'].join(':')}$enable',
       "lutrgb=r='clip(val+${f(offsets[0])},0,255)'"
           ":g='clip(val+${f(offsets[1])},0,255)'"
-          ":b='clip(val+${f(offsets[2])},0,255)'",
+          ":b='clip(val+${f(offsets[2])},0,255)'$enable",
     ].join(',');
+  }
+
+  /// [source] with effect clip [c] applied while it lasts. Times are the
+  /// timeline's, as in the preview shader.
+  String visualEffect(String source, Clip c) {
+    final k = c.effectIntensity.clamp(0.0, 1.0);
+    final effect = c.visualEffect;
+    if (effect == null || k <= 0) return source;
+    final on = 'between(t,${_s(c.startUs)},${_s(c.endUs)})';
+    final enable = ":enable='$on'";
+    String f(num v) => v.toStringAsFixed(4);
+    switch (effect) {
+      case VisualEffect.oldFilm:
+        final flicker =
+            '${f(OldFilm.flicker * k)}*('
+            '${OldFilm.flickerW1}*sin(2*PI*${OldFilm.flickerHz1}*t)+'
+            '${OldFilm.flickerW2}*sin(2*PI*${OldFilm.flickerHz2}*t))';
+        final graded = add(
+          '[$source]${[_matrixFilters(OldFilm.colorAt(k), enable: enable), "eq=brightness='$flicker':eval=frame$enable", 'noise=c0s=${(OldFilm.grain * k).round()}:c0f=t$enable', 'vignette=angle=${f(OldFilm.vignetteAngle * k)}$enable'].join(',')}',
+        );
+        // The scratch: a thin light line, placed and shown by the step
+        // number n = floor(t × scratchHz), as the shader does.
+        const n = 'floor(t*${OldFilm.scratchHz})';
+        String frac(num step) => '($n*$step-floor($n*$step))';
+        final lineW = math.max(2, (w / 360).round());
+        final line = add(
+          'color=c=white@${f(OldFilm.scratchAlpha * k)}'
+          ':s=${lineW}x$h:r=${project.fps},format=rgba',
+        );
+        return add(
+          '[$graded][$line]overlay=shortest=1:eval=frame'
+          ":x='W*${frac(OldFilm.placeStep)}':y=0"
+          ":enable='$on*lt(${frac(OldFilm.chanceStep)},${OldFilm.scratchChance})'",
+        );
+    }
   }
 
   /// Cuts, speeds, levels, fades and delays one clip's sound.

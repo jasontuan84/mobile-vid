@@ -127,6 +127,7 @@ bool _fitsAt(Track track, int startUs, int durationUs, {String? excludeId}) =>
 
 /// Display order of channel kinds when a new channel is created.
 const _kindOrder = [
+  ClipKind.effect,
   ClipKind.text,
   ClipKind.image,
   ClipKind.video,

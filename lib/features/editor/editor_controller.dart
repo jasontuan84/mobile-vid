@@ -11,6 +11,7 @@ import '../../domain/cover.dart';
 import '../../domain/presets.dart';
 import '../../domain/project.dart';
 import '../../domain/timeline_ops.dart';
+import '../../domain/visual_effect.dart';
 import '../../media/importer.dart';
 
 /// Editing state of one open project: the project itself, the selection,
@@ -224,6 +225,19 @@ class EditorController extends ChangeNotifier {
       startUs: atUs,
       durationUs: defaultTextUs,
       text: text,
+    );
+    commit(addClip(_project, clip, newTrackId: newId()).project);
+    select(clip.id);
+  }
+
+  /// Adds an effect clip at [atUs] and selects it.
+  void addEffect(VisualEffect effect, int atUs) {
+    final clip = Clip(
+      id: newId(),
+      kind: ClipKind.effect,
+      startUs: atUs,
+      durationUs: defaultEffectUs,
+      visualEffect: effect,
     );
     commit(addClip(_project, clip, newTrackId: newId()).project);
     select(clip.id);
@@ -521,6 +535,7 @@ extension ClipKindStyle on ClipKind {
     ClipKind.image => Icons.image_outlined,
     ClipKind.audio => Icons.music_note_outlined,
     ClipKind.text => Icons.title,
+    ClipKind.effect => Icons.movie_filter_outlined,
   };
 }
 

@@ -12,19 +12,25 @@ import 'clip_transform.dart';
 import 'color_effect.dart';
 import 'cover.dart';
 import 'presets.dart';
+import 'visual_effect.dart';
 
 const usPerSecond = 1000000;
 const minClipUs = 100000; // 0.1 s
 const defaultImageUs = 3 * usPerSecond;
 const defaultTextUs = 3 * usPerSecond;
+const defaultEffectUs = 3 * usPerSecond;
 const defaultTransitionUs = 500000;
 const minTransitionUs = 200000;
 const maxTransitionUs = 2 * usPerSecond;
 
-enum ClipKind { video, image, audio, text }
+enum ClipKind { video, image, audio, text, effect }
 
 extension ClipKindX on ClipKind {
   bool get isVisual => this != ClipKind.audio;
+
+  /// Whether clips of this kind draw a picture of their own; effect
+  /// clips only change the picture below them.
+  bool get drawsPicture => isVisual && this != ClipKind.effect;
 
   /// Whether clips of this kind can carry sound.
   bool get hasSound => this == ClipKind.video || this == ClipKind.audio;
@@ -161,6 +167,7 @@ class Clip {
     this.transitionOut,
     this.transform = ClipTransform.identity,
     this.chromaKey,
+    this.visualEffect,
   });
 
   final String id;
@@ -209,6 +216,9 @@ class Clip {
   /// Green or blue screen removal for photo and video clips; null is off.
   final ChromaKey? chromaKey;
 
+  /// What an effect clip does; its strength is [effectIntensity].
+  final VisualEffect? visualEffect;
+
   int get endUs => startUs + durationUs;
 
   /// Source time consumed by this clip.
@@ -250,6 +260,7 @@ class Clip {
     ClipTransform? transform,
     ChromaKey? chromaKey,
     bool clearChromaKey = false,
+    VisualEffect? visualEffect,
   }) => Clip(
     id: id ?? this.id,
     kind: kind,
@@ -275,6 +286,7 @@ class Clip {
         : (transitionOut ?? this.transitionOut),
     transform: transform ?? this.transform,
     chromaKey: clearChromaKey ? null : (chromaKey ?? this.chromaKey),
+    visualEffect: visualEffect ?? this.visualEffect,
   );
 
   Map<String, Object?> toJson() => {
@@ -300,6 +312,7 @@ class Clip {
     'transitionOut': transitionOut?.toJson(),
     if (!transform.isIdentity) 'transform': transform.toJson(),
     if (chromaKey != null) 'chromaKey': chromaKey!.toJson(),
+    if (visualEffect != null) 'visualEffect': visualEffect!.name,
   };
 
   static Clip fromJson(Map<String, Object?> json) => Clip(
@@ -335,6 +348,10 @@ class Clip {
     chromaKey: json['chromaKey'] == null
         ? null
         : ChromaKey.fromJson(json['chromaKey']! as Map<String, Object?>),
+    visualEffect: switch (json['visualEffect']) {
+      final String name => VisualEffect.values.asNameMap()[name],
+      _ => null,
+    },
   );
 }
 

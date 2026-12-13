@@ -18,6 +18,7 @@ import '../editor_controller.dart';
 import '../preview_engine.dart';
 import '../timeline_zoom.dart';
 import 'format.dart';
+import 'visual_effect_sheet.dart';
 
 // Channel label: a 4 dp color strip, two 32 dp cells (eye or speaker, and
 // speaker or kind icon) and the 24 dp up/down column. Each button keeps a
@@ -43,6 +44,7 @@ double rowHeight(ClipKind kind) => switch (kind) {
   ClipKind.image => 44,
   ClipKind.audio => 44,
   ClipKind.text => 36,
+  ClipKind.effect => 36,
 };
 
 Color clipColor(ClipKind kind) => switch (kind) {
@@ -50,6 +52,7 @@ Color clipColor(ClipKind kind) => switch (kind) {
   ClipKind.image => Brand.imageClip,
   ClipKind.audio => Brand.audioClip,
   ClipKind.text => Brand.textClip,
+  ClipKind.effect => Brand.effectClip,
 };
 
 Color kindAccent(ClipKind kind) => switch (kind) {
@@ -57,6 +60,7 @@ Color kindAccent(ClipKind kind) => switch (kind) {
   ClipKind.image => Brand.yellow,
   ClipKind.audio => Brand.teal,
   ClipKind.text => Brand.lavender,
+  ClipKind.effect => Brand.sky,
 };
 
 /// Channels and their clips, scrolled under a playhead fixed at the
@@ -1161,7 +1165,9 @@ class _TrackHeader extends StatelessWidget {
               child: Icon(k.icon, size: 16, color: kindAccent(k)),
             ),
           ],
-          if (k == ClipKind.image || k == ClipKind.text) ...[
+          if (k == ClipKind.image ||
+              k == ClipKind.text ||
+              k == ClipKind.effect) ...[
             eye,
             SizedBox(
               width: _cellWidth,
@@ -1238,6 +1244,10 @@ class _ClipTile extends StatelessWidget {
     final c = clip;
     final label = switch (c.kind) {
       ClipKind.text => c.text ?? '',
+      ClipKind.effect => visualEffectName(
+        AppLocalizations.of(context),
+        c.visualEffect,
+      ),
       _ => c.speed != 1 ? '${c.speed}×' : '',
     };
     Widget body;
@@ -1271,6 +1281,7 @@ class _ClipTile extends StatelessWidget {
                 ),
         );
       case ClipKind.text:
+      case ClipKind.effect:
         body = const SizedBox.expand();
     }
     return Container(

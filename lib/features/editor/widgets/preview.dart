@@ -11,6 +11,7 @@ import '../../../domain/presets.dart';
 import '../../../domain/project.dart';
 import '../../../media/text_painter.dart';
 import '../chroma_shader.dart';
+import '../effect_shader.dart';
 import '../editor_controller.dart';
 import '../preview_engine.dart';
 
@@ -119,7 +120,9 @@ class Preview extends StatelessWidget {
 
   /// The lowest visible picture channel, which fills the frame.
   static Track? baseTrackOf(Project project) => project.tracks.reversed
-      .where((tr) => tr.kind.isVisual && !tr.hidden && tr.kind != ClipKind.text)
+      .where(
+        (tr) => tr.kind.drawsPicture && !tr.hidden && tr.kind != ClipKind.text,
+      )
       .firstOrNull;
 
   List<Widget> _layers(Project project, int t, Size frame) {
@@ -129,6 +132,29 @@ class Preview extends StatelessWidget {
     final base = baseTrackOf(project);
     final out = <Widget>[];
     for (final track in visual) {
+      if (track.kind == ClipKind.effect) {
+        final c = track.clipAt(t);
+        final effect = c?.visualEffect;
+        if (c == null || effect == null || compareOriginal) continue;
+        final filter = VisualEffectShaders.filterFor(
+          effect,
+          c.effectIntensity,
+          t / usPerSecond,
+        );
+        if (filter == null) continue;
+        // Over everything drawn so far, black included, as the export
+        // draws it over its black canvas.
+        final below = [const ColoredBox(color: Colors.black), ...out];
+        out
+          ..clear()
+          ..add(
+            ImageFiltered(
+              imageFilter: filter,
+              child: Stack(fit: StackFit.expand, children: below),
+            ),
+          );
+        continue;
+      }
       final isBase = identical(track, base);
       final layer = _trackAt(project, track, t, frame, isBase);
       if (layer != null) out.add(layer);

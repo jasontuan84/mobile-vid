@@ -7,6 +7,7 @@ import 'package:mobilevid/domain/clip_transform.dart';
 import 'package:mobilevid/domain/color_effect.dart';
 import 'package:mobilevid/domain/presets.dart';
 import 'package:mobilevid/domain/project.dart';
+import 'package:mobilevid/domain/visual_effect.dart';
 import 'package:mobilevid/media/export_builder.dart';
 
 const s = usPerSecond;
@@ -138,6 +139,30 @@ Project richProject(FitMode fit) => Project(
   ],
 );
 
+/// [richProject] with an old film effect channel on top, from 1 s to 4 s.
+Project withOldFilm(FitMode fit) {
+  final p = richProject(fit);
+  return p.copyWith(
+    tracks: [
+      const Track(
+        id: 'fx',
+        kind: ClipKind.effect,
+        clips: [
+          Clip(
+            id: 'film',
+            kind: ClipKind.effect,
+            startUs: 1 * s,
+            durationUs: 3 * s,
+            visualEffect: VisualEffect.oldFilm,
+            effectIntensity: 0.8,
+          ),
+        ],
+      ),
+      ...p.tracks,
+    ],
+  );
+}
+
 String? ffmpegPath() {
   for (final p in [
     '/opt/homebrew/bin/ffmpeg',
@@ -173,6 +198,49 @@ void main() {
     // over silence; the muted channel does not.
     expect(graph, contains('amix=inputs=5'));
     expect(graph, contains('adelay=500:all=1'));
+  });
+
+  test('an effect channel applies while its clip lasts', () {
+    final plan = buildExport(
+      withOldFilm(FitMode.blur),
+      const ExportOptions(
+        resolution: ExportResolution.p720,
+        videoEncoder: 'libopenh264',
+        outputPath: 'out.mp4',
+      ),
+      mediaPath: (m) => '/media/$m',
+      textImages: const {'txt': '/tmp/txt.png'},
+    );
+    final graph = plan.args[plan.args.indexOf('-filter_complex') + 1];
+    const on = "enable='between(t,1.000,4.000)'";
+    expect(graph, contains('noise=c0s=22:c0f=t:$on'));
+    expect(graph, contains('vignette=angle=0.5600:$on'));
+    expect(graph, contains("eq=brightness='0.0400*("));
+    expect(graph, contains("enable='between(t,1.000,4.000)*lt("));
+    // Effect clips need no input file.
+    final plain = buildExport(
+      richProject(FitMode.blur),
+      const ExportOptions(
+        resolution: ExportResolution.p720,
+        videoEncoder: 'libopenh264',
+        outputPath: 'out.mp4',
+      ),
+      mediaPath: (m) => '/media/$m',
+      textImages: const {'txt': '/tmp/txt.png'},
+    );
+    int inputs(ExportPlan p) => p.args.where((a) => a == '-i').length;
+    expect(inputs(plan), inputs(plain));
+  });
+
+  test('effect clips survive saving', () {
+    final p = withOldFilm(FitMode.fit);
+    final back = Project.fromJson(
+      jsonDecode(jsonEncode(p.toJson())) as Map<String, Object?>,
+    );
+    final c = back.find('film')!.clip;
+    expect(c.kind, ClipKind.effect);
+    expect(c.visualEffect, VisualEffect.oldFilm);
+    expect(c.effectIntensity, 0.8);
   });
 
   final ffmpeg = ffmpegPath();
@@ -254,167 +322,153 @@ void main() {
 
     tearDownAll(() => dir.delete(recursive: true));
 
-    for (final fit in FitMode.values) {
-      test(
-        'encodes a playable file of the right length · ${fit.name}',
-        () async {
-          final out = '${dir.path}/out_${fit.name}.mp4';
-          final plan = buildExport(
-            richProject(fit),
-            ExportOptions(
-              resolution: ExportResolution.p720,
-              videoEncoder: 'h264_videotoolbox',
-              outputPath: out,
-            ),
-            mediaPath: (m) => '${dir.path}/$m',
-            textImages: {'txt': '${dir.path}/txt.png'},
-          );
-          final run = await Process.run(ffmpeg!, [
-            '-loglevel',
-            'error',
-            ...plan.args,
-          ]);
-          expect(run.exitCode, 0, reason: run.stderr.toString());
+    for (final (fit, film) in [
+      for (final f in FitMode.values) (f, false),
+      (FitMode.blur, true),
+    ]) {
+      test('encodes a playable file of the right length · ${fit.name}'
+          '${film ? ' · old film' : ''}', () async {
+        final out = '${dir.path}/out_${fit.name}_$film.mp4';
+        final plan = buildExport(
+          film ? withOldFilm(fit) : richProject(fit),
+          ExportOptions(
+            resolution: ExportResolution.p720,
+            videoEncoder: 'h264_videotoolbox',
+            outputPath: out,
+          ),
+          mediaPath: (m) => '${dir.path}/$m',
+          textImages: {'txt': '${dir.path}/txt.png'},
+        );
+        final run = await Process.run(ffmpeg!, [
+          '-loglevel',
+          'error',
+          ...plan.args,
+        ]);
+        expect(run.exitCode, 0, reason: run.stderr.toString());
 
-          final probe = await Process.run(
-            ffmpeg.replaceFirst('ffmpeg', 'ffprobe'),
-            [
-              '-v',
-              'error',
-              '-show_streams',
-              '-show_format',
-              '-of',
-              'json',
-              out,
-            ],
-          );
-          final info =
-              jsonDecode(probe.stdout as String) as Map<String, dynamic>;
-          final streams = (info['streams'] as List)
-              .cast<Map<String, dynamic>>();
-          final v = streams.firstWhere((s) => s['codec_type'] == 'video');
-          final a = streams.firstWhere((s) => s['codec_type'] == 'audio');
-          expect(v['width'], 720);
-          expect(v['height'], 1280);
-          expect(a['sample_rate'], '48000');
-          final duration = double.parse(info['format']['duration'] as String);
-          expect(duration, closeTo(7, 0.15));
-        },
-        timeout: const Timeout(Duration(minutes: 2)),
-      );
+        final probe = await Process.run(
+          ffmpeg.replaceFirst('ffmpeg', 'ffprobe'),
+          ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', out],
+        );
+        final info = jsonDecode(probe.stdout as String) as Map<String, dynamic>;
+        final streams = (info['streams'] as List).cast<Map<String, dynamic>>();
+        final v = streams.firstWhere((s) => s['codec_type'] == 'video');
+        final a = streams.firstWhere((s) => s['codec_type'] == 'audio');
+        expect(v['width'], 720);
+        expect(v['height'], 1280);
+        expect(a['sample_rate'], '48000');
+        final duration = double.parse(info['format']['duration'] as String);
+        expect(duration, closeTo(7, 0.15));
+      }, timeout: const Timeout(Duration(minutes: 2)));
     }
 
     for (final fit in FitMode.values) {
-      test(
-        'places a moved, turned and flipped photo where the preview does'
-        ' · ${fit.name}',
-        () async {
-          // 200x100: red left half, green right half.
-          final photo = '${dir.path}/halves.png';
-          final make = await Process.run(ffmpeg!, [
-            '-y', '-loglevel', 'error', //
-            '-f', 'lavfi', '-i', 'color=c=red:s=100x100',
-            '-f', 'lavfi', '-i', 'color=c=lime:s=100x100',
-            '-filter_complex', '[0][1]hstack', '-frames:v', '1', photo,
-          ]);
-          expect(make.exitCode, 0, reason: make.stderr.toString());
+      test('places a moved, turned and flipped photo where the preview does'
+          ' · ${fit.name}', () async {
+        // 200x100: red left half, green right half.
+        final photo = '${dir.path}/halves.png';
+        final make = await Process.run(ffmpeg!, [
+          '-y', '-loglevel', 'error', //
+          '-f', 'lavfi', '-i', 'color=c=red:s=100x100',
+          '-f', 'lavfi', '-i', 'color=c=lime:s=100x100',
+          '-filter_complex', '[0][1]hstack', '-frames:v', '1', photo,
+        ]);
+        expect(make.exitCode, 0, reason: make.stderr.toString());
 
-          // Home box in 720x1280 is 720x360; at half size and a quarter
-          // turn the photo stands 180 wide and 360 tall around (180, 320).
-          // Turned clockwise, its left half would be on top; flipped first,
-          // the green half is.
-          const t = ClipTransform(
-            x: 0.25,
-            y: 0.25,
-            scaleX: 0.5,
-            scaleY: 0.5,
-            rotation: 90,
-            flipX: true,
-          );
-          final project = Project(
-            id: 'p',
-            name: 'Transform',
-            createdAt: DateTime.utc(2026),
-            updatedAt: DateTime.utc(2026),
-            fitMode: fit,
-            tracks: [
-              const Track(
-                id: 'top',
-                kind: ClipKind.image,
-                clips: [
-                  Clip(
-                    id: 'photo',
-                    kind: ClipKind.image,
-                    startUs: 0,
-                    durationUs: 2 * s,
-                    media: 'halves.png',
-                    mediaWidth: 200,
-                    mediaHeight: 100,
-                    transform: t,
-                  ),
-                ],
-              ),
-              const Track(
-                id: 'bottom',
-                kind: ClipKind.video,
-                clips: [
-                  Clip(
-                    id: 'v',
-                    kind: ClipKind.video,
-                    startUs: 0,
-                    durationUs: 2 * s,
-                    media: 'land.mp4',
-                    sourceDurationUs: 6 * s,
-                    mediaWidth: 640,
-                    mediaHeight: 360,
-                    hasAudio: true,
-                    transform: ClipTransform(x: 0.5, y: 0.8, rotation: 10),
-                  ),
-                ],
-              ),
-            ],
-          );
-          final out = '${dir.path}/transform_${fit.name}.mp4';
-          final plan = buildExport(
-            project,
-            ExportOptions(
-              resolution: ExportResolution.p720,
-              videoEncoder: 'h264_videotoolbox',
-              outputPath: out,
+        // Home box in 720x1280 is 720x360; at half size and a quarter
+        // turn the photo stands 180 wide and 360 tall around (180, 320).
+        // Turned clockwise, its left half would be on top; flipped first,
+        // the green half is.
+        const t = ClipTransform(
+          x: 0.25,
+          y: 0.25,
+          scaleX: 0.5,
+          scaleY: 0.5,
+          rotation: 90,
+          flipX: true,
+        );
+        final project = Project(
+          id: 'p',
+          name: 'Transform',
+          createdAt: DateTime.utc(2026),
+          updatedAt: DateTime.utc(2026),
+          fitMode: fit,
+          tracks: [
+            const Track(
+              id: 'top',
+              kind: ClipKind.image,
+              clips: [
+                Clip(
+                  id: 'photo',
+                  kind: ClipKind.image,
+                  startUs: 0,
+                  durationUs: 2 * s,
+                  media: 'halves.png',
+                  mediaWidth: 200,
+                  mediaHeight: 100,
+                  transform: t,
+                ),
+              ],
             ),
-            mediaPath: (m) => '${dir.path}/$m',
-            textImages: const {},
-          );
-          final run = await Process.run(ffmpeg, [
-            '-loglevel',
-            'error',
-            ...plan.args,
-          ]);
-          expect(run.exitCode, 0, reason: run.stderr.toString());
+            const Track(
+              id: 'bottom',
+              kind: ClipKind.video,
+              clips: [
+                Clip(
+                  id: 'v',
+                  kind: ClipKind.video,
+                  startUs: 0,
+                  durationUs: 2 * s,
+                  media: 'land.mp4',
+                  sourceDurationUs: 6 * s,
+                  mediaWidth: 640,
+                  mediaHeight: 360,
+                  hasAudio: true,
+                  transform: ClipTransform(x: 0.5, y: 0.8, rotation: 10),
+                ),
+              ],
+            ),
+          ],
+        );
+        final out = '${dir.path}/transform_${fit.name}.mp4';
+        final plan = buildExport(
+          project,
+          ExportOptions(
+            resolution: ExportResolution.p720,
+            videoEncoder: 'h264_videotoolbox',
+            outputPath: out,
+          ),
+          mediaPath: (m) => '${dir.path}/$m',
+          textImages: const {},
+        );
+        final run = await Process.run(ffmpeg, [
+          '-loglevel',
+          'error',
+          ...plan.args,
+        ]);
+        expect(run.exitCode, 0, reason: run.stderr.toString());
 
-          final frame = await Process.run(ffmpeg, [
-            '-loglevel', 'error', '-ss', '1', '-i', out, //
-            '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-',
-          ], stdoutEncoding: null);
-          final px = frame.stdout as List<int>;
-          expect(px.length, 720 * 1280 * 3);
-          List<int> at(int x, int y) {
-            final i = (y * 720 + x) * 3;
-            return px.sublist(i, i + 3);
-          }
+        final frame = await Process.run(ffmpeg, [
+          '-loglevel', 'error', '-ss', '1', '-i', out, //
+          '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-',
+        ], stdoutEncoding: null);
+        final px = frame.stdout as List<int>;
+        expect(px.length, 720 * 1280 * 3);
+        List<int> at(int x, int y) {
+          final i = (y * 720 + x) * 3;
+          return px.sublist(i, i + 3);
+        }
 
-          bool isGreen(List<int> c) => c[1] > 180 && c[0] < 90;
-          bool isRed(List<int> c) => c[0] > 180 && c[1] < 90;
-          expect(isGreen(at(180, 220)), isTrue, reason: '${at(180, 220)}');
-          expect(isRed(at(180, 420)), isTrue, reason: '${at(180, 420)}');
-          // Outside the turned box: neither.
-          for (final p in [(300, 320), (180, 520), (60, 320)]) {
-            final c = at(p.$1, p.$2);
-            expect(isRed(c) || isGreen(c), isFalse, reason: '$p $c');
-          }
-        },
-        timeout: const Timeout(Duration(minutes: 2)),
-      );
+        bool isGreen(List<int> c) => c[1] > 180 && c[0] < 90;
+        bool isRed(List<int> c) => c[0] > 180 && c[1] < 90;
+        expect(isGreen(at(180, 220)), isTrue, reason: '${at(180, 220)}');
+        expect(isRed(at(180, 420)), isTrue, reason: '${at(180, 420)}');
+        // Outside the turned box: neither.
+        for (final p in [(300, 320), (180, 520), (60, 320)]) {
+          final c = at(p.$1, p.$2);
+          expect(isRed(c) || isGreen(c), isFalse, reason: '$p $c');
+        }
+      }, timeout: const Timeout(Duration(minutes: 2)));
     }
 
     test('chroma key filters give what the preview shader computes', () async {
@@ -464,107 +518,103 @@ void main() {
     });
 
     for (final fit in FitMode.values) {
-      test(
-        'a keyed photo shows the channel below; on the bottom, black'
-        ' · ${fit.name}',
-        () async {
-          // 200x100: green screen left, skin right.
-          final photo = '${dir.path}/screen.png';
-          final make = await Process.run(ffmpeg!, [
-            '-y', '-loglevel', 'error', //
-            '-f', 'lavfi', '-i', 'color=c=0x00B140:s=100x100',
-            '-f', 'lavfi', '-i', 'color=c=0xE6B496:s=100x100',
-            '-filter_complex', '[0][1]hstack', '-frames:v', '1', photo,
-          ]);
-          expect(make.exitCode, 0, reason: make.stderr.toString());
-          final red = '${dir.path}/red.png';
-          await Process.run(ffmpeg, [
-            '-y', '-loglevel', 'error', '-f', 'lavfi', //
-            '-i', 'color=c=red:s=720x1280', '-frames:v', '1', red,
-          ]);
+      test('a keyed photo shows the channel below; on the bottom, black'
+          ' · ${fit.name}', () async {
+        // 200x100: green screen left, skin right.
+        final photo = '${dir.path}/screen.png';
+        final make = await Process.run(ffmpeg!, [
+          '-y', '-loglevel', 'error', //
+          '-f', 'lavfi', '-i', 'color=c=0x00B140:s=100x100',
+          '-f', 'lavfi', '-i', 'color=c=0xE6B496:s=100x100',
+          '-filter_complex', '[0][1]hstack', '-frames:v', '1', photo,
+        ]);
+        expect(make.exitCode, 0, reason: make.stderr.toString());
+        final red = '${dir.path}/red.png';
+        await Process.run(ffmpeg, [
+          '-y', '-loglevel', 'error', '-f', 'lavfi', //
+          '-i', 'color=c=red:s=720x1280', '-frames:v', '1', red,
+        ]);
 
-          Clip keyed(String id) => Clip(
-            id: id,
-            kind: ClipKind.image,
-            startUs: 0,
-            durationUs: 2 * s,
-            media: 'screen.png',
-            mediaWidth: 200,
-            mediaHeight: 100,
-            chromaKey: const ChromaKey(),
-          );
-          Future<List<int>> render(List<Track> tracks, String name) async {
-            final out = '${dir.path}/$name.mp4';
-            final plan = buildExport(
-              Project(
-                id: 'p',
-                name: name,
-                createdAt: DateTime.utc(2026),
-                updatedAt: DateTime.utc(2026),
-                fitMode: fit,
-                tracks: tracks,
-              ),
-              ExportOptions(
-                resolution: ExportResolution.p720,
-                videoEncoder: 'h264_videotoolbox',
-                outputPath: out,
-              ),
-              mediaPath: (m) => '${dir.path}/$m',
-              textImages: const {},
-            );
-            final run = await Process.run(ffmpeg, [
-              '-loglevel',
-              'error',
-              ...plan.args,
-            ]);
-            expect(run.exitCode, 0, reason: run.stderr.toString());
-            final frame = await Process.run(ffmpeg, [
-              '-loglevel', 'error', '-ss', '1', '-i', out, //
-              '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-',
-            ], stdoutEncoding: null);
-            return frame.stdout as List<int>;
-          }
-
-          List<int> at(List<int> px, int x, int y) {
-            final i = (y * 720 + x) * 3;
-            return px.sublist(i, i + 3);
-          }
-
-          // Over a red photo: the screen half shows red, the skin stays.
-          final over = await render([
-            Track(id: 'top', kind: ClipKind.image, clips: [keyed('k')]),
-            const Track(
-              id: 'bottom',
-              kind: ClipKind.image,
-              clips: [
-                Clip(
-                  id: 'red',
-                  kind: ClipKind.image,
-                  startUs: 0,
-                  durationUs: 2 * s,
-                  media: 'red.png',
-                  mediaWidth: 720,
-                  mediaHeight: 1280,
-                ),
-              ],
+        Clip keyed(String id) => Clip(
+          id: id,
+          kind: ClipKind.image,
+          startUs: 0,
+          durationUs: 2 * s,
+          media: 'screen.png',
+          mediaWidth: 200,
+          mediaHeight: 100,
+          chromaKey: const ChromaKey(),
+        );
+        Future<List<int>> render(List<Track> tracks, String name) async {
+          final out = '${dir.path}/$name.mp4';
+          final plan = buildExport(
+            Project(
+              id: 'p',
+              name: name,
+              createdAt: DateTime.utc(2026),
+              updatedAt: DateTime.utc(2026),
+              fitMode: fit,
+              tracks: tracks,
             ),
-          ], 'keyed_over_${fit.name}');
-          final shown = at(over, 180, 640);
-          expect(shown[0], greaterThan(200), reason: '$shown');
-          expect(shown[1], lessThan(60), reason: '$shown');
-          final skin = at(over, 540, 640);
-          expect(skin[0], closeTo(0xE6, 12), reason: '$skin');
-          expect(skin[1], closeTo(0xB4, 12), reason: '$skin');
+            ExportOptions(
+              resolution: ExportResolution.p720,
+              videoEncoder: 'h264_videotoolbox',
+              outputPath: out,
+            ),
+            mediaPath: (m) => '${dir.path}/$m',
+            textImages: const {},
+          );
+          final run = await Process.run(ffmpeg, [
+            '-loglevel',
+            'error',
+            ...plan.args,
+          ]);
+          expect(run.exitCode, 0, reason: run.stderr.toString());
+          final frame = await Process.run(ffmpeg, [
+            '-loglevel', 'error', '-ss', '1', '-i', out, //
+            '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-',
+          ], stdoutEncoding: null);
+          return frame.stdout as List<int>;
+        }
 
-          // Alone on the bottom channel: black through the screen.
-          final alone = await render([
-            Track(id: 'only', kind: ClipKind.image, clips: [keyed('k')]),
-          ], 'keyed_alone_${fit.name}');
-          final black = at(alone, fit == FitMode.fill ? 100 : 180, 640);
-          expect(black.every((v) => v < 30), isTrue, reason: '$black');
-        },
-        timeout: const Timeout(Duration(minutes: 2)),
-      );
+        List<int> at(List<int> px, int x, int y) {
+          final i = (y * 720 + x) * 3;
+          return px.sublist(i, i + 3);
+        }
+
+        // Over a red photo: the screen half shows red, the skin stays.
+        final over = await render([
+          Track(id: 'top', kind: ClipKind.image, clips: [keyed('k')]),
+          const Track(
+            id: 'bottom',
+            kind: ClipKind.image,
+            clips: [
+              Clip(
+                id: 'red',
+                kind: ClipKind.image,
+                startUs: 0,
+                durationUs: 2 * s,
+                media: 'red.png',
+                mediaWidth: 720,
+                mediaHeight: 1280,
+              ),
+            ],
+          ),
+        ], 'keyed_over_${fit.name}');
+        final shown = at(over, 180, 640);
+        expect(shown[0], greaterThan(200), reason: '$shown');
+        expect(shown[1], lessThan(60), reason: '$shown');
+        final skin = at(over, 540, 640);
+        expect(skin[0], closeTo(0xE6, 12), reason: '$skin');
+        expect(skin[1], closeTo(0xB4, 12), reason: '$skin');
+
+        // Alone on the bottom channel: black through the screen.
+        final alone = await render([
+          Track(id: 'only', kind: ClipKind.image, clips: [keyed('k')]),
+        ], 'keyed_alone_${fit.name}');
+        final black = at(alone, fit == FitMode.fill ? 100 : 180, 640);
+        expect(black.every((v) => v < 30), isTrue, reason: '$black');
+      }, timeout: const Timeout(Duration(minutes: 2)));
     }
   }, skip: ffmpeg == null ? 'FFmpeg is not installed on this machine' : false);
 }

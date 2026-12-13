@@ -209,6 +209,18 @@ class AppLocalizationsVi extends AppLocalizations {
   String get channelText => 'Chữ';
 
   @override
+  String get channelEffect => 'Hiệu ứng';
+
+  @override
+  String get toolVisualEffects => 'Hiệu ứng';
+
+  @override
+  String get visualEffects => 'Hiệu ứng';
+
+  @override
+  String get effectOldFilm => 'Phim cũ';
+
+  @override
   String get showChannel => 'Hiện kênh';
 
   @override

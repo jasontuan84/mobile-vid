@@ -458,6 +458,30 @@ abstract class AppLocalizations {
   /// **'Text'**
   String get channelText;
 
+  /// No description provided for @channelEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'Effect'**
+  String get channelEffect;
+
+  /// No description provided for @toolVisualEffects.
+  ///
+  /// In en, this message translates to:
+  /// **'Effects'**
+  String get toolVisualEffects;
+
+  /// No description provided for @visualEffects.
+  ///
+  /// In en, this message translates to:
+  /// **'Effects'**
+  String get visualEffects;
+
+  /// No description provided for @effectOldFilm.
+  ///
+  /// In en, this message translates to:
+  /// **'Old film'**
+  String get effectOldFilm;
+
   /// No description provided for @showChannel.
   ///
   /// In en, this message translates to:

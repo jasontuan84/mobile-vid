@@ -209,6 +209,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get channelText => 'Text';
 
   @override
+  String get channelEffect => 'Effect';
+
+  @override
+  String get toolVisualEffects => 'Effects';
+
+  @override
+  String get visualEffects => 'Effects';
+
+  @override
+  String get effectOldFilm => 'Old film';
+
+  @override
   String get showChannel => 'Show channel';
 
   @override

@@ -21,7 +21,7 @@ List<ClipExportKind> exportKindsOf(Clip c) => switch (c.kind) {
   ],
   ClipKind.image => [ClipExportKind.image],
   ClipKind.audio => [ClipExportKind.audio],
-  ClipKind.text => const [],
+  ClipKind.text || ClipKind.effect => const [],
 };
 
 /// Whether saving without edits is a plain copy of the source file.

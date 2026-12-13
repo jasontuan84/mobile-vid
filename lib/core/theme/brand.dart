@@ -12,6 +12,7 @@ abstract final class Brand {
   static const teal = Color(0xFF45C2AC);
   static const yellow = Color(0xFFF5C542);
   static const lavender = Color(0xFFB4A6F7);
+  static const sky = Color(0xFF7DB8F2);
 
   /// The cover channel, set apart from the timed channels.
   static const cover = Color(0xFFF2A7C3);
@@ -22,6 +23,7 @@ abstract final class Brand {
   static const imageClip = Color(0xFF7A5E17);
   static const audioClip = Color(0xFF1F6B5D);
   static const textClip = Color(0xFF4C3F8F);
+  static const effectClip = Color(0xFF2E5A87);
 
   /// The neutrals for the current light or dark mode.
   static BrandPalette of(BuildContext context) =>

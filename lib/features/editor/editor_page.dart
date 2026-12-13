@@ -16,6 +16,7 @@ import '../../media/media_service.dart' show NotStereoException;
 import '../home/home_page.dart' show runWithProgress;
 import '../home/project_actions.dart' show askProjectName;
 import 'chroma_shader.dart';
+import 'effect_shader.dart';
 import 'editor_controller.dart';
 import 'cover_editor_page.dart';
 import 'export_page.dart';
@@ -30,6 +31,7 @@ import 'widgets/preview.dart';
 import 'widgets/sheets.dart';
 import 'widgets/timeline.dart';
 import 'widgets/transform_overlay.dart';
+import 'widgets/visual_effect_sheet.dart';
 
 class EditorPage extends StatefulWidget {
   const EditorPage({super.key, required this.projectId});
@@ -66,6 +68,9 @@ class _EditorPageState extends State<EditorPage>
     final editor = EditorController(services, project);
     // Ready by the time a keyed clip shows; until then clips draw unkeyed.
     ChromaKeyShader.load().then((_) {
+      if (mounted) setState(() {});
+    });
+    VisualEffectShaders.load().then((_) {
       if (mounted) setState(() {});
     });
     setState(() {
@@ -271,6 +276,25 @@ class _EditorBody extends StatelessWidget {
       (_) => EffectsSheet(editor: editor, clipId: id, compare: compare),
     );
     compare.value = false;
+  }
+
+  /// Picks an effect and adds it at the playhead.
+  Future<void> _addVisualEffect(BuildContext context) async {
+    engine.pause();
+    final effect = await pickVisualEffect(context);
+    if (effect == null || !context.mounted) return;
+    editor.addEffect(effect, engine.position.value);
+  }
+
+  Future<void> _editVisualEffect(BuildContext context) async {
+    final id = editor.selectedClipId;
+    if (id == null) return;
+    engine.pause();
+    await showEditorSheet<void>(
+      context,
+      editor,
+      (_) => VisualEffectSheet(editor: editor, clipId: id),
+    );
   }
 
   /// The selected photo or video clip, or else the one on top under the
@@ -594,6 +618,8 @@ class _EditorBody extends StatelessWidget {
                 await _editText(context);
               },
               onEffects: () => _effects(context),
+              onVisualEffects: () => _addVisualEffect(context),
+              onEditVisualEffect: () => _editVisualEffect(context),
               onRatio: () => _openSettings(context),
               onSplit: () => _split(context),
               onVolume: () => showEditorSheet<void>(
@@ -886,6 +912,8 @@ class _Toolbar extends StatelessWidget {
     required this.onMedia,
     required this.onText,
     required this.onEffects,
+    required this.onVisualEffects,
+    required this.onEditVisualEffect,
     required this.onRatio,
     required this.onSplit,
     required this.onVolume,
@@ -904,6 +932,8 @@ class _Toolbar extends StatelessWidget {
   final VoidCallback onMedia;
   final VoidCallback onText;
   final VoidCallback onEffects;
+  final VoidCallback onVisualEffects;
+  final VoidCallback onEditVisualEffect;
   final VoidCallback onRatio;
   final VoidCallback onSplit;
   final VoidCallback onVolume;
@@ -966,6 +996,11 @@ class _Toolbar extends StatelessWidget {
         _Tool(Icons.title, l10n.toolText, onText),
         _Tool(Icons.content_cut, l10n.toolSplit, onSplit),
         _Tool(Icons.auto_awesome_outlined, l10n.toolEffects, onEffects),
+        _Tool(
+          Icons.movie_filter_outlined,
+          l10n.toolVisualEffects,
+          onVisualEffects,
+        ),
         _Tool(Icons.crop_portrait, l10n.toolRatio, onRatio),
       ];
     } else {
@@ -974,6 +1009,12 @@ class _Toolbar extends StatelessWidget {
         _Tool(Icons.keyboard_arrow_down, l10n.done, () => editor.select(null)),
         if (c.kind == ClipKind.text)
           _Tool(Icons.edit_outlined, l10n.toolEditText, onEditText),
+        if (c.kind == ClipKind.effect)
+          _Tool(
+            Icons.movie_filter_outlined,
+            l10n.toolEditText,
+            onEditVisualEffect,
+          ),
         _Tool(Icons.content_cut, l10n.toolSplit, onSplit, color: Brand.yellow),
         if (c.kind.hasSound)
           _Tool(Icons.volume_up_outlined, l10n.toolVolume, onVolume),

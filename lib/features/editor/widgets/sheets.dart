@@ -938,6 +938,7 @@ Future<ClipKind?> pickChannelKind(BuildContext context) {
     ClipKind.image: l10n.channelImage,
     ClipKind.audio: l10n.channelAudio,
     ClipKind.text: l10n.channelText,
+    ClipKind.effect: l10n.channelEffect,
   };
   return showModalBottomSheet<ClipKind>(
     context: context,
