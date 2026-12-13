@@ -215,8 +215,26 @@ void main() {
     const on = "enable='between(t,1.000,4.000)'";
     expect(graph, contains('noise=c0s=22:c0f=t:$on'));
     expect(graph, contains('vignette=angle=0.5600:$on'));
-    expect(graph, contains("eq=brightness='0.0400*("));
+    expect(graph, contains("hue=b='10*0.0400*("));
     expect(graph, contains("enable='between(t,1.000,4.000)*lt("));
+    // The app's FFmpeg build is LGPL: no GPL-only filters.
+    const gplOnly = [
+      'eq',
+      'boxblur',
+      'colormatrix',
+      'cropdetect',
+      'delogo',
+      'geq',
+      'histeq',
+      'hqdn3d',
+      'pp',
+      'smartblur',
+      'spp',
+      'stereo3d',
+    ];
+    for (final f in gplOnly) {
+      expect(graph, isNot(matches(RegExp('(^|[,;\\]])$f='))), reason: f);
+    }
     // Effect clips need no input file.
     final plain = buildExport(
       richProject(FitMode.blur),

@@ -567,9 +567,15 @@ class _GraphBuilder {
             '${f(OldFilm.flicker * k)}*('
             '${OldFilm.flickerW1}*sin(2*PI*${OldFilm.flickerHz1}*t)+'
             '${OldFilm.flickerW2}*sin(2*PI*${OldFilm.flickerHz2}*t))';
-        final graded = add(
-          '[$source]${[_matrixFilters(OldFilm.colorAt(k), enable: enable), "eq=brightness='$flicker':eval=frame$enable", 'noise=c0s=${(OldFilm.grain * k).round()}:c0f=t$enable', 'vignette=angle=${f(OldFilm.vignetteAngle * k)}$enable'].join(',')}',
-        );
+        final steps = [
+          _matrixFilters(OldFilm.colorAt(k), enable: enable),
+          // hue's b is brightness in tenths of full scale. Not eq: that one
+          // is GPL, so the app's FFmpeg build lacks it.
+          "hue=b='10*$flicker'$enable",
+          'noise=c0s=${(OldFilm.grain * k).round()}:c0f=t$enable',
+          'vignette=angle=${f(OldFilm.vignetteAngle * k)}$enable',
+        ];
+        final graded = add('[$source]${steps.join(',')}');
         // The scratch: a thin light line, placed and shown by the step
         // number n = floor(t × scratchHz), as the shader does.
         const n = 'floor(t*${OldFilm.scratchHz})';
