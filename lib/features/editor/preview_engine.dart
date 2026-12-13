@@ -96,6 +96,25 @@ class PreviewEngine extends ChangeNotifier {
     _sync();
   }
 
+  int _dbgLastPos = -1;
+  int _dbgStillSince = 0;
+  void _dbg(Duration elapsed, String where, [int? t, int? lead]) {
+    final now = elapsed.inMicroseconds;
+    if (position.value != _dbgLastPos) {
+      _dbgLastPos = position.value;
+      _dbgStillSince = now;
+      return;
+    }
+    if (now - _dbgStillSince > 300000) {
+      final vids = _videos.entries.map((e) {
+        final v = e.value.controller.value;
+        return '${e.key.substring(0, 4)}:ready=${e.value.ready},play=${v.isPlaying},buf=${v.isBuffering},pos=${v.position.inMilliseconds},seek=${e.value.seeking},sample=${e.value.lastSample}';
+      }).join(' | ');
+      debugPrint('STALL[$where] el=${now ~/ 1000} pos=${position.value ~/ 1000} t=${t == null ? '-' : t ~/ 1000} lead=${lead == null ? '-' : lead ~/ 1000} from=${_playFromUs ~/ 1000} live=$_clockLive vids=$vids');
+      _dbgStillSince = now;
+    }
+  }
+
   void _onTick(Duration elapsed) {
     if (!_clockLive) {
       final waited = elapsed.inMicroseconds;
@@ -107,6 +126,7 @@ class PreviewEngine extends ChangeNotifier {
         _sync();
       } else {
         // Hold the playhead while the player starts.
+        _dbg(elapsed, 'hold');
         _sync();
         return;
       }
@@ -132,6 +152,7 @@ class PreviewEngine extends ChangeNotifier {
     // Never step back while playing: hold the playhead until the video
     // catches up.
     if (t > position.value) position.value = t;
+    _dbg(elapsed, 'live', t, lead);
     _sync();
   }
 
