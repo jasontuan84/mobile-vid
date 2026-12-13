@@ -17,6 +17,7 @@ import '../home/home_page.dart' show runWithProgress;
 import '../home/project_actions.dart' show askProjectName;
 import 'chroma_shader.dart';
 import 'effect_shader.dart';
+import 'transition_shader.dart';
 import 'editor_controller.dart';
 import 'cover_editor_page.dart';
 import 'export_page.dart';
@@ -68,6 +69,9 @@ class _EditorPageState extends State<EditorPage>
     final editor = EditorController(services, project);
     // Ready by the time a keyed clip shows; until then clips draw unkeyed.
     ChromaKeyShader.load().then((_) {
+      if (mounted) setState(() {});
+    });
+    TransitionMask.load().then((_) {
       if (mounted) setState(() {});
     });
     VisualEffectShaders.load().then((_) {

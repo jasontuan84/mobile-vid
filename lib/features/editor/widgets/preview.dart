@@ -12,6 +12,7 @@ import '../../../domain/project.dart';
 import '../../../media/text_painter.dart';
 import '../chroma_shader.dart';
 import '../effect_shader.dart';
+import '../transition_shader.dart';
 import '../editor_controller.dart';
 import '../preview_engine.dart';
 
@@ -348,6 +349,25 @@ class TransitionView extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         final w = box.maxWidth, h = box.maxHeight;
+        if (TransitionMask.id(type) != null) {
+          // Outgoing over incoming, kept where the mask says.
+          final mask = TransitionMask.shader(type, p, Size(w, h));
+          if (mask != null) {
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                to,
+                ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (_) => mask,
+                  child: from,
+                ),
+              ],
+            );
+          }
+        }
+        // xfade's progress runs from 1 down to 0.
+        final q = 1 - p;
         return Stack(
           fit: StackFit.expand,
           children: switch (type) {
@@ -402,7 +422,10 @@ class TransitionView extends StatelessWidget {
                 ),
               ),
             ],
-            TransitionType.circle => [
+            // Until the mask shader loads.
+            TransitionType.circle ||
+            TransitionType.circleClose ||
+            TransitionType.radial => [
               from,
               ClipOval(
                 clipper: _CircleClipper(
@@ -412,10 +435,131 @@ class TransitionView extends StatelessWidget {
                 child: to,
               ),
             ],
+            TransitionType.wipeRight ||
+            TransitionType.smoothRight ||
+            TransitionType.slices => [
+              from,
+              ClipRect(
+                clipper: _RectClipper(Rect.fromLTWH(0, 0, w * p, h)),
+                child: to,
+              ),
+            ],
+            TransitionType.wipeUp ||
+            TransitionType.smoothUp ||
+            TransitionType.bars => [
+              from,
+              ClipRect(
+                clipper: _RectClipper(Rect.fromLTWH(0, h * q, w, h * p)),
+                child: to,
+              ),
+            ],
+            TransitionType.wipeDown ||
+            TransitionType.smoothDown ||
+            TransitionType.diagonal => [
+              from,
+              ClipRect(
+                clipper: _RectClipper(Rect.fromLTWH(0, 0, w, h * p)),
+                child: to,
+              ),
+            ],
+            TransitionType.smoothLeft => [
+              from,
+              ClipRect(
+                clipper: _RectClipper(Rect.fromLTWH(w * q, 0, w * p, h)),
+                child: to,
+              ),
+            ],
+            TransitionType.openHorizontal => [
+              from,
+              ClipRect(
+                clipper: _RectClipper(Rect.fromLTWH(0, h * q / 2, w, h * p)),
+                child: to,
+              ),
+            ],
+            TransitionType.openVertical => [
+              from,
+              ClipRect(
+                clipper: _RectClipper(Rect.fromLTWH(w * q / 2, 0, w * p, h)),
+                child: to,
+              ),
+            ],
+            TransitionType.slideDown => [
+              Transform.translate(offset: Offset(0, p * h), child: from),
+              Transform.translate(offset: Offset(0, -q * h), child: to),
+            ],
+            // On black: the outgoing clip shrinks to the center, then the
+            // incoming one grows from it.
+            TransitionType.rectCrop => [
+              const ColoredBox(color: Colors.black),
+              ClipRect(
+                clipper: _RectClipper(
+                  Rect.fromCenter(
+                    center: Offset(w / 2, h / 2),
+                    width: 2 * ((2 * q - 1).abs() * w / 2).floorToDouble(),
+                    height: 2 * ((2 * q - 1).abs() * h / 2).floorToDouble(),
+                  ),
+                ),
+                child: q < 0.5 ? to : from,
+              ),
+            ],
+            TransitionType.circleCrop => [
+              const ColoredBox(color: Colors.black),
+              ClipOval(
+                clipper: _CircleClipper(
+                  Offset(w / 2, h / 2),
+                  math.pow((2 * q - 1).abs(), 3) * math.sqrt(w * w + h * h) / 2,
+                ),
+                child: q < 0.5 ? to : from,
+              ),
+            ],
+            TransitionType.squeezeH => [
+              to,
+              Transform.scale(scaleY: math.max(q, 0.0001), child: from),
+            ],
+            TransitionType.squeezeV => [
+              to,
+              Transform.scale(scaleX: math.max(q, 0.0001), child: from),
+            ],
+            TransitionType.fadeGrays => _fadeGrays(q),
           },
         );
       },
     );
+  }
+
+  /// xfade's fadegrays at its progress [q]: each clip passes through its
+  /// own gray (luma) while they cross.
+  List<Widget> _fadeGrays(double q) {
+    double ss(double e0, double e1, double x) {
+      final t = ((x - e0) / (e1 - e0)).clamp(0.0, 1.0);
+      return t * t * (3 - 2 * t);
+    }
+
+    // Full color at [keep], gray at 0.
+    List<double> toward(double keep) {
+      const lr = 0.299, lg = 0.587, lb = 0.114;
+      final g = 1 - keep;
+      return [
+        keep + g * lr, g * lg, g * lb, 0, 0, //
+        g * lr, keep + g * lg, g * lb, 0, 0,
+        g * lr, g * lg, keep + g * lb, 0, 0,
+        0, 0, 0, 1, 0,
+      ];
+    }
+
+    return [
+      ColorFiltered(
+        colorFilter: ColorFilter.matrix(toward(1 - ss(0.2, 1, q))),
+        child: to,
+      ),
+      Opacity(
+        opacity: q.clamp(0, 1),
+        child: ColorFiltered(
+          colorFilter: ColorFilter.matrix(toward(ss(0.8, 1, q))),
+          child: from,
+        ),
+      ),
+    ];
   }
 
   List<Widget> _dip(Color color) {

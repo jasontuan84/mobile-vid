@@ -68,7 +68,27 @@ enum TransitionType {
   wipe('Wipe', 'wipeleft'),
   zoomIn('Zoom in', 'zoomin'),
   blur('Blur', 'hblur'),
-  circle('Circle', 'circleopen');
+  circle('Circle', 'circleopen'),
+  wipeRight('Wipe right', 'wiperight'),
+  wipeUp('Wipe up', 'wipeup'),
+  wipeDown('Wipe down', 'wipedown'),
+  slideDown('Slide down', 'slidedown'),
+  smoothLeft('Soft left', 'smoothleft'),
+  smoothRight('Soft right', 'smoothright'),
+  smoothUp('Soft up', 'smoothup'),
+  smoothDown('Soft down', 'smoothdown'),
+  circleClose('Iris', 'circleclose'),
+  rectCrop('Box', 'rectcrop'),
+  circleCrop('Spot', 'circlecrop'),
+  radial('Clock', 'radial'),
+  diagonal('Diagonal', 'diagbr'),
+  slices('Blinds', 'hlslice'),
+  bars('Bars', 'vdslice'),
+  openHorizontal('Open', 'horzopen'),
+  openVertical('Split', 'vertopen'),
+  squeezeH('Squeeze', 'squeezeh'),
+  squeezeV('Pinch', 'squeezev'),
+  fadeGrays('Gray fade', 'fadegrays');
 
   const TransitionType(this.label, this.xfade);
 

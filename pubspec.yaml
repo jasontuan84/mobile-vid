@@ -44,6 +44,7 @@ flutter:
   shaders:
     - shaders/chroma_key.frag
     - shaders/old_film.frag
+    - shaders/transition_mask.frag
 
 # App icon. Source artwork: docs/icon-app.png. The files in assets/icon/ are
 # derived from it (glyph on flat navy, sized for each platform's mask).

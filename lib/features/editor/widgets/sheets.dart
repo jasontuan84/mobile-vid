@@ -357,6 +357,26 @@ class _TransitionSheetState extends State<TransitionSheet> {
     TransitionType.zoomIn => Icons.zoom_in,
     TransitionType.blur => Icons.blur_on,
     TransitionType.circle => Icons.radio_button_unchecked,
+    TransitionType.wipeRight => Icons.keyboard_double_arrow_right,
+    TransitionType.wipeUp => Icons.keyboard_double_arrow_up,
+    TransitionType.wipeDown => Icons.keyboard_double_arrow_down,
+    TransitionType.slideDown => Icons.south,
+    TransitionType.smoothLeft => Icons.arrow_back_ios_new,
+    TransitionType.smoothRight => Icons.arrow_forward_ios,
+    TransitionType.smoothUp => Icons.expand_less,
+    TransitionType.smoothDown => Icons.expand_more,
+    TransitionType.circleClose => Icons.adjust,
+    TransitionType.rectCrop => Icons.crop_square,
+    TransitionType.circleCrop => Icons.fiber_manual_record_outlined,
+    TransitionType.radial => Icons.av_timer,
+    TransitionType.diagonal => Icons.call_made,
+    TransitionType.slices => Icons.view_week_outlined,
+    TransitionType.bars => Icons.table_rows_outlined,
+    TransitionType.openHorizontal => Icons.unfold_more,
+    TransitionType.openVertical => Icons.unfold_more_double,
+    TransitionType.squeezeH => Icons.compress,
+    TransitionType.squeezeV => Icons.width_normal_outlined,
+    TransitionType.fadeGrays => Icons.filter_b_and_w,
   };
 
   @override
@@ -375,73 +395,79 @@ class _TransitionSheetState extends State<TransitionSheet> {
               ? null
               : '${formatClock(hit.clip.endUs)} · ${hit.clip.kind.name} → ${next.kind.name}',
         ),
-        GridView.count(
-          crossAxisCount: 4,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          childAspectRatio: 0.95,
-          children: [
-            for (final t in options)
-              InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: () {
-                  setState(
-                    () => _spec = t == null
-                        ? null
-                        : TransitionSpec(
-                            type: t,
-                            durationUs:
-                                _spec?.durationUs ?? defaultTransitionUs,
+        // 31 choices: scroll within a box, so the sheet leaves the preview
+        // in sight.
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.32,
+          ),
+          child: GridView.count(
+            crossAxisCount: 4,
+            shrinkWrap: true,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            childAspectRatio: 0.95,
+            children: [
+              for (final t in options)
+                InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () {
+                    setState(
+                      () => _spec = t == null
+                          ? null
+                          : TransitionSpec(
+                              type: t,
+                              durationUs:
+                                  _spec?.durationUs ?? defaultTransitionUs,
+                            ),
+                    );
+                    _apply();
+                  },
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 64,
+                        height: 56,
+                        decoration: BoxDecoration(
+                          color: t == null
+                              ? Brand.of(context).surfaceHighest
+                              : Brand.of(context).surfaceHigh,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: _spec?.type == t
+                                ? Brand.coral
+                                : Colors.transparent,
+                            width: 2,
                           ),
-                  );
-                  _apply();
-                },
-                child: Column(
-                  children: [
-                    Container(
-                      width: 64,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        color: t == null
-                            ? Brand.of(context).surfaceHighest
-                            : Brand.of(context).surfaceHigh,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
+                        ),
+                        child: Icon(
+                          _icon(t),
                           color: _spec?.type == t
                               ? Brand.coral
-                              : Colors.transparent,
-                          width: 2,
+                              : Brand.of(context).text,
                         ),
                       ),
-                      child: Icon(
-                        _icon(t),
-                        color: _spec?.type == t
-                            ? Brand.coral
-                            : Brand.of(context).text,
+                      const SizedBox(height: 4),
+                      Text(
+                        t?.label ?? l10n.noTransition,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: _spec?.type == t
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          color: _spec?.type == t
+                              ? Brand.coral
+                              : Brand.of(context).text,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      t?.label ?? l10n.noTransition,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: _spec?.type == t
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                        color: _spec?.type == t
-                            ? Brand.coral
-                            : Brand.of(context).text,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
         if (_spec != null)
           LabeledSlider(
