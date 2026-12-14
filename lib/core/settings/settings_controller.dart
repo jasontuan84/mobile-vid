@@ -27,6 +27,10 @@ class SettingsController extends ChangeNotifier {
   Future<void> setThemeMode(ThemeMode mode) =>
       _update(_settings.copyWith(themeMode: mode));
 
+  /// The library service's address; empty for the built-in default.
+  Future<void> setLibraryUrl(String url) =>
+      _update(_settings.copyWith(libraryUrl: url.trim()));
+
   Future<void> setUseDynamicColor(bool value) =>
       _update(_settings.copyWith(useDynamicColor: value));
 

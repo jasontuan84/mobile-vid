@@ -1165,4 +1165,96 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get moveKeptOriginal => 'Đã sao chép, nhưng không xóa được file gốc';
+
+  @override
+  String get libraryTitle => 'Thư viện online';
+
+  @override
+  String get libraryHint => 'Video và âm thanh có sẵn để tải';
+
+  @override
+  String get librarySearch => 'Tìm theo tên hoặc tag';
+
+  @override
+  String get librarySortNewest => 'Mới nhất';
+
+  @override
+  String get librarySortPopular => 'Tải nhiều nhất';
+
+  @override
+  String get librarySortTitle => 'Theo tên';
+
+  @override
+  String get librarySortDuration => 'Ngắn nhất';
+
+  @override
+  String get librarySort => 'Sắp xếp';
+
+  @override
+  String get libraryEmpty => 'Chưa có gì ở đây';
+
+  @override
+  String get libraryNoMatch => 'Không có kết quả phù hợp';
+
+  @override
+  String get libraryNoMatchHint => 'Thử từ khóa khác hoặc bớt tag.';
+
+  @override
+  String get libraryOffline => 'Không kết nối được thư viện';
+
+  @override
+  String get libraryOfflineHint =>
+      'Kiểm tra kết nối mạng, hoặc địa chỉ thư viện trong Cài đặt.';
+
+  @override
+  String get libraryRetry => 'Thử lại';
+
+  @override
+  String libraryDownloadAdd(String size) {
+    return 'Tải về và thêm vào dự án · $size';
+  }
+
+  @override
+  String get libraryAdd => 'Thêm vào dự án';
+
+  @override
+  String get libraryDownloaded => 'Đã tải';
+
+  @override
+  String libraryDownloading(int percent) {
+    return 'Đang tải… $percent%';
+  }
+
+  @override
+  String get libraryDownloadFailed => 'Tải không thành công. Hãy thử lại.';
+
+  @override
+  String libraryDownloads(int count) {
+    return '$count lượt tải';
+  }
+
+  @override
+  String libraryResults(int count) {
+    return '$count kết quả';
+  }
+
+  @override
+  String get libraryAddress => 'Địa chỉ thư viện';
+
+  @override
+  String libraryAddressHint(String url) {
+    return 'Để trống để dùng mặc định: $url';
+  }
+
+  @override
+  String get libraryCheck => 'Kiểm tra';
+
+  @override
+  String get libraryReachable => 'Đã kết nối';
+
+  @override
+  String get libraryUnreachable => 'Không kết nối được';
+
+  @override
+  String get librarySave => 'Lưu';
 }

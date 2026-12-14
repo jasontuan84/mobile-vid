@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../data/library_client.dart' show defaultLibraryUrl;
 import 'app_language.dart';
 
 /// A snapshot of every user setting.
@@ -10,20 +11,29 @@ class AppSettings {
     this.language = AppLanguage.fallback,
     this.themeMode = ThemeMode.system,
     this.useDynamicColor = true,
+    this.libraryUrl = '',
   });
 
   final AppLanguage language;
   final ThemeMode themeMode;
   final bool useDynamicColor;
 
+  /// The library service's address; empty for [defaultLibraryUrl].
+  final String libraryUrl;
+
+  String get effectiveLibraryUrl =>
+      libraryUrl.isEmpty ? defaultLibraryUrl : libraryUrl;
+
   AppSettings copyWith({
     AppLanguage? language,
     ThemeMode? themeMode,
     bool? useDynamicColor,
+    String? libraryUrl,
   }) => AppSettings(
     language: language ?? this.language,
     themeMode: themeMode ?? this.themeMode,
     useDynamicColor: useDynamicColor ?? this.useDynamicColor,
+    libraryUrl: libraryUrl ?? this.libraryUrl,
   );
 
   @override
@@ -31,10 +41,12 @@ class AppSettings {
       other is AppSettings &&
       other.language == language &&
       other.themeMode == themeMode &&
-      other.useDynamicColor == useDynamicColor;
+      other.useDynamicColor == useDynamicColor &&
+      other.libraryUrl == libraryUrl;
 
   @override
-  int get hashCode => Object.hash(language, themeMode, useDynamicColor);
+  int get hashCode =>
+      Object.hash(language, themeMode, useDynamicColor, libraryUrl);
 }
 
 /// Loads and saves [AppSettings].
@@ -50,13 +62,19 @@ class SharedPreferencesSettingsRepository implements SettingsRepository {
   static const _languageKey = 'settings.language';
   static const _themeModeKey = 'settings.themeMode';
   static const _dynamicColorKey = 'settings.dynamicColor';
+  static const _libraryUrlKey = 'settings.libraryUrl';
 
   final SharedPreferencesWithCache _prefs;
 
   static Future<SharedPreferencesSettingsRepository> create() async {
     final prefs = await SharedPreferencesWithCache.create(
       cacheOptions: const SharedPreferencesWithCacheOptions(
-        allowList: {_languageKey, _themeModeKey, _dynamicColorKey},
+        allowList: {
+          _languageKey,
+          _themeModeKey,
+          _dynamicColorKey,
+          _libraryUrlKey,
+        },
       ),
     );
     return SharedPreferencesSettingsRepository._(prefs);
@@ -74,6 +92,7 @@ class SharedPreferencesSettingsRepository implements SettingsRepository {
       ),
       useDynamicColor:
           _prefs.getBool(_dynamicColorKey) ?? defaults.useDynamicColor,
+      libraryUrl: _prefs.getString(_libraryUrlKey) ?? defaults.libraryUrl,
     );
   }
 
@@ -82,6 +101,7 @@ class SharedPreferencesSettingsRepository implements SettingsRepository {
     await _prefs.setString(_languageKey, settings.language.code);
     await _prefs.setString(_themeModeKey, settings.themeMode.name);
     await _prefs.setBool(_dynamicColorKey, settings.useDynamicColor);
+    await _prefs.setString(_libraryUrlKey, settings.libraryUrl);
   }
 }
 

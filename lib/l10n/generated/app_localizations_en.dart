@@ -1239,4 +1239,108 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moveKeptOriginal => 'Copied; the original could not be removed';
+
+  @override
+  String get libraryTitle => 'Online library';
+
+  @override
+  String get libraryHint => 'Videos and sounds ready to download';
+
+  @override
+  String get librarySearch => 'Search by name or tag';
+
+  @override
+  String get librarySortNewest => 'Newest';
+
+  @override
+  String get librarySortPopular => 'Most downloaded';
+
+  @override
+  String get librarySortTitle => 'By name';
+
+  @override
+  String get librarySortDuration => 'Shortest';
+
+  @override
+  String get librarySort => 'Sort';
+
+  @override
+  String get libraryEmpty => 'Nothing here yet';
+
+  @override
+  String get libraryNoMatch => 'Nothing matches';
+
+  @override
+  String get libraryNoMatchHint => 'Try other words or fewer tags.';
+
+  @override
+  String get libraryOffline => 'Can\'t reach the library';
+
+  @override
+  String get libraryOfflineHint =>
+      'Check your connection, or the library address in Settings.';
+
+  @override
+  String get libraryRetry => 'Try again';
+
+  @override
+  String libraryDownloadAdd(String size) {
+    return 'Download and add · $size';
+  }
+
+  @override
+  String get libraryAdd => 'Add to project';
+
+  @override
+  String get libraryDownloaded => 'Downloaded';
+
+  @override
+  String libraryDownloading(int percent) {
+    return 'Downloading… $percent%';
+  }
+
+  @override
+  String get libraryDownloadFailed => 'Download failed. Try again.';
+
+  @override
+  String libraryDownloads(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count downloads',
+      one: '1 download',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String libraryResults(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count results',
+      one: '1 result',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get libraryAddress => 'Library address';
+
+  @override
+  String libraryAddressHint(String url) {
+    return 'Leave empty for the default: $url';
+  }
+
+  @override
+  String get libraryCheck => 'Check';
+
+  @override
+  String get libraryReachable => 'Connected';
+
+  @override
+  String get libraryUnreachable => 'Can\'t connect';
+
+  @override
+  String get librarySave => 'Save';
 }

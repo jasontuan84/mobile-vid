@@ -2185,6 +2185,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Copied; the original could not be removed'**
   String get moveKeptOriginal;
+
+  /// No description provided for @libraryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Online library'**
+  String get libraryTitle;
+
+  /// No description provided for @libraryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos and sounds ready to download'**
+  String get libraryHint;
+
+  /// No description provided for @librarySearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name or tag'**
+  String get librarySearch;
+
+  /// No description provided for @librarySortNewest.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest'**
+  String get librarySortNewest;
+
+  /// No description provided for @librarySortPopular.
+  ///
+  /// In en, this message translates to:
+  /// **'Most downloaded'**
+  String get librarySortPopular;
+
+  /// No description provided for @librarySortTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'By name'**
+  String get librarySortTitle;
+
+  /// No description provided for @librarySortDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortest'**
+  String get librarySortDuration;
+
+  /// No description provided for @librarySort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get librarySort;
+
+  /// No description provided for @libraryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet'**
+  String get libraryEmpty;
+
+  /// No description provided for @libraryNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches'**
+  String get libraryNoMatch;
+
+  /// No description provided for @libraryNoMatchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try other words or fewer tags.'**
+  String get libraryNoMatchHint;
+
+  /// No description provided for @libraryOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach the library'**
+  String get libraryOffline;
+
+  /// No description provided for @libraryOfflineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection, or the library address in Settings.'**
+  String get libraryOfflineHint;
+
+  /// No description provided for @libraryRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get libraryRetry;
+
+  /// No description provided for @libraryDownloadAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Download and add · {size}'**
+  String libraryDownloadAdd(String size);
+
+  /// No description provided for @libraryAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to project'**
+  String get libraryAdd;
+
+  /// No description provided for @libraryDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded'**
+  String get libraryDownloaded;
+
+  /// No description provided for @libraryDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading… {percent}%'**
+  String libraryDownloading(int percent);
+
+  /// No description provided for @libraryDownloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Download failed. Try again.'**
+  String get libraryDownloadFailed;
+
+  /// No description provided for @libraryDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 download} other{{count} downloads}}'**
+  String libraryDownloads(int count);
+
+  /// No description provided for @libraryResults.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 result} other{{count} results}}'**
+  String libraryResults(int count);
+
+  /// No description provided for @libraryAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Library address'**
+  String get libraryAddress;
+
+  /// No description provided for @libraryAddressHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty for the default: {url}'**
+  String libraryAddressHint(String url);
+
+  /// No description provided for @libraryCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check'**
+  String get libraryCheck;
+
+  /// No description provided for @libraryReachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get libraryReachable;
+
+  /// No description provided for @libraryUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t connect'**
+  String get libraryUnreachable;
+
+  /// No description provided for @librarySave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get librarySave;
 }
 
 class _AppLocalizationsDelegate

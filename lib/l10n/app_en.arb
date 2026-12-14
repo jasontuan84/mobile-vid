@@ -620,5 +620,67 @@
     }
   },
   "noFramesFound": "No frames could be read from this video",
-  "moveKeptOriginal": "Copied; the original could not be removed"
+  "moveKeptOriginal": "Copied; the original could not be removed",
+  "libraryTitle": "Online library",
+  "libraryHint": "Videos and sounds ready to download",
+  "librarySearch": "Search by name or tag",
+  "librarySortNewest": "Newest",
+  "librarySortPopular": "Most downloaded",
+  "librarySortTitle": "By name",
+  "librarySortDuration": "Shortest",
+  "librarySort": "Sort",
+  "libraryEmpty": "Nothing here yet",
+  "libraryNoMatch": "Nothing matches",
+  "libraryNoMatchHint": "Try other words or fewer tags.",
+  "libraryOffline": "Can't reach the library",
+  "libraryOfflineHint": "Check your connection, or the library address in Settings.",
+  "libraryRetry": "Try again",
+  "libraryDownloadAdd": "Download and add · {size}",
+  "@libraryDownloadAdd": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryAdd": "Add to project",
+  "libraryDownloaded": "Downloaded",
+  "libraryDownloading": "Downloading… {percent}%",
+  "@libraryDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryDownloadFailed": "Download failed. Try again.",
+  "libraryDownloads": "{count, plural, =1{1 download} other{{count} downloads}}",
+  "@libraryDownloads": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryResults": "{count, plural, =1{1 result} other{{count} results}}",
+  "@libraryResults": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryAddress": "Library address",
+  "libraryAddressHint": "Leave empty for the default: {url}",
+  "@libraryAddressHint": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryCheck": "Check",
+  "libraryReachable": "Connected",
+  "libraryUnreachable": "Can't connect",
+  "librarySave": "Save"
 }

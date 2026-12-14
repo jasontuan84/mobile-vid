@@ -1,0 +1,41 @@
+# Development: `docker compose up -d db`, then `pnpm dev`.
+# Production on a VPS: `docker compose --profile prod up -d --build`,
+# with a .env next to this file (see .env.example).
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mobilevid}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mobilevid}
+      POSTGRES_DB: ${POSTGRES_DB:-mobilevid}
+    volumes:
+      - db:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER"']
+      interval: 5s
+      retries: 10
+
+  app:
+    profiles: [prod]
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://${POSTGRES_USER:-mobilevid}:${POSTGRES_PASSWORD:-mobilevid}@db:5432/${POSTGRES_DB:-mobilevid}
+      COOKIE_SECRET: ${COOKIE_SECRET:-} # the app refuses to start without it
+      DATA_DIR: /data
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-4096}
+    volumes:
+      - media:/data
+    ports:
+      - "127.0.0.1:8080:8080"
+
+volumes:
+  db:
+  media:

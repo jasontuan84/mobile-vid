@@ -4,6 +4,7 @@ import '../../core/settings/settings_controller.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'about_page.dart';
 import 'language_page.dart';
+import 'library_settings.dart';
 import 'theme_page.dart';
 import 'theme_mode_label.dart';
 import 'widgets/settings_section.dart';
@@ -35,6 +36,12 @@ class SettingsPage extends StatelessWidget {
                     title: l10n.language,
                     subtitle: settings.language.nativeName,
                     onTap: () => open(const LanguagePage()),
+                  ),
+                  SettingsTile(
+                    icon: Icons.cloud_outlined,
+                    title: l10n.libraryAddress,
+                    subtitle: settings.settings.effectiveLibraryUrl,
+                    onTap: () => editLibraryAddress(context),
                   ),
                 ],
               ),

@@ -794,7 +794,7 @@ class TextStyleControls extends StatelessWidget {
 
 // Add media -----------------------------------------------------------------------
 
-enum AddAction { video, photo, frames, audio, text, extract }
+enum AddAction { library, video, photo, frames, audio, text, extract }
 
 class AddMediaSheet extends StatelessWidget {
   const AddMediaSheet({super.key});
@@ -864,6 +864,67 @@ class AddMediaSheet extends StatelessWidget {
           child: Text(
             l10n.addToProject,
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+          ),
+        ),
+        // The library spans the row: a source, not one more kind of file.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: () => Navigator.pop(context, AddAction.library),
+            child: Ink(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    Brand.coral.withValues(alpha: 0.28),
+                    Brand.teal.withValues(alpha: 0.18),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: Brand.coral,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      Icons.cloud_download_outlined,
+                      color: Brand.of(context).background,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.libraryTitle,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          l10n.libraryHint,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Brand.of(context).textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right, color: Brand.of(context).textMuted),
+                ],
+              ),
+            ),
           ),
         ),
         GridView.count(

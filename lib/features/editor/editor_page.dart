@@ -15,6 +15,7 @@ import '../../media/importer.dart';
 import '../../media/media_service.dart' show NotStereoException;
 import '../home/home_page.dart' show runWithProgress;
 import '../home/project_actions.dart' show askProjectName;
+import '../library/library_page.dart';
 import 'chroma_shader.dart';
 import 'effect_shader.dart';
 import 'transition_shader.dart';
@@ -155,6 +156,18 @@ class _EditorBody extends StatelessWidget {
     if (action == null || !context.mounted) return;
     final at = engine.position.value;
     switch (action) {
+      case AddAction.library:
+        final path = await openLibrary(context);
+        if (path == null || !context.mounted) return;
+        final failed = await runWithProgress(
+          context,
+          l10n.importing,
+          () => editor.importAt([path], at),
+        );
+        if ((failed ?? 1) > 0 && context.mounted) {
+          _snack(context, l10n.importFailed);
+        }
+        return;
       case AddAction.text:
         editor.addText(l10n.defaultText, at);
         if (context.mounted) await _editText(context);
