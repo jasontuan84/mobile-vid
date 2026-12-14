@@ -11,6 +11,9 @@ Group=mobilevid
 WorkingDirectory=/www/mobilevid/app/service
 EnvironmentFile=/www/mobilevid/etc/env
 Environment=PATH=/www/mobilevid/node/bin:/usr/bin:/bin
+# Reached only through nginx on this host.
+Environment=HOST=127.0.0.1
+Environment=TRUST_PROXY=loopback
 ExecStart=/www/mobilevid/app/service/node_modules/.bin/tsx src/server.ts
 Restart=on-failure
 RestartSec=3

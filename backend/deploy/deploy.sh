@@ -24,12 +24,16 @@ trap 'rm -rf "$tmp"' EXIT
 # One archive written in one go: tar on Linux reads only the appended part
 # of an archive that macOS tar has added to.
 mkdir "$tmp/app"
-git archive --format=tar HEAD:backend | tar -xf - -C "$tmp/app"
+# From the top: in a subfolder git archive keeps only paths under it.
+git -C .. archive --format=tar HEAD:backend | tar -xf - -C "$tmp/app"
 cp -R admin/dist "$tmp/app/admin/dist"
 COPYFILE_DISABLE=1 tar -czf "$tmp/app.tar.gz" --no-xattrs -C "$tmp/app" .
 
 echo "Uploading $rev..."
-scp -q "$tmp/app.tar.gz" "$HOST:/tmp/mobilevid-$rev.tgz"
+# Into a folder only root can enter, not /tmp, where another user could
+# swap the file before root unpacks it.
+ssh "$HOST" "install -d -m 700 -o root -g root $ROOT/incoming"
+scp -q "$tmp/app.tar.gz" "$HOST:$ROOT/incoming/$rev.tgz"
 if [ "$SETUP" = "--setup" ]; then
   scp -q deploy/mobilevid.service "$HOST:/etc/systemd/system/mobilevid.service"
   scp -q deploy/nginx.conf "$HOST:/etc/nginx/sites-available/mobilevid.tuanquynh.com"
@@ -40,8 +44,8 @@ set -euo pipefail
 release=$ROOT/releases/$REV
 rm -rf "$release"
 mkdir -p "$release"
-tar -xzf "/tmp/mobilevid-$REV.tgz" -C "$release"
-rm "/tmp/mobilevid-$REV.tgz"
+tar -xzf "$ROOT/incoming/$REV.tgz" -C "$release" --no-same-owner --no-same-permissions
+rm "$ROOT/incoming/$REV.tgz"
 
 echo "Installing dependencies..."
 cd "$release"
