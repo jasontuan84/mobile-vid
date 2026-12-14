@@ -57,10 +57,14 @@ export async function adminRoutes(app: FastifyInstance) {
     admin.get('/api/v1/admin/auth/me', async (req) => req.admin);
 
     // Name and email. A new email needs the current password.
-    admin.patch('/api/v1/admin/auth/me', async (req) => {
-      const body = ProfileUpdate.parse(req.body);
-      return updateProfile(req.admin as AdminUser, body);
-    });
+    admin.patch(
+      '/api/v1/admin/auth/me',
+      { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } },
+      async (req) => {
+        const body = ProfileUpdate.parse(req.body);
+        return updateProfile(req, req.admin as AdminUser, body);
+      },
+    );
 
     // Checks the current password, so limited like sign-in.
     admin.post(

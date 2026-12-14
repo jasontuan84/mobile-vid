@@ -171,13 +171,38 @@ export async function requireAdmin(req: FastifyRequest, reply: FastifyReply) {
   }
 }
 
-/** Whether [password] is the admin [userId]'s. */
-async function passwordMatches(userId: number, password: string): Promise<boolean> {
+/**
+ * Whether [password] is the admin's, for changes that ask for it again.
+ * Counted per session like sign-in: whoever holds a stolen cookie gets 5
+ * guesses per 15 minutes, while the admin's own sessions stay usable.
+ */
+async function passwordMatches(
+  req: FastifyRequest,
+  userId: number,
+  password: string,
+): Promise<boolean> {
+  const token = readToken(req);
+  const key = `reauth|${token ? tokenHash(token) : req.ip}`;
+  if (!takeAttempt(key)) throw new AuthError(429, 'Too many wrong passwords; try again later');
   const [row] = await db
     .select({ hash: adminUser.passwordHash })
     .from(adminUser)
     .where(eq(adminUser.id, userId));
-  return row ? verify(row.hash, password).catch(() => false) : false;
+  const ok = row ? await verify(row.hash, password).catch(() => false) : false;
+  if (ok) attempts.delete(key);
+  return ok;
+}
+
+/** Signs out every session of [userId] but the one [req] uses. */
+async function endOtherSessions(req: FastifyRequest, userId: number) {
+  const token = readToken(req);
+  await db
+    .delete(session)
+    .where(
+      token
+        ? and(eq(session.userId, userId), ne(session.id, tokenHash(token)))
+        : eq(session.userId, userId),
+    );
 }
 
 export class AuthError extends Error {
@@ -191,12 +216,13 @@ export class AuthError extends Error {
 
 /** Sets the admin's name and email. A new email needs the current password. */
 export async function updateProfile(
+  req: FastifyRequest,
   admin: AdminUser,
   input: { name: string; email: string; currentPassword?: string },
 ): Promise<AdminUser> {
   const email = input.email.toLowerCase();
   if (email !== admin.email) {
-    if (!input.currentPassword || !(await passwordMatches(admin.id, input.currentPassword))) {
+    if (!input.currentPassword || !(await passwordMatches(req, admin.id, input.currentPassword))) {
       throw new AuthError(403, 'Current password is wrong');
     }
     const [taken] = await db
@@ -216,6 +242,8 @@ export async function updateProfile(
       role: adminUser.role,
     });
   if (!row) throw new AuthError(404, 'Not found');
+  // A new sign-in name, like a new password, shuts out other sessions.
+  if (email !== admin.email) await endOtherSessions(req, admin.id);
   return row;
 }
 
@@ -230,7 +258,7 @@ export async function changePassword(
   currentPassword: string,
   newPassword: string,
 ) {
-  if (!(await passwordMatches(admin.id, currentPassword))) {
+  if (!(await passwordMatches(req, admin.id, currentPassword))) {
     throw new AuthError(403, 'Current password is wrong');
   }
   if (currentPassword === newPassword) {
@@ -240,12 +268,5 @@ export async function changePassword(
     .update(adminUser)
     .set({ passwordHash: await hash(newPassword) })
     .where(eq(adminUser.id, admin.id));
-  const token = readToken(req);
-  await db
-    .delete(session)
-    .where(
-      token
-        ? and(eq(session.userId, admin.id), ne(session.id, tokenHash(token)))
-        : eq(session.userId, admin.id),
-    );
+  await endOtherSessions(req, admin.id);
 }

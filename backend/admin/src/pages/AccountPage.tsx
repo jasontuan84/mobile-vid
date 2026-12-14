@@ -73,6 +73,8 @@ function ProfileCard({ user }: { user: AdminUser }) {
               ]);
             } else if (e instanceof ApiError && e.status === 409) {
               form.setFields([{ name: 'email', errors: ['Email này đã thuộc về admin khác'] }]);
+            } else if (e instanceof ApiError && e.status === 429) {
+              message.error('Nhập sai mật khẩu quá nhiều lần. Hãy thử lại sau 15 phút.');
             } else {
               message.error((e as Error).message);
             }
@@ -146,6 +148,8 @@ function PasswordCard() {
               form.setFields([
                 { name: 'newPassword', errors: ['Hãy chọn mật khẩu khác mật khẩu hiện tại'] },
               ]);
+            } else if (e instanceof ApiError && e.status === 429) {
+              message.error('Nhập sai mật khẩu quá nhiều lần. Hãy thử lại sau 15 phút.');
             } else {
               message.error((e as Error).message);
             }
