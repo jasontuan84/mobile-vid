@@ -36,7 +36,7 @@ export async function adminRoutes(app: FastifyInstance) {
     { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } },
     async (req, reply) => {
       const { email, password } = Login.parse(req.body);
-      const user = await signIn(email, password, req.ip, reply);
+      const user = await signIn(email, password, req.ip, reply, (m) => req.log.warn(m));
       if (!user) return reply.code(401).send({ error: 'Wrong email or password' });
       return user;
     },

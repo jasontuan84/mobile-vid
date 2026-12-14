@@ -90,3 +90,15 @@ describe('storage paths', async () => {
     await expect(removeItem('a/../../b')).rejects.toThrow();
   });
 });
+
+describe('sign-in keys', async () => {
+  const { addressKey } = await import('../auth.ts');
+
+  it('groups IPv6 by its /64 and leaves IPv4 alone', () => {
+    expect(addressKey('203.0.113.9')).toBe('203.0.113.9');
+    expect(addressKey('::ffff:203.0.113.9')).toBe('203.0.113.9');
+    expect(addressKey('2001:db8:1:2:aaaa::1')).toBe('2001:db8:1:2::/64');
+    expect(addressKey('2001:db8:1:2:ffff:ffff:ffff:ffff')).toBe('2001:db8:1:2::/64');
+    expect(addressKey('2001:db8::1')).toBe('2001:db8:0:0::/64');
+  });
+});

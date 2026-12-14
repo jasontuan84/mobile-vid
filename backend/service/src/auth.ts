@@ -53,14 +53,69 @@ function takeAttempt(key: string): boolean {
   return true;
 }
 
-export async function signIn(email: string, password: string, ip: string, reply: FastifyReply) {
-  const key = `${email.toLowerCase()}|${ip}`;
+/**
+ * Failures per email from any address. Past [slowAfter] every attempt on
+ * that email waits a little longer, up to [maxDelayMs]: guessing from many
+ * addresses gets slow, yet the right password still works, so nobody can
+ * lock an admin out.
+ */
+const emailFailures = new Map<string, { count: number; until: number }>();
+const slowAfter = 10;
+const maxDelayMs = 10_000;
+const alertEvery = 50;
+
+function emailDelay(email: string): number {
+  const f = emailFailures.get(email);
+  if (!f || f.until <= Date.now() || f.count < slowAfter) return 0;
+  return Math.min(maxDelayMs, (f.count - slowAfter + 1) * 1000);
+}
+
+function recordEmailFailure(email: string, log: (msg: string) => void) {
+  const now = Date.now();
+  const f = emailFailures.get(email);
+  const count = f && f.until > now ? f.count + 1 : 1;
+  emailFailures.set(email, { count, until: now + lockMs });
+  if (count % alertEvery === 0) {
+    log(`${count} failed sign-ins for ${email} in 15 minutes, from several addresses`);
+  }
+  if (emailFailures.size > 10_000) {
+    for (const [k, v] of emailFailures) if (v.until <= now) emailFailures.delete(k);
+  }
+}
+
+/** An address as a lock key: IPv6 by its /64, as one host holds the whole block. */
+export function addressKey(ip: string): string {
+  if (ip.startsWith('::ffff:')) return ip.slice(7);
+  if (!ip.includes(':')) return ip;
+  const [head = ''] = ip.split('%');
+  const [l = '', r] = head.split('::');
+  const left = l.split(':').filter(Boolean);
+  const right = r === undefined ? [] : r.split(':').filter(Boolean);
+  const zeros = Array<string>(Math.max(0, 8 - left.length - right.length)).fill('0');
+  return `${[...left, ...zeros, ...right].slice(0, 4).join(':')}::/64`;
+}
+
+export async function signIn(
+  rawEmail: string,
+  password: string,
+  ip: string,
+  reply: FastifyReply,
+  log: (msg: string) => void = console.warn,
+) {
+  const email = rawEmail.toLowerCase();
+  const key = `${email}|${addressKey(ip)}`;
   if (!takeAttempt(key)) return null;
-  const [user] = await db.select().from(adminUser).where(eq(adminUser.email, email.toLowerCase()));
+  const delay = emailDelay(email);
+  if (delay > 0) await new Promise((r) => setTimeout(r, delay));
+  const [user] = await db.select().from(adminUser).where(eq(adminUser.email, email));
   // Verify against something even for unknown emails, so timing tells nothing.
   const ok = await verify(user?.passwordHash ?? (await dummyHash), password).catch(() => false);
-  if (!user || !ok) return null;
+  if (!user || !ok) {
+    recordEmailFailure(email, log);
+    return null;
+  }
   attempts.delete(key);
+  emailFailures.delete(email);
   const token = randomBytes(32).toString('base64url');
   const expiresAt = new Date(Date.now() + config.sessionDays * 86_400_000);
   await db.insert(session).values({ id: tokenHash(token), userId: user.id, expiresAt });
