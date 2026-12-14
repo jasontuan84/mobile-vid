@@ -19,6 +19,8 @@ class ThumbnailLoader {
 
   static const _parallel = 2;
 
+  // Keyed like the files on disk, by [cacheKey], so a file replaced under
+  // the same name gets a new frame and not the old one's.
   final _done = <String, File?>{};
   final _waiting = <_Job>[];
   final _running = <String, Future<File?>>{};
@@ -26,15 +28,16 @@ class ThumbnailLoader {
   var _disposed = false;
 
   /// A finished frame, without waiting. Null if not made yet or failed.
-  File? cached(MediaEntry e) => _done[e.path];
+  File? cached(MediaEntry e) => _done[cacheKey(e)];
 
   /// The frame of [e], or null if it could not be made or was cancelled.
   Future<File?> load(MediaEntry e) {
-    if (_done.containsKey(e.path)) return Future.value(_done[e.path]);
-    final running = _running[e.path];
+    final key = cacheKey(e);
+    if (_done.containsKey(key)) return Future.value(_done[key]);
+    final running = _running[key];
     if (running != null) return running;
     for (final j in _waiting) {
-      if (j.entry.path == e.path) return j.completer.future;
+      if (cacheKey(j.entry) == key) return j.completer.future;
     }
     final job = _Job(e);
     _waiting.add(job);
@@ -44,7 +47,8 @@ class ThumbnailLoader {
 
   /// Drops [e]'s request if it has not started.
   void cancel(MediaEntry e) {
-    final i = _waiting.indexWhere((j) => j.entry.path == e.path);
+    final key = cacheKey(e);
+    final i = _waiting.indexWhere((j) => cacheKey(j.entry) == key);
     if (i < 0) return;
     _waiting.removeAt(i).completer.complete(null);
   }
@@ -61,12 +65,13 @@ class ThumbnailLoader {
     while (!_disposed && _active < _parallel && _waiting.isNotEmpty) {
       final job = _waiting.removeLast(); // Newest first.
       _active++;
+      final key = cacheKey(job.entry);
       final future = _make(job.entry);
-      _running[job.entry.path] = future;
+      _running[key] = future;
       future.then((file) {
         _active--;
-        _running.remove(job.entry.path);
-        _done[job.entry.path] = file;
+        _running.remove(key);
+        _done[key] = file;
         job.completer.complete(file);
         _pump();
       });

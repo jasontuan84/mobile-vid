@@ -6,6 +6,7 @@ import 'package:video_player/video_player.dart';
 
 import '../../core/services.dart';
 import '../../core/theme/brand.dart';
+import '../../data/project_store.dart' show newId;
 import '../../domain/project.dart' show usPerSecond;
 import '../../l10n/generated/app_localizations.dart';
 import 'widgets/format.dart';
@@ -42,6 +43,12 @@ class _Frame {
 
 class _FramePickerPageState extends State<FramePickerPage> {
   late final _video = VideoPlayerController.file(File(widget.videoPath));
+
+  /// This picker's own folder for frames. Names come from frame times, so
+  /// two videos of the same length would share them, and Flutter's image
+  /// cache, keyed by path, would show the earlier video's frames. Frames
+  /// still being made for a closed picker also land here, not in the next.
+  late final _dir = Directory('${widget.workDir.path}/${newId()}');
   final _frames = <_Frame>[];
   final _selected = <int>[];
   int _durationUs = 0;
@@ -56,7 +63,7 @@ class _FramePickerPageState extends State<FramePickerPage> {
   }
 
   Future<void> _start() async {
-    await widget.workDir.create(recursive: true);
+    await _dir.create(recursive: true);
     try {
       await _video.initialize();
     } on Object {
@@ -83,7 +90,7 @@ class _FramePickerPageState extends State<FramePickerPage> {
 
   Future<void> _thumb(_Frame f) async {
     final media = ServicesScope.of(context).media;
-    final out = File('${widget.workDir.path}/thumb_${f.us}.jpg');
+    final out = File('${_dir.path}/thumb_${f.us}.jpg');
     try {
       await media.grabFrame(
         widget.videoPath,
@@ -130,6 +137,9 @@ class _FramePickerPageState extends State<FramePickerPage> {
   void dispose() {
     _disposed = true;
     _video.dispose();
+    for (final f in _frames) {
+      if (f.thumb != null) FileImage(f.thumb!).evict();
+    }
     super.dispose();
   }
 
