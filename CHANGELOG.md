@@ -4,6 +4,28 @@ All notable changes to MobileVID are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-14
+
+### Added
+
+- **Select many files in the browser:** long-press a tile to start selecting, then tap to add or remove files. The top bar shows how many are selected and their size, with Select all for every file of the current filter.
+- **Act on the selection** from a bar along the bottom:
+  - Copy, Move and Delete for good, for photos, videos and sounds. Copies never overwrite: a name already taken becomes "name (2)".
+  - Extract audio and Extract frames, for the videos among the selected files, with a count of them on each button.
+- **Frames from many videos at once:** find frames evenly spaced (4 to 48 per video) or at scene changes, then pick the ones to save from all videos on one screen, grouped by video.
+- **Progress for long batches:** shows the file at work and a Stop button. A failed file does not stop the rest, and the summary lists what failed and why.
+- **Copy, Move and Delete in the preview** of any file.
+
+### Changed
+
+- Sounds and videos in the preview no longer play on their own; tap play to start.
+- On Android 11 and later, deleting and moving other apps' files asks through the system's own dialog.
+
+### Fixed
+
+- The frame picker no longer shows frames of the video picked before it.
+- Video thumbnails in the browser are made again when a file is replaced under the same name.
+
 ## [1.2.0] - 2026-12-13
 
 ### Added
