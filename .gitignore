@@ -48,4 +48,4 @@ app.*.map.json
 .widget_preview/
 
 # Release builds: attached to GitHub releases, not committed
-/release/*.apk
+/releases/*.apk
