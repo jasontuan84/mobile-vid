@@ -106,11 +106,15 @@ class PreviewEngine extends ChangeNotifier {
       return;
     }
     if (now - _dbgStillSince > 300000) {
-      final vids = _videos.entries.map((e) {
-        final v = e.value.controller.value;
-        return '${e.key.substring(0, 4)}:ready=${e.value.ready},play=${v.isPlaying},buf=${v.isBuffering},pos=${v.position.inMilliseconds},seek=${e.value.seeking},sample=${e.value.lastSample}';
-      }).join(' | ');
-      debugPrint('STALL[$where] el=${now ~/ 1000} pos=${position.value ~/ 1000} t=${t == null ? '-' : t ~/ 1000} lead=${lead == null ? '-' : lead ~/ 1000} from=${_playFromUs ~/ 1000} live=$_clockLive vids=$vids');
+      final vids = _videos.entries
+          .map((e) {
+            final v = e.value.controller.value;
+            return '${e.key.substring(0, 4)}:ready=${e.value.ready},play=${v.isPlaying},buf=${v.isBuffering},pos=${v.position.inMilliseconds},seek=${e.value.seeking},sample=${e.value.lastSample}';
+          })
+          .join(' | ');
+      debugPrint(
+        'STALL[$where] el=${now ~/ 1000} pos=${position.value ~/ 1000} t=${t == null ? '-' : t ~/ 1000} lead=${lead == null ? '-' : lead ~/ 1000} from=${_playFromUs ~/ 1000} live=$_clockLive vids=$vids',
+      );
       _dbgStillSince = now;
     }
   }
