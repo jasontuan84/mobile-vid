@@ -462,5 +462,163 @@
   },
   "extractFailed": "Couldn't extract the audio",
   "noSoundInVideo": "This video has no sound",
-  "previewUnavailable": "Can't play this file"
+  "previewUnavailable": "Can't play this file",
+  "selectionTitle": "{count} selected · {size}",
+  "@selectionTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "selectAll": "Select all",
+  "deselectAll": "Deselect all",
+  "exitSelection": "Cancel selection",
+  "copyTo": "Copy",
+  "copyToHint": "Copy to a folder",
+  "moveTo": "Move",
+  "moveToHint": "Move to a folder",
+  "deleteShort": "Delete",
+  "deleteForeverHint": "Delete for good",
+  "extractAudioShort": "Audio",
+  "extractFramesShort": "Frames",
+  "videosOnlyHint": "{count, plural, =0{Select a video first} =1{For the 1 selected video} other{For the {count} selected videos}}",
+  "@videosOnlyHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "videosOnlyOf": "Only videos: {videos} of {total} files",
+  "@videosOnlyOf": {
+    "placeholders": {
+      "videos": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteFilesTitle": "{count, plural, =1{Delete 1 file ({size}) for good?} other{Delete {count} files ({size}) for good?}}",
+  "@deleteFilesTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteFilesBody": "This can't be undone. Files don't go to a trash.",
+  "deleteForever": "Delete for good",
+  "copyingFiles": "Copying",
+  "movingFiles": "Moving",
+  "deletingFiles": "Deleting",
+  "extractingAudio": "Extracting audio",
+  "savingPhotos": "Saving photos",
+  "batchStop": "Stop",
+  "batchStopping": "Stopping after this file…",
+  "copiedFiles": "{count, plural, =1{1 file copied} other{{count} files copied}}",
+  "@copiedFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "movedFiles": "{count, plural, =1{1 file moved} other{{count} files moved}}",
+  "@movedFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deletedFiles": "{count, plural, =1{1 file deleted} other{{count} files deleted}}",
+  "@deletedFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "savedAudioFiles": "{count, plural, =1{1 sound saved} other{{count} sounds saved}} to Music/MobileVID",
+  "@savedAudioFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "batchFailed": "{count} failed",
+  "@batchFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "batchStopped": "Stopped",
+  "batchDetails": "Details",
+  "batchErrorsTitle": "Not done",
+  "openFolder": "Open",
+  "fileOpFailed": "Couldn't do this",
+  "framesFromVideos": "{count, plural, =1{Frames from 1 video} other{Frames from {count} videos}}",
+  "@framesFromVideos": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "framesEvenly": "Evenly spaced",
+  "framesScenes": "Scene changes",
+  "framesPerVideo": "{count} frames per video",
+  "@framesPerVideo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "framesEstimate": "About {count} photos to choose from",
+  "@framesEstimate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "framesScenesHint": "Finds where the shot changes, up to 48 per video. Long videos take longer.",
+  "continueAction": "Continue",
+  "framesSelectedOf": "{selected} of {total} selected",
+  "@framesSelectedOf": {
+    "placeholders": {
+      "selected": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "findingFrames": "Getting frames: video {done} of {total}…",
+  "@findingFrames": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "noFramesFound": "No frames could be read from this video",
+  "moveKeptOriginal": "Copied; the original could not be removed"
 }

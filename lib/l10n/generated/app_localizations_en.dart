@@ -1031,4 +1031,212 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get previewUnavailable => 'Can\'t play this file';
+
+  @override
+  String selectionTitle(int count, String size) {
+    return '$count selected · $size';
+  }
+
+  @override
+  String get selectAll => 'Select all';
+
+  @override
+  String get deselectAll => 'Deselect all';
+
+  @override
+  String get exitSelection => 'Cancel selection';
+
+  @override
+  String get copyTo => 'Copy';
+
+  @override
+  String get copyToHint => 'Copy to a folder';
+
+  @override
+  String get moveTo => 'Move';
+
+  @override
+  String get moveToHint => 'Move to a folder';
+
+  @override
+  String get deleteShort => 'Delete';
+
+  @override
+  String get deleteForeverHint => 'Delete for good';
+
+  @override
+  String get extractAudioShort => 'Audio';
+
+  @override
+  String get extractFramesShort => 'Frames';
+
+  @override
+  String videosOnlyHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'For the $count selected videos',
+      one: 'For the 1 selected video',
+      zero: 'Select a video first',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String videosOnlyOf(int videos, int total) {
+    return 'Only videos: $videos of $total files';
+  }
+
+  @override
+  String deleteFilesTitle(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete $count files ($size) for good?',
+      one: 'Delete 1 file ($size) for good?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteFilesBody =>
+      'This can\'t be undone. Files don\'t go to a trash.';
+
+  @override
+  String get deleteForever => 'Delete for good';
+
+  @override
+  String get copyingFiles => 'Copying';
+
+  @override
+  String get movingFiles => 'Moving';
+
+  @override
+  String get deletingFiles => 'Deleting';
+
+  @override
+  String get extractingAudio => 'Extracting audio';
+
+  @override
+  String get savingPhotos => 'Saving photos';
+
+  @override
+  String get batchStop => 'Stop';
+
+  @override
+  String get batchStopping => 'Stopping after this file…';
+
+  @override
+  String copiedFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files copied',
+      one: '1 file copied',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String movedFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files moved',
+      one: '1 file moved',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deletedFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files deleted',
+      one: '1 file deleted',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String savedAudioFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sounds saved',
+      one: '1 sound saved',
+    );
+    return '$_temp0 to Music/MobileVID';
+  }
+
+  @override
+  String batchFailed(int count) {
+    return '$count failed';
+  }
+
+  @override
+  String get batchStopped => 'Stopped';
+
+  @override
+  String get batchDetails => 'Details';
+
+  @override
+  String get batchErrorsTitle => 'Not done';
+
+  @override
+  String get openFolder => 'Open';
+
+  @override
+  String get fileOpFailed => 'Couldn\'t do this';
+
+  @override
+  String framesFromVideos(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Frames from $count videos',
+      one: 'Frames from 1 video',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get framesEvenly => 'Evenly spaced';
+
+  @override
+  String get framesScenes => 'Scene changes';
+
+  @override
+  String framesPerVideo(int count) {
+    return '$count frames per video';
+  }
+
+  @override
+  String framesEstimate(int count) {
+    return 'About $count photos to choose from';
+  }
+
+  @override
+  String get framesScenesHint =>
+      'Finds where the shot changes, up to 48 per video. Long videos take longer.';
+
+  @override
+  String get continueAction => 'Continue';
+
+  @override
+  String framesSelectedOf(int selected, int total) {
+    return '$selected of $total selected';
+  }
+
+  @override
+  String findingFrames(int done, int total) {
+    return 'Getting frames: video $done of $total…';
+  }
+
+  @override
+  String get noFramesFound => 'No frames could be read from this video';
+
+  @override
+  String get moveKeptOriginal => 'Copied; the original could not be removed';
 }

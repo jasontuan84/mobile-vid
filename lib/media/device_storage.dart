@@ -62,6 +62,18 @@ class DeviceStorage {
   Future<void> scanFile(String path) =>
       _channel.invokeMethod('scanFile', {'path': path});
 
+  /// Whether deleting other apps' files shows a system dialog first, as
+  /// from Android 11. Then the app need not ask too.
+  Future<bool> systemConfirmsDelete() async =>
+      Platform.isAndroid &&
+      (await _channel.invokeMethod<int>('sdkInt') ?? 0) >= 30;
+
+  /// Deletes the files at [paths] for good. On Android 11 and later the
+  /// system first asks the person, once for them all; this returns when
+  /// that is answered. Check which files are gone to know what happened.
+  Future<void> deleteFiles(List<String> paths) =>
+      _channel.invokeMethod('deleteFiles', {'paths': paths});
+
   /// The folder to open the browser in: the last one browsed if it is
   /// still there, else Download.
   Future<String> startFolder() async {

@@ -186,6 +186,33 @@ class MediaService {
     outPath,
   ]);
 
+  /// Times in microseconds where the shot of the video at [path] changes,
+  /// the opening shot first, at most [max] of them. [threshold] (0–1) is
+  /// how different two frames must be to count as a new shot. Reads the
+  /// whole video, on small frames to keep it quick.
+  Future<List<int>> sceneTimes(
+    String path, {
+    double threshold = 0.3,
+    int max = 48,
+  }) async {
+    final session = await FFmpegKit.executeWithArguments([
+      '-hide_banner',
+      '-i',
+      path,
+      '-an',
+      '-vf',
+      "scale=160:-2,select='gt(scene,$threshold)',showinfo",
+      '-f',
+      'null',
+      '-',
+    ]);
+    final logs = await session.getAllLogsAsString() ?? '';
+    if (!ReturnCode.isSuccess(await session.getReturnCode())) {
+      throw MediaException('Scene detection failed');
+    }
+    return sceneTimesFromLog(logs, max: max);
+  }
+
   /// Splits the sound of [media] into a vocal and a music stem, each a new
   /// AAC file in the project's media folder, as long as the original.
   /// Throws [NotStereoException] for mono sound.
@@ -391,4 +418,18 @@ class MediaService {
       throw MediaException('FFmpeg failed: $tail');
     }
   }
+}
+
+/// The shot times in FFmpeg's showinfo [log], in microseconds: the start
+/// of the video (half a second in, past the black first frame many clips
+/// open with), then each scene change at least a second after the last,
+/// at most [max] of them.
+List<int> sceneTimesFromLog(String log, {int max = 48}) {
+  final times = <int>[usPerSecond ~/ 2];
+  for (final m in RegExp(r'pts_time:\s*([0-9.]+)').allMatches(log)) {
+    if (times.length >= max) break;
+    final us = ((double.tryParse(m.group(1)!) ?? 0) * usPerSecond).round();
+    if (us - times.last >= usPerSecond) times.add(us);
+  }
+  return times;
 }

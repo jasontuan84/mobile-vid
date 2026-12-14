@@ -1915,6 +1915,276 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Can\'t play this file'**
   String get previewUnavailable;
+
+  /// No description provided for @selectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected · {size}'**
+  String selectionTitle(int count, String size);
+
+  /// No description provided for @selectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get selectAll;
+
+  /// No description provided for @deselectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Deselect all'**
+  String get deselectAll;
+
+  /// No description provided for @exitSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel selection'**
+  String get exitSelection;
+
+  /// No description provided for @copyTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get copyTo;
+
+  /// No description provided for @copyToHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy to a folder'**
+  String get copyToHint;
+
+  /// No description provided for @moveTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get moveTo;
+
+  /// No description provided for @moveToHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to a folder'**
+  String get moveToHint;
+
+  /// No description provided for @deleteShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteShort;
+
+  /// No description provided for @deleteForeverHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete for good'**
+  String get deleteForeverHint;
+
+  /// No description provided for @extractAudioShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get extractAudioShort;
+
+  /// No description provided for @extractFramesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Frames'**
+  String get extractFramesShort;
+
+  /// No description provided for @videosOnlyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Select a video first} =1{For the 1 selected video} other{For the {count} selected videos}}'**
+  String videosOnlyHint(int count);
+
+  /// No description provided for @videosOnlyOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Only videos: {videos} of {total} files'**
+  String videosOnlyOf(int videos, int total);
+
+  /// No description provided for @deleteFilesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Delete 1 file ({size}) for good?} other{Delete {count} files ({size}) for good?}}'**
+  String deleteFilesTitle(int count, String size);
+
+  /// No description provided for @deleteFilesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This can\'t be undone. Files don\'t go to a trash.'**
+  String get deleteFilesBody;
+
+  /// No description provided for @deleteForever.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete for good'**
+  String get deleteForever;
+
+  /// No description provided for @copyingFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying'**
+  String get copyingFiles;
+
+  /// No description provided for @movingFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving'**
+  String get movingFiles;
+
+  /// No description provided for @deletingFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting'**
+  String get deletingFiles;
+
+  /// No description provided for @extractingAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Extracting audio'**
+  String get extractingAudio;
+
+  /// No description provided for @savingPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving photos'**
+  String get savingPhotos;
+
+  /// No description provided for @batchStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get batchStop;
+
+  /// No description provided for @batchStopping.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopping after this file…'**
+  String get batchStopping;
+
+  /// No description provided for @copiedFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file copied} other{{count} files copied}}'**
+  String copiedFiles(int count);
+
+  /// No description provided for @movedFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file moved} other{{count} files moved}}'**
+  String movedFiles(int count);
+
+  /// No description provided for @deletedFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file deleted} other{{count} files deleted}}'**
+  String deletedFiles(int count);
+
+  /// No description provided for @savedAudioFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 sound saved} other{{count} sounds saved}} to Music/MobileVID'**
+  String savedAudioFiles(int count);
+
+  /// No description provided for @batchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} failed'**
+  String batchFailed(int count);
+
+  /// No description provided for @batchStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get batchStopped;
+
+  /// No description provided for @batchDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get batchDetails;
+
+  /// No description provided for @batchErrorsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not done'**
+  String get batchErrorsTitle;
+
+  /// No description provided for @openFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get openFolder;
+
+  /// No description provided for @fileOpFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t do this'**
+  String get fileOpFailed;
+
+  /// No description provided for @framesFromVideos.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Frames from 1 video} other{Frames from {count} videos}}'**
+  String framesFromVideos(int count);
+
+  /// No description provided for @framesEvenly.
+  ///
+  /// In en, this message translates to:
+  /// **'Evenly spaced'**
+  String get framesEvenly;
+
+  /// No description provided for @framesScenes.
+  ///
+  /// In en, this message translates to:
+  /// **'Scene changes'**
+  String get framesScenes;
+
+  /// No description provided for @framesPerVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} frames per video'**
+  String framesPerVideo(int count);
+
+  /// No description provided for @framesEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'About {count} photos to choose from'**
+  String framesEstimate(int count);
+
+  /// No description provided for @framesScenesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Finds where the shot changes, up to 48 per video. Long videos take longer.'**
+  String get framesScenesHint;
+
+  /// No description provided for @continueAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get continueAction;
+
+  /// No description provided for @framesSelectedOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{selected} of {total} selected'**
+  String framesSelectedOf(int selected, int total);
+
+  /// No description provided for @findingFrames.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting frames: video {done} of {total}…'**
+  String findingFrames(int done, int total);
+
+  /// No description provided for @noFramesFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No frames could be read from this video'**
+  String get noFramesFound;
+
+  /// No description provided for @moveKeptOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied; the original could not be removed'**
+  String get moveKeptOriginal;
 }
 
 class _AppLocalizationsDelegate

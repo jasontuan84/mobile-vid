@@ -17,18 +17,23 @@ import '../../media/media_library.dart';
 import '../../media/media_service.dart';
 import '../editor/frame_picker_page.dart';
 import '../editor/widgets/format.dart';
+import 'file_actions.dart';
 import 'media_preview.dart';
 import 'thumbnail_loader.dart' show cacheKey;
 
-/// Opens [entry] in a dialog: the file plays on top, and below are what
-/// can be made from it. Sounds split into vocal and music; videos give
-/// their sound or stills of their frames.
-Future<void> showPreviewDialog(BuildContext context, MediaEntry entry) =>
-    showDialog<void>(
-      context: context,
-      barrierColor: Colors.black87,
-      builder: (_) => PreviewDialog(entry: entry),
-    );
+/// Opens [entry] in a dialog: the file on top, playing only when tapped,
+/// then copy, move and delete, then what can be made from it. Sounds
+/// split into vocal and music; videos give their sound or stills of their
+/// frames. A copy, move or delete closes the dialog and returns what it
+/// did, for the browser to report.
+Future<FileActionDone?> showPreviewDialog(
+  BuildContext context,
+  MediaEntry entry,
+) => showDialog<FileActionDone>(
+  context: context,
+  barrierColor: Colors.black87,
+  builder: (_) => PreviewDialog(entry: entry),
+);
 
 class PreviewDialog extends StatefulWidget {
   const PreviewDialog({super.key, required this.entry});
@@ -218,6 +223,24 @@ class _PreviewDialogState extends State<PreviewDialog> {
     }
   }
 
+  Future<void> _copyOrMove({required bool move}) async {
+    _pause();
+    final folder = entry.path.substring(0, entry.path.lastIndexOf('/'));
+    final done = await copyOrMoveFiles(
+      context,
+      [entry],
+      move: move,
+      initialFolder: folder,
+    );
+    if (done != null && mounted) Navigator.pop(context, done);
+  }
+
+  Future<void> _delete() async {
+    _pause();
+    final done = await deleteFilesForGood(context, [entry]);
+    if (done != null && mounted) Navigator.pop(context, done);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -288,6 +311,13 @@ class _PreviewDialogState extends State<PreviewDialog> {
                           fontSize: 13,
                           color: Brand.of(context).textMuted,
                         ),
+                      ),
+                      const SizedBox(height: 14),
+                      _FileActions(
+                        enabled: !busy,
+                        onCopy: () => _copyOrMove(move: false),
+                        onMove: () => _copyOrMove(move: true),
+                        onDelete: _delete,
                       ),
                       // Actions, progress and results swap in place without
                       // the dialog jumping.
@@ -405,6 +435,70 @@ String formatFileTime(int us) {
   final m = ms ~/ 60000, s = ms ~/ 1000 % 60, rest = ms % 1000;
   return '${m.toString().padLeft(2, '0')}m${s.toString().padLeft(2, '0')}s'
       '${rest.toString().padLeft(3, '0')}';
+}
+
+/// Copy, move and delete, in a row under the file's name.
+class _FileActions extends StatelessWidget {
+  const _FileActions({
+    required this.enabled,
+    required this.onCopy,
+    required this.onMove,
+    required this.onDelete,
+  });
+
+  final bool enabled;
+  final VoidCallback onCopy;
+  final VoidCallback onMove;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    Widget button(
+      IconData icon,
+      String label,
+      String tooltip,
+      VoidCallback onTap, {
+      Color? color,
+    }) => Expanded(
+      child: Tooltip(
+        message: tooltip,
+        child: TextButton.icon(
+          style: TextButton.styleFrom(
+            foregroundColor: color ?? Brand.of(context).text,
+            backgroundColor: Brand.of(context).surfaceHigh,
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          onPressed: enabled ? onTap : null,
+          icon: Icon(icon, size: 18),
+          label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+      ),
+    );
+    return Row(
+      children: [
+        button(Icons.copy_outlined, l10n.copyTo, l10n.copyToHint, onCopy),
+        const SizedBox(width: 8),
+        button(
+          Icons.drive_file_move_outlined,
+          l10n.moveTo,
+          l10n.moveToHint,
+          onMove,
+        ),
+        const SizedBox(width: 8),
+        button(
+          Icons.delete_forever_outlined,
+          l10n.deleteShort,
+          l10n.deleteForeverHint,
+          onDelete,
+          color: Brand.coral,
+        ),
+      ],
+    );
+  }
 }
 
 class _ActionTile extends StatelessWidget {

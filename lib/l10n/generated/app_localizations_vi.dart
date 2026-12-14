@@ -994,4 +994,175 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get previewUnavailable => 'Không phát được file này';
+
+  @override
+  String selectionTitle(int count, String size) {
+    return '$count đã chọn · $size';
+  }
+
+  @override
+  String get selectAll => 'Chọn tất cả';
+
+  @override
+  String get deselectAll => 'Bỏ chọn tất cả';
+
+  @override
+  String get exitSelection => 'Hủy chọn';
+
+  @override
+  String get copyTo => 'Sao chép';
+
+  @override
+  String get copyToHint => 'Sao chép đến thư mục';
+
+  @override
+  String get moveTo => 'Di chuyển';
+
+  @override
+  String get moveToHint => 'Di chuyển đến thư mục';
+
+  @override
+  String get deleteShort => 'Xóa';
+
+  @override
+  String get deleteForeverHint => 'Xóa vĩnh viễn';
+
+  @override
+  String get extractAudioShort => 'Âm thanh';
+
+  @override
+  String get extractFramesShort => 'Khung hình';
+
+  @override
+  String videosOnlyHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cho $count video đã chọn',
+      zero: 'Hãy chọn một video',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String videosOnlyOf(int videos, int total) {
+    return 'Chỉ áp dụng cho video: $videos/$total file';
+  }
+
+  @override
+  String deleteFilesTitle(int count, String size) {
+    return 'Xóa vĩnh viễn $count file ($size)?';
+  }
+
+  @override
+  String get deleteFilesBody =>
+      'Không thể hoàn tác. File sẽ không vào thùng rác.';
+
+  @override
+  String get deleteForever => 'Xóa vĩnh viễn';
+
+  @override
+  String get copyingFiles => 'Đang sao chép';
+
+  @override
+  String get movingFiles => 'Đang di chuyển';
+
+  @override
+  String get deletingFiles => 'Đang xóa';
+
+  @override
+  String get extractingAudio => 'Đang tách âm thanh';
+
+  @override
+  String get savingPhotos => 'Đang lưu ảnh';
+
+  @override
+  String get batchStop => 'Dừng';
+
+  @override
+  String get batchStopping => 'Sẽ dừng sau file này…';
+
+  @override
+  String copiedFiles(int count) {
+    return 'Đã sao chép $count file';
+  }
+
+  @override
+  String movedFiles(int count) {
+    return 'Đã di chuyển $count file';
+  }
+
+  @override
+  String deletedFiles(int count) {
+    return 'Đã xóa $count file';
+  }
+
+  @override
+  String savedAudioFiles(int count) {
+    return 'Đã lưu $count file âm thanh vào Music/MobileVID';
+  }
+
+  @override
+  String batchFailed(int count) {
+    return '$count lỗi';
+  }
+
+  @override
+  String get batchStopped => 'Đã dừng';
+
+  @override
+  String get batchDetails => 'Chi tiết';
+
+  @override
+  String get batchErrorsTitle => 'Chưa xong';
+
+  @override
+  String get openFolder => 'Mở';
+
+  @override
+  String get fileOpFailed => 'Không thực hiện được';
+
+  @override
+  String framesFromVideos(int count) {
+    return 'Khung hình từ $count video';
+  }
+
+  @override
+  String get framesEvenly => 'Chia đều';
+
+  @override
+  String get framesScenes => 'Khi đổi cảnh';
+
+  @override
+  String framesPerVideo(int count) {
+    return '$count khung mỗi video';
+  }
+
+  @override
+  String framesEstimate(int count) {
+    return 'Khoảng $count ảnh để chọn';
+  }
+
+  @override
+  String get framesScenesHint =>
+      'Tự tìm chỗ chuyển cảnh, tối đa 48 khung mỗi video. Video dài sẽ mất thêm thời gian.';
+
+  @override
+  String get continueAction => 'Tiếp tục';
+
+  @override
+  String framesSelectedOf(int selected, int total) {
+    return 'Đã chọn $selected/$total';
+  }
+
+  @override
+  String findingFrames(int done, int total) {
+    return 'Đang lấy khung hình: video $done/$total…';
+  }
+
+  @override
+  String get noFramesFound => 'Không đọc được khung hình nào từ video này';
+
+  @override
+  String get moveKeptOriginal => 'Đã sao chép, nhưng không xóa được file gốc';
 }

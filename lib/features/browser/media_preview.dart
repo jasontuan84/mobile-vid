@@ -53,11 +53,9 @@ class _VideoPreviewState extends State<VideoPreview> {
     super.initState();
     _video.addListener(_changed);
     if (!_video.value.isInitialized) {
+      // No autoplay: the play badge waits for a tap.
       _video.initialize().then(
-        (_) {
-          if (!mounted) return;
-          _video.play();
-        },
+        (_) {},
         onError: (Object e) {
           if (mounted) setState(() => _error = e);
         },
@@ -193,8 +191,8 @@ class _AudioPreviewState extends State<AudioPreview> {
       await _player.setSource(DeviceFileSource(widget.path));
       final d = await _player.getDuration();
       if (!mounted) return;
+      // No autoplay: it starts on a tap of the play button.
       if (d != null) setState(() => _durationUs = d.inMicroseconds);
-      await _player.resume();
     } on Object {
       if (mounted) setState(() => _failed = true);
     }
