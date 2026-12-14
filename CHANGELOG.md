@@ -6,6 +6,8 @@ All notable changes to MobileVID are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-14
+
 ### Added
 
 - **Online library:** Add media has a Library source to search, filter by tag, preview and download audio and video into the project, from https://mobilevid.tuanquynh.com by default. Another address can be set in Settings, Library address.
@@ -136,6 +138,9 @@ The first release of MobileVID, a multi-track video editor for Android and iOS.
 - English and Vietnamese.
 - Light and dark themes, with Material You colors.
 
+[Unreleased]: https://github.com/jasontuan84/mobile-vid/compare/1.4.0...HEAD
+[1.4.0]: https://github.com/jasontuan84/mobile-vid/releases/tag/1.4.0
+[1.3.0]: https://github.com/jasontuan84/mobile-vid/releases/tag/1.3.0
 [1.2.0]: https://github.com/jasontuan84/mobile-vid/releases/tag/1.2.0
 [1.1.0]: https://github.com/jasontuan84/mobile-vid/releases/tag/1.1.0
 [1.0.0]: https://github.com/jasontuan84/mobile-vid/releases/tag/1.0.0
