@@ -63,6 +63,38 @@ allows plain HTTP only for 10.0.2.2 and localhost.
 Data lives in two Docker volumes: `db` (Postgres) and `media` (uploads,
 originals, frames, covers). Back up both.
 
+## Production: mobilevid.tuanquynh.com
+
+The live library runs without Docker on the VPS (root@103.176.179.210),
+next to other sites behind its nginx:
+
+| What                     | Where                                                                       |
+| ------------------------ | --------------------------------------------------------------------------- |
+| Code                     | `/www/mobilevid/app`, a link to `releases/<commit>` (the last two are kept) |
+| Settings and secrets     | `/www/mobilevid/etc/env`, readable by root and the `mobilevid` user only    |
+| Media                    | `/www/mobilevid/data`                                                       |
+| Node 24, FFmpeg 7 static | `/www/mobilevid/node`, `/www/mobilevid/bin`                                 |
+| Database                 | Postgres 12 from apt, localhost only, database and role `mobilevid`         |
+| Service                  | systemd `mobilevid` (user `mobilevid`) on 127.0.0.1:4120                    |
+| Web                      | nginx site `mobilevid.tuanquynh.com`, TLS by certbot                        |
+
+Deploy the committed HEAD from a Mac with SSH access:
+
+```sh
+backend/deploy/deploy.sh            # code only
+backend/deploy/deploy.sh --setup    # also the systemd unit and nginx site
+```
+
+Create an admin on the server (type the password yourself; it is not stored
+anywhere else):
+
+```sh
+ssh -t root@103.176.179.210 'cd /www/mobilevid/app/service && set -a && . /www/mobilevid/etc/env && set +a && PATH=/www/mobilevid/node/bin:$PATH node_modules/.bin/tsx src/scripts/create-admin.ts you@example.com "a-long-password"'
+```
+
+Logs: `journalctl -u mobilevid -f`. Roll back: point `/www/mobilevid/app` at
+the other folder in `releases/` and `systemctl restart mobilevid`.
+
 ## Architecture
 
 - **One API, two route groups.** `/api/v1/*` is public and read-only: only

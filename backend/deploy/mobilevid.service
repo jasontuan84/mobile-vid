@@ -1,0 +1,27 @@
+# systemd unit for the library service. Installed by deploy.sh as
+# /etc/systemd/system/mobilevid.service.
+[Unit]
+Description=MobileVID library service
+After=network.target postgresql.service
+Requires=postgresql.service
+
+[Service]
+User=mobilevid
+Group=mobilevid
+WorkingDirectory=/www/mobilevid/app/service
+EnvironmentFile=/www/mobilevid/etc/env
+Environment=PATH=/www/mobilevid/node/bin:/usr/bin:/bin
+ExecStart=/www/mobilevid/app/service/node_modules/.bin/tsx src/server.ts
+Restart=on-failure
+RestartSec=3
+
+# Writes only its media folder.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ReadWritePaths=/www/mobilevid/data
+
+[Install]
+WantedBy=multi-user.target
