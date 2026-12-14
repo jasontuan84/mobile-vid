@@ -160,9 +160,27 @@ export type Login = z.infer<typeof Login>;
 export const AdminUser = z.object({
   id: z.number().int(),
   email: z.string(),
+  name: z.string(),
   role: z.enum(['owner', 'editor']),
 });
 export type AdminUser = z.infer<typeof AdminUser>;
+
+/** Passwords of at least this many characters. */
+export const minPasswordLength = 10;
+
+/** A new email needs the current password, as it signs in. */
+export const ProfileUpdate = z.object({
+  name: z.string().trim().max(80),
+  email: z.email().max(200),
+  currentPassword: z.string().max(200).optional(),
+});
+export type ProfileUpdate = z.infer<typeof ProfileUpdate>;
+
+export const PasswordChange = z.object({
+  currentPassword: z.string().min(1).max(200),
+  newPassword: z.string().min(minPasswordLength).max(200),
+});
+export type PasswordChange = z.infer<typeof PasswordChange>;
 
 /**
  * Lower case, without Vietnamese or other diacritics, so "lac nhau"

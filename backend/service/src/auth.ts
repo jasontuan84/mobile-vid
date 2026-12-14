@@ -5,7 +5,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { AdminUser } from '@mobilevid/shared';
 import { hash, verify } from '@node-rs/argon2';
-import { and, eq, gt } from 'drizzle-orm';
+import { and, eq, gt, ne } from 'drizzle-orm';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { config } from './config.ts';
 import { db } from './db/client.ts';
@@ -127,7 +127,7 @@ export async function signIn(
     path: '/',
     expires: expiresAt,
   });
-  return { id: user.id, email: user.email, role: user.role } satisfies AdminUser;
+  return { id: user.id, email: user.email, name: user.name, role: user.role } satisfies AdminUser;
 }
 
 const dummyHash = hash('not-a-real-password');
@@ -151,7 +151,12 @@ export async function currentAdmin(req: FastifyRequest): Promise<AdminUser | nul
   const token = readToken(req);
   if (!token) return null;
   const [row] = await db
-    .select({ id: adminUser.id, email: adminUser.email, role: adminUser.role })
+    .select({
+      id: adminUser.id,
+      email: adminUser.email,
+      name: adminUser.name,
+      role: adminUser.role,
+    })
     .from(session)
     .innerJoin(adminUser, eq(adminUser.id, session.userId))
     .where(and(eq(session.id, tokenHash(token)), gt(session.expiresAt, new Date())));
@@ -164,4 +169,83 @@ export async function requireAdmin(req: FastifyRequest, reply: FastifyReply) {
   if (!(await currentAdmin(req))) {
     return reply.code(401).send({ error: 'Sign in first' });
   }
+}
+
+/** Whether [password] is the admin [userId]'s. */
+async function passwordMatches(userId: number, password: string): Promise<boolean> {
+  const [row] = await db
+    .select({ hash: adminUser.passwordHash })
+    .from(adminUser)
+    .where(eq(adminUser.id, userId));
+  return row ? verify(row.hash, password).catch(() => false) : false;
+}
+
+export class AuthError extends Error {
+  constructor(
+    readonly statusCode: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/** Sets the admin's name and email. A new email needs the current password. */
+export async function updateProfile(
+  admin: AdminUser,
+  input: { name: string; email: string; currentPassword?: string },
+): Promise<AdminUser> {
+  const email = input.email.toLowerCase();
+  if (email !== admin.email) {
+    if (!input.currentPassword || !(await passwordMatches(admin.id, input.currentPassword))) {
+      throw new AuthError(403, 'Current password is wrong');
+    }
+    const [taken] = await db
+      .select({ id: adminUser.id })
+      .from(adminUser)
+      .where(and(eq(adminUser.email, email), ne(adminUser.id, admin.id)));
+    if (taken) throw new AuthError(409, 'Another admin uses this email');
+  }
+  const [row] = await db
+    .update(adminUser)
+    .set({ name: input.name, email })
+    .where(eq(adminUser.id, admin.id))
+    .returning({
+      id: adminUser.id,
+      email: adminUser.email,
+      name: adminUser.name,
+      role: adminUser.role,
+    });
+  if (!row) throw new AuthError(404, 'Not found');
+  return row;
+}
+
+/**
+ * Sets a new password after checking the current one, and signs out every
+ * other session of the admin: a changed password should shut out whoever
+ * may have known the old one.
+ */
+export async function changePassword(
+  req: FastifyRequest,
+  admin: AdminUser,
+  currentPassword: string,
+  newPassword: string,
+) {
+  if (!(await passwordMatches(admin.id, currentPassword))) {
+    throw new AuthError(403, 'Current password is wrong');
+  }
+  if (currentPassword === newPassword) {
+    throw new AuthError(400, 'Choose a password different from the current one');
+  }
+  await db
+    .update(adminUser)
+    .set({ passwordHash: await hash(newPassword) })
+    .where(eq(adminUser.id, admin.id));
+  const token = readToken(req);
+  await db
+    .delete(session)
+    .where(
+      token
+        ? and(eq(session.userId, admin.id), ne(session.id, tokenHash(token)))
+        : eq(session.userId, admin.id),
+    );
 }

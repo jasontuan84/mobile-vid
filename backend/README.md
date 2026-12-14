@@ -95,12 +95,14 @@ originals, frames, covers). Back up both.
 | `GET /api/v1/media/:id/download`                                                                       | The file as an attachment, with Range; counts downloads |
 | `GET /api/v1/tags`                                                                                     | Tags with their published item counts                   |
 
-| Admin (session cookie)                                                    |                                               |
-| ------------------------------------------------------------------------- | --------------------------------------------- |
-| `POST /api/v1/admin/auth/login`, `POST …/logout`, `GET …/me`              | Sign-in                                       |
-| `/api/v1/admin/uploads`                                                   | tus endpoint; metadata `filename`, `filetype` |
-| `GET /api/v1/admin/media`, `GET/PATCH/DELETE …/media/:id`                 | Manage items (`status` filter too)            |
-| `PUT …/media/:id/cover` `{frameId}`, `POST …/media/:id/cover` (multipart) | Cover from a frame or a picture               |
-| `POST …/media/:id/reprocess`                                              | Run FFmpeg again                              |
-| `POST …/media/bulk`                                                       | `publish`, `unpublish`, `delete`, `addTags`   |
-| `GET/POST /api/v1/admin/tags`, `PATCH/DELETE …/tags/:id`                  | Manage tags                                   |
+| Admin (session cookie)                                                    |                                                     |
+| ------------------------------------------------------------------------- | --------------------------------------------------- |
+| `POST /api/v1/admin/auth/login`, `POST …/logout`, `GET …/me`              | Sign-in                                             |
+| `PATCH /api/v1/admin/auth/me` `{name, email, currentPassword?}`           | Own profile; a new email needs the current password |
+| `POST /api/v1/admin/auth/password` `{currentPassword, newPassword}`       | New password; signs out the admin's other sessions  |
+| `/api/v1/admin/uploads`                                                   | tus endpoint; metadata `filename`, `filetype`       |
+| `GET /api/v1/admin/media`, `GET/PATCH/DELETE …/media/:id`                 | Manage items (`status` filter too)                  |
+| `PUT …/media/:id/cover` `{frameId}`, `POST …/media/:id/cover` (multipart) | Cover from a frame or a picture                     |
+| `POST …/media/:id/reprocess`                                              | Run FFmpeg again                                    |
+| `POST …/media/bulk`                                                       | `publish`, `unpublish`, `delete`, `addTags`         |
+| `GET/POST /api/v1/admin/tags`, `PATCH/DELETE …/tags/:id`                  | Manage tags                                         |

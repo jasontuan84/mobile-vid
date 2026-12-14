@@ -15,6 +15,8 @@ import {
 export const adminUser = pgTable('admin_user', {
   id: serial('id').primaryKey(),
   email: text('email').notNull().unique(),
+  /** Shown in the admin instead of the email. */
+  name: text('name').notNull().default(''),
   passwordHash: text('password_hash').notNull(),
   role: text('role', { enum: ['owner', 'editor'] })
     .notNull()

@@ -5,13 +5,16 @@ import {
   MoonOutlined,
   SunOutlined,
   TagsOutlined,
+  UserOutlined,
 } from '@ant-design/icons';
+import type { AdminUser } from '@mobilevid/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Avatar, Button, Dropdown, Layout, Menu, Spin, Tooltip, Typography, theme } from 'antd';
 import { useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { ApiError, api } from './api.ts';
 import { coral } from './brand.ts';
+import { AccountPage } from './pages/AccountPage.tsx';
 import { LibraryPage } from './pages/LibraryPage.tsx';
 import { LoginPage } from './pages/LoginPage.tsx';
 import { TagsPage } from './pages/TagsPage.tsx';
@@ -42,11 +45,12 @@ export function App({ dark, onToggleDark }: Props) {
   if (!me.data) return <LoginPage onSignedIn={(u) => qc.setQueryData(['me'], u)} />;
 
   return (
-    <Shell email={me.data.email} dark={dark} onToggleDark={onToggleDark}>
+    <Shell user={me.data} dark={dark} onToggleDark={onToggleDark}>
       <Routes>
         <Route path="/" element={<LibraryPage />} />
         <Route path="/upload" element={<UploadPage />} />
         <Route path="/tags" element={<TagsPage />} />
+        <Route path="/account" element={<AccountPage user={me.data} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Shell>
@@ -54,12 +58,12 @@ export function App({ dark, onToggleDark }: Props) {
 }
 
 function Shell({
-  email,
+  user,
   dark,
   onToggleDark,
   children,
 }: {
-  email: string;
+  user: AdminUser;
   dark: boolean;
   onToggleDark: () => void;
   children: React.ReactNode;
@@ -68,11 +72,14 @@ function Shell({
   const navigate = useNavigate();
   const location = useLocation();
   const qc = useQueryClient();
-  const selected = location.pathname.startsWith('/upload')
+  const path = location.pathname;
+  const selected = path.startsWith('/upload')
     ? 'upload'
-    : location.pathname.startsWith('/tags')
+    : path.startsWith('/tags')
       ? 'tags'
-      : 'library';
+      : path.startsWith('/account')
+        ? 'account'
+        : 'library';
   return (
     <Layout style={{ minHeight: '100vh' }}>
       <Layout.Sider
@@ -135,8 +142,18 @@ function Shell({
           </Tooltip>
           <Dropdown
             menu={{
-              items: [{ key: 'logout', icon: <LogoutOutlined />, label: 'Đăng xuất' }],
-              onClick: async () => {
+              items: [
+                {
+                  key: 'who',
+                  type: 'group',
+                  label: user.name ? `${user.name} · ${user.email}` : user.email,
+                },
+                { key: 'account', icon: <UserOutlined />, label: 'Tài khoản' },
+                { type: 'divider' },
+                { key: 'logout', icon: <LogoutOutlined />, label: 'Đăng xuất', danger: true },
+              ],
+              onClick: async ({ key }) => {
+                if (key === 'account') return navigate('/account');
                 await api.logout();
                 qc.setQueryData(['me'], null);
               },
@@ -144,9 +161,9 @@ function Shell({
           >
             <Button type="text" style={{ height: 40 }}>
               <Avatar size="small" style={{ background: coral }}>
-                {email[0]?.toUpperCase()}
+                {(user.name || user.email)[0]?.toUpperCase()}
               </Avatar>
-              {email}
+              {user.name || user.email}
             </Button>
           </Dropdown>
         </Layout.Header>

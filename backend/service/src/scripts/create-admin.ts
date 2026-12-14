@@ -2,6 +2,7 @@
  * Creates an admin, or sets a new password for one:
  *   pnpm create-admin <email> <password> [owner|editor]
  */
+import { minPasswordLength } from '@mobilevid/shared';
 import { hashPassword } from '../auth.ts';
 import { db, migrateDb, sqlClient } from '../db/client.ts';
 import { adminUser } from '../db/schema.ts';
@@ -11,8 +12,8 @@ if (!email || !password || (role !== 'owner' && role !== 'editor')) {
   console.error('Usage: create-admin <email> <password> [owner|editor]');
   process.exit(1);
 }
-if (password.length < 10) {
-  console.error('Use a password of at least 10 characters.');
+if (password.length < minPasswordLength) {
+  console.error(`Use a password of at least ${minPasswordLength} characters.`);
   process.exit(1);
 }
 await migrateDb();

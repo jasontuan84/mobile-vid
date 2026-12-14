@@ -5,6 +5,8 @@ import type {
   BulkAction,
   MediaUpdate,
   Page,
+  PasswordChange,
+  ProfileUpdate,
   TagInput,
   TagWithCount,
 } from '@mobilevid/shared';
@@ -51,6 +53,8 @@ export const api = {
     call<AdminUser>('POST', '/admin/auth/login', { email, password }),
   logout: () => call('POST', '/admin/auth/logout'),
   me: () => call<AdminUser>('GET', '/admin/auth/me'),
+  updateProfile: (body: ProfileUpdate) => call<AdminUser>('PATCH', '/admin/auth/me', body),
+  changePassword: (body: PasswordChange) => call('POST', '/admin/auth/password', body),
 
   media: (q: Omit<AdminMediaListQuery, 'tags'> & { tags?: string[] }) =>
     call<Page<AdminMedia>>('GET', `/admin/media${query(q)}`),

@@ -4,16 +4,19 @@ import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import {
+  type AdminUser,
   BulkAction,
   CoverFromFrame,
   Login,
   MediaUpdate,
+  PasswordChange,
+  ProfileUpdate,
   slugify,
   TagInput,
 } from '@mobilevid/shared';
 import { and, eq, inArray } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
-import { requireAdmin, signIn, signOut } from '../auth.ts';
+import { changePassword, requireAdmin, signIn, signOut, updateProfile } from '../auth.ts';
 import { db } from '../db/client.ts';
 import { media, mediaFrame, mediaTag, tag } from '../db/schema.ts';
 import {
@@ -52,6 +55,23 @@ export async function adminRoutes(app: FastifyInstance) {
     });
 
     admin.get('/api/v1/admin/auth/me', async (req) => req.admin);
+
+    // Name and email. A new email needs the current password.
+    admin.patch('/api/v1/admin/auth/me', async (req) => {
+      const body = ProfileUpdate.parse(req.body);
+      return updateProfile(req.admin as AdminUser, body);
+    });
+
+    // Checks the current password, so limited like sign-in.
+    admin.post(
+      '/api/v1/admin/auth/password',
+      { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } },
+      async (req) => {
+        const { currentPassword, newPassword } = PasswordChange.parse(req.body);
+        await changePassword(req, req.admin as AdminUser, currentPassword, newPassword);
+        return { ok: true };
+      },
+    );
 
     admin.get('/api/v1/admin/media', async (req) =>
       toAdminPage(await listMedia(req.query, { admin: true })),
