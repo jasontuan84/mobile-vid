@@ -4,6 +4,12 @@ All notable changes to MobileVID are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Online library:** Add media has a Library source to search, filter by tag, preview and download audio and video into the project, from https://mobilevid.tuanquynh.com by default. Another address can be set in Settings, Library address.
+
 ## [1.3.0] - 2026-12-14
 
 ### Added

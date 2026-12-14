@@ -6,12 +6,13 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-/// Where the library is when the settings name none. Override at build
-/// time with --dart-define=LIBRARY_URL=https://library.example.com.
-/// 10.0.2.2 is the computer running the Android emulator.
+/// Where the library is when the settings name none: the live service.
+/// To use a library on your own computer from the emulator, build with
+/// --dart-define=LIBRARY_URL=http://10.0.2.2:8080 or set the address in
+/// Settings.
 const defaultLibraryUrl = String.fromEnvironment(
   'LIBRARY_URL',
-  defaultValue: 'http://10.0.2.2:8080',
+  defaultValue: 'https://mobilevid.tuanquynh.com',
 );
 
 enum LibraryKind { video, audio }

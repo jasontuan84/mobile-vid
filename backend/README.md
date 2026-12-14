@@ -29,7 +29,10 @@ corepack pnpm dev               # API on :8080, admin with hot reload on :5173/a
 ```
 
 Open http://localhost:5173/admin/ and sign in. The Android emulator reaches
-the API at http://10.0.2.2:8080, the app's default library address.
+the API at http://10.0.2.2:8080. The app uses https://mobilevid.tuanquynh.com
+by default, so point it here with
+`flutter run --dart-define=LIBRARY_URL=http://10.0.2.2:8080`, or set the
+address in the app under Settings, Library address.
 
 Checks: `pnpm check` (Biome), `pnpm typecheck`, `pnpm test` (Vitest).
 
