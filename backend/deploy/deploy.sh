@@ -21,9 +21,12 @@ corepack pnpm --filter @mobilevid/admin build >/dev/null
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-git archive --format=tar -o "$tmp/app.tar" HEAD:backend
-COPYFILE_DISABLE=1 tar -rf "$tmp/app.tar" admin/dist
-gzip "$tmp/app.tar"
+# One archive written in one go: tar on Linux reads only the appended part
+# of an archive that macOS tar has added to.
+mkdir "$tmp/app"
+git archive --format=tar HEAD:backend | tar -xf - -C "$tmp/app"
+cp -R admin/dist "$tmp/app/admin/dist"
+COPYFILE_DISABLE=1 tar -czf "$tmp/app.tar.gz" --no-xattrs -C "$tmp/app" .
 
 echo "Uploading $rev..."
 scp -q "$tmp/app.tar.gz" "$HOST:/tmp/mobilevid-$rev.tgz"
