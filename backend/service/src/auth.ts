@@ -23,38 +23,44 @@ const tokenHash = (token: string) => createHash('sha256').update(token).digest('
 
 export const hashPassword = (password: string) => hash(password);
 
-/** Failed sign-ins per email, so one account cannot be guessed at from many addresses. */
-const failures = new Map<string, { count: number; until: number }>();
+/**
+ * Sign-in attempts per email and address. Keyed on both, so a stranger
+ * guessing at an admin's email locks out only themselves, not the admin;
+ * the per-address rate limit on the route caps the rest.
+ */
+const attempts = new Map<string, { count: number; until: number }>();
 const maxFailures = 5;
 const lockMs = 15 * 60_000;
 
-/** Whether [email] is locked after too many wrong passwords. */
-export function isLocked(email: string): boolean {
-  const f = failures.get(email.toLowerCase());
-  return f != null && f.count >= maxFailures && f.until > Date.now();
-}
-
-function recordFailure(email: string) {
-  const key = email.toLowerCase();
+/**
+ * Counts an attempt before the password is checked, so parallel requests
+ * cannot all slip in under the limit. False when this email and address
+ * are locked; the lock is not extended by tries made while locked.
+ */
+function takeAttempt(key: string): boolean {
   const now = Date.now();
-  const f = failures.get(key);
-  const count = f && f.until > now ? f.count + 1 : 1;
-  failures.set(key, { count, until: now + lockMs });
-  if (failures.size > 10_000) {
-    for (const [k, v] of failures) if (v.until <= now) failures.delete(k);
+  const a = attempts.get(key);
+  if (!a || a.until <= now) {
+    attempts.set(key, { count: 1, until: now + lockMs });
+  } else if (a.count >= maxFailures) {
+    return false;
+  } else {
+    a.count++;
   }
+  if (attempts.size > 10_000) {
+    for (const [k, v] of attempts) if (v.until <= now) attempts.delete(k);
+  }
+  return true;
 }
 
-export async function signIn(email: string, password: string, reply: FastifyReply) {
-  if (isLocked(email)) return null;
+export async function signIn(email: string, password: string, ip: string, reply: FastifyReply) {
+  const key = `${email.toLowerCase()}|${ip}`;
+  if (!takeAttempt(key)) return null;
   const [user] = await db.select().from(adminUser).where(eq(adminUser.email, email.toLowerCase()));
   // Verify against something even for unknown emails, so timing tells nothing.
   const ok = await verify(user?.passwordHash ?? (await dummyHash), password).catch(() => false);
-  if (!user || !ok) {
-    recordFailure(email);
-    return null;
-  }
-  failures.delete(email.toLowerCase());
+  if (!user || !ok) return null;
+  attempts.delete(key);
   const token = randomBytes(32).toString('base64url');
   const expiresAt = new Date(Date.now() + config.sessionDays * 86_400_000);
   await db.insert(session).values({ id: tokenHash(token), userId: user.id, expiresAt });
