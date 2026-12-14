@@ -23,11 +23,38 @@ const tokenHash = (token: string) => createHash('sha256').update(token).digest('
 
 export const hashPassword = (password: string) => hash(password);
 
+/** Failed sign-ins per email, so one account cannot be guessed at from many addresses. */
+const failures = new Map<string, { count: number; until: number }>();
+const maxFailures = 5;
+const lockMs = 15 * 60_000;
+
+/** Whether [email] is locked after too many wrong passwords. */
+export function isLocked(email: string): boolean {
+  const f = failures.get(email.toLowerCase());
+  return f != null && f.count >= maxFailures && f.until > Date.now();
+}
+
+function recordFailure(email: string) {
+  const key = email.toLowerCase();
+  const now = Date.now();
+  const f = failures.get(key);
+  const count = f && f.until > now ? f.count + 1 : 1;
+  failures.set(key, { count, until: now + lockMs });
+  if (failures.size > 10_000) {
+    for (const [k, v] of failures) if (v.until <= now) failures.delete(k);
+  }
+}
+
 export async function signIn(email: string, password: string, reply: FastifyReply) {
+  if (isLocked(email)) return null;
   const [user] = await db.select().from(adminUser).where(eq(adminUser.email, email.toLowerCase()));
   // Verify against something even for unknown emails, so timing tells nothing.
   const ok = await verify(user?.passwordHash ?? (await dummyHash), password).catch(() => false);
-  if (!user || !ok) return null;
+  if (!user || !ok) {
+    recordFailure(email);
+    return null;
+  }
+  failures.delete(email.toLowerCase());
   const token = randomBytes(32).toString('base64url');
   const expiresAt = new Date(Date.now() + config.sessionDays * 86_400_000);
   await db.insert(session).values({ id: tokenHash(token), userId: user.id, expiresAt });

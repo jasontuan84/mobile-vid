@@ -27,4 +27,10 @@ export const config = {
   /** Uploads probed and framed at once; FFmpeg is CPU heavy. */
   processConcurrency: Number(env.PROCESS_CONCURRENCY ?? 2),
   sessionDays: 30,
+  /**
+   * Proxies whose X-Forwarded-For is believed, so rate limits see the
+   * real address. The port is bound to the host only, so by default the
+   * proxy is on the host or the Docker network.
+   */
+  trustProxy: env.TRUST_PROXY ?? 'loopback,linklocal,uniquelocal',
 };

@@ -5,6 +5,9 @@
  */
 import { z } from 'zod';
 
+/** A media id: the tus upload id. Also a folder name, so nothing else. */
+export const MediaId = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
+
 export const mediaKinds = ['video', 'audio'] as const;
 export const MediaKind = z.enum(mediaKinds);
 export type MediaKind = z.infer<typeof MediaKind>;
@@ -127,12 +130,12 @@ export type MediaUpdate = z.infer<typeof MediaUpdate>;
 export const CoverFromFrame = z.object({ frameId: z.number().int() });
 
 export const BulkAction = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('publish'), ids: z.array(z.string()).min(1) }),
-  z.object({ action: z.literal('unpublish'), ids: z.array(z.string()).min(1) }),
-  z.object({ action: z.literal('delete'), ids: z.array(z.string()).min(1) }),
+  z.object({ action: z.literal('publish'), ids: z.array(MediaId).min(1) }),
+  z.object({ action: z.literal('unpublish'), ids: z.array(MediaId).min(1) }),
+  z.object({ action: z.literal('delete'), ids: z.array(MediaId).min(1) }),
   z.object({
     action: z.literal('addTags'),
-    ids: z.array(z.string()).min(1),
+    ids: z.array(MediaId).min(1),
     tags: z.array(z.string().trim().min(1).max(40)).min(1),
   }),
 ]);

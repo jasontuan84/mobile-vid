@@ -86,9 +86,13 @@ export async function adminRoutes(app: FastifyInstance) {
       return toAdmin(fresh ?? row);
     });
 
-    admin.delete<IdParams>('/api/v1/admin/media/:id', async (req) => {
-      await db.delete(media).where(eq(media.id, req.params.id));
-      await removeItem(req.params.id);
+    admin.delete<IdParams>('/api/v1/admin/media/:id', async (req, reply) => {
+      const gone = await db
+        .delete(media)
+        .where(eq(media.id, req.params.id))
+        .returning({ id: media.id });
+      if (gone.length === 0) return reply.code(404).send({ error: 'Not found' });
+      await Promise.all(gone.map((r) => removeItem(r.id)));
       return { ok: true };
     });
 
@@ -117,21 +121,26 @@ export async function adminRoutes(app: FastifyInstance) {
 
     // A picture of the admin's own becomes the cover.
     admin.post<IdParams>('/api/v1/admin/media/:id/cover', async (req, reply) => {
+      const [row] = await db
+        .select({ id: media.id })
+        .from(media)
+        .where(eq(media.id, req.params.id));
+      if (!row) return reply.code(404).send({ error: 'Not found' });
       const file = await req.file({ limits: { fileSize: 20 * 1024 * 1024 } });
       if (!file?.mimetype.startsWith('image/')) {
         return reply.code(400).send({ error: 'Send a picture' });
       }
-      const dir = await itemDir(req.params.id);
+      const dir = await itemDir(row.id);
       const tmp = join(dir, 'frames', '.upload');
       await pipeline(file.file, createWriteStream(tmp));
       try {
-        await coverFromImage(req.params.id, tmp);
+        await coverFromImage(row.id, tmp);
       } catch {
         return reply.code(400).send({ error: 'This picture could not be read' });
       } finally {
         await rm(tmp, { force: true });
       }
-      return bumpCover(req.params.id, null);
+      return bumpCover(row.id, null);
     });
 
     admin.post('/api/v1/admin/media/bulk', async (req) => {
@@ -158,10 +167,15 @@ export async function adminRoutes(app: FastifyInstance) {
             .set({ status: 'draft' })
             .where(and(inArray(media.id, ids), eq(media.status, 'published')));
           break;
-        case 'delete':
-          await db.delete(media).where(inArray(media.id, ids));
-          await Promise.all(ids.map(removeItem));
+        case 'delete': {
+          // Only folders of items that existed.
+          const gone = await db
+            .delete(media)
+            .where(inArray(media.id, ids))
+            .returning({ id: media.id });
+          await Promise.all(gone.map((r) => removeItem(r.id)));
           break;
+        }
         case 'addTags':
           await addTags(ids, body.tags);
           await Promise.all(ids.map(refreshSearch));

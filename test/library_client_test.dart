@@ -16,7 +16,7 @@ void main() {
     'title': 'Cảnh đẹp',
     'fileName': 'Cảnh đẹp.MP4',
     'size': body.length,
-    'sha256': 'deadbeef',
+    'sha256': 'ab' * 32,
     'durationMs': 1500,
     'tags': [
       {'id': 1, 'name': 'Intro', 'slug': 'intro', 'color': '#f07a68'},
@@ -99,6 +99,16 @@ void main() {
     lastRange = 'none';
     await c.download(item, tmp, task: LibraryDownload());
     expect(lastRange, 'none');
+  });
+
+  test('refuses an item whose hash could leave the cache folder', () {
+    expect(
+      () => LibraryItem.fromJson({
+        ...itemJson(),
+        'sha256': '../../shared_prefs/x',
+      }, Uri.parse('http://x/')),
+      throwsFormatException,
+    );
   });
 
   test('a dead address is reported as offline', () async {

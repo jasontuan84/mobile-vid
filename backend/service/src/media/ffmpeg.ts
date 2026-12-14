@@ -1,5 +1,5 @@
 import { config } from '../config.ts';
-import { run } from './run.ts';
+import { run, safeImageInput, safeMediaInput } from './run.ts';
 
 const seconds = (ms: number) => (ms / 1000).toFixed(3);
 
@@ -11,6 +11,7 @@ export function grabFrame(src: string, atMs: number, out: string, width: number)
     '-y',
     '-ss',
     seconds(atMs),
+    ...safeMediaInput,
     '-i',
     src,
     '-frames:v',
@@ -29,6 +30,7 @@ export function scaleImage(src: string, out: string, width: number) {
     '-v',
     'error',
     '-y',
+    ...safeImageInput,
     '-i',
     src,
     '-frames:v',
@@ -54,6 +56,7 @@ export async function waveform(src: string, bars = 200): Promise<number[]> {
   const pcm = await run(config.ffmpeg, [
     '-v',
     'error',
+    ...safeMediaInput,
     '-i',
     src,
     '-vn',

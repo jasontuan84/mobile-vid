@@ -15,7 +15,7 @@ import { mediaRoot } from './storage.ts';
 export async function buildApp() {
   const app = Fastify({
     logger: config.production ? true : { level: 'info' },
-    trustProxy: true,
+    trustProxy: config.trustProxy,
     bodyLimit: 1024 * 1024,
   });
 

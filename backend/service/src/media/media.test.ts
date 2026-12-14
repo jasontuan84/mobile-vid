@@ -74,3 +74,19 @@ describe('search text', () => {
     expect(decodeCursor(undefined)).toBe(0);
   });
 });
+
+describe('storage paths', async () => {
+  const { abs, removeItem } = await import('../storage.ts');
+
+  it('refuses paths that leave the media folder', () => {
+    expect(() => abs('../secrets')).toThrow();
+    expect(() => abs('/etc/passwd')).toThrow();
+    expect(() => abs('')).toThrow();
+    expect(abs('abc/original.mp4')).toMatch(/media\/abc\/original\.mp4$/);
+  });
+
+  it('refuses ids that are not plain names', async () => {
+    await expect(removeItem('..')).rejects.toThrow();
+    await expect(removeItem('a/../../b')).rejects.toThrow();
+  });
+});

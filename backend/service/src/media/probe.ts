@@ -1,6 +1,6 @@
 import type { MediaInfo, MediaKind } from '@mobilevid/shared';
 import { config } from '../config.ts';
-import { run } from './run.ts';
+import { run, safeMediaInput } from './run.ts';
 
 export type Probe = MediaInfo & { kind: MediaKind | null };
 
@@ -32,6 +32,7 @@ export async function probe(path: string): Promise<Probe> {
     'json',
     '-show_format',
     '-show_streams',
+    ...safeMediaInput,
     path,
   ]);
   return parseProbe(JSON.parse(out.toString('utf8')) as ProbeJson);

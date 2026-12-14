@@ -43,6 +43,8 @@ class LibraryTag {
   final int count;
 }
 
+final _sha256 = RegExp(r'^[0-9a-f]{64}$');
+
 class LibraryItem {
   const LibraryItem({
     required this.id,
@@ -65,13 +67,19 @@ class LibraryItem {
 
   factory LibraryItem.fromJson(Map<String, dynamic> j, Uri base) {
     Uri? url(Object? p) => p is String ? base.resolve(p) : null;
+    // Names the cached file, so it must be nothing but a hash: a server
+    // could otherwise steer the download out of the cache folder.
+    final sha256 = j['sha256'] as String;
+    if (!_sha256.hasMatch(sha256)) {
+      throw const FormatException('Bad sha256 in library item');
+    }
     return LibraryItem(
       id: j['id'] as String,
       kind: j['kind'] == 'audio' ? LibraryKind.audio : LibraryKind.video,
       title: j['title'] as String,
       fileName: j['fileName'] as String? ?? j['title'] as String,
       size: j['size'] as int,
-      sha256: j['sha256'] as String,
+      sha256: sha256,
       durationMs: j['durationMs'] as int?,
       width: j['width'] as int?,
       height: j['height'] as int?,
@@ -205,13 +213,20 @@ class LibraryClient {
       'limit': '$limit',
     }) as Map<String, dynamic>;
     return LibraryPage(
-      [
-        for (final i in json['items'] as List)
-          LibraryItem.fromJson(i as Map<String, dynamic>, base),
-      ],
+      [for (final i in json['items'] as List) ?_parse(i)],
       json['nextCursor'] as String?,
       json['total'] as int,
     );
+  }
+
+  /// An item, or null for one that does not parse, so a single bad
+  /// entry does not hide the rest of the page.
+  LibraryItem? _parse(Object? json) {
+    try {
+      return LibraryItem.fromJson(json! as Map<String, dynamic>, base);
+    } on Object {
+      return null;
+    }
   }
 
   Future<List<LibraryTag>> tags() async => [
